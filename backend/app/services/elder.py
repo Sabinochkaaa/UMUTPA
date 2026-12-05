@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
 
 from fastapi import UploadFile
@@ -13,11 +14,14 @@ from app.agents import schedule as sched
 from app.agents import watchdog as wd
 from app.bot import texts as bt
 from app.db import models as m
+from app.services import cards as cards_svc
 from app.services import events as ev
 from app.services import mapping, uploads
+from app.services import tasks as tasks_svc
 from app.services.context import FamilyCtx
 from app.services.media import media_family_id
 from app.services.schedule import day_bounds
+from app.services.tts import synthesize_to_media
 
 POLL_LOOKBACK = timedelta(hours=3)
 
@@ -46,6 +50,8 @@ async def poll(ctx: FamilyCtx) -> s.ElderPollOut:
         if e.play_pending:
             e.play_pending, play = False, True
         t = e.task
+        if play:
+            await tasks_svc.ensure_audio(ctx, t)
         is_repeat = e.reminded_count > 1
         photo, audio = await ctx.views.url(t.photo_key), await ctx.views.url(
             (t.repeat_audio_key or t.audio_key) if is_repeat else t.audio_key)
@@ -111,11 +117,18 @@ async def check(ctx: FamilyCtx) -> s.ElderCheckOut:
     tasks, today_events = await _today(ctx)
     text = reminder.med_check(mapping.family(ctx.family), [mapping.task(t) for t in tasks],
                               [mapping.event(e) for e in today_events], ctx.now)
-    return s.ElderCheckOut(text=text, audio_url=None)  # озвучивает экран (голос браузера)
+    token = media_family_id.set(ctx.family.id)
+    try:  # казахского голоса в браузере обычно нет: озвучиваем сами, при сбое экран скажет текст сам
+        key = await synthesize_to_media(text.replace("\n", ". "), ctx.family.language, timeout=8)
+    finally:
+        media_family_id.reset(token)
+    return s.ElderCheckOut(text=text, audio_url=await ctx.views.url(key))
 
 
 async def cards(ctx: FamilyCtx) -> list[s.CardOut]:
-    return [await ctx.views.card(c) for c in await ctx.repo.cards(ctx.family.id)]
+    rows = await ctx.repo.cards(ctx.family.id)
+    await asyncio.gather(*(cards_svc.speak(ctx, c) for c in rows if c.audio_key is None))
+    return [await ctx.views.card(c) for c in rows]
 
 
 async def sos(ctx: FamilyCtx) -> None:

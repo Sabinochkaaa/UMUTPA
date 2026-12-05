@@ -36,10 +36,15 @@ CALLBACK = {"ill_call": "ill_call", "already_done": "done", "snooze": "snooze"}
 
 
 def miniapp_link(settings: Settings, start_param: str | None = None) -> str | None:
-    if not settings.bot_username or not settings.miniapp_short_name:
+    if not settings.bot_username:
         return None
-    url = f"https://t.me/{settings.bot_username}/{settings.miniapp_short_name}"
-    return f"{url}?startapp={start_param}" if start_param else url
+    # Без короткого имени — ссылка на главное Mini App бота (BotFather → Configure Mini App):
+    # t.me/<bot>?startapp=... тоже открывает приложение с start_param.
+    url = (f"https://t.me/{settings.bot_username}/{settings.miniapp_short_name}" if settings.miniapp_short_name
+           else f"https://t.me/{settings.bot_username}")
+    if start_param:
+        return f"{url}?startapp={start_param}"
+    return url if settings.miniapp_short_name else f"{url}?startapp"
 
 
 def buttons_json(buttons: list[wd.Button], event_id: int | None, settings: Settings) -> list[dict[str, Any]]:

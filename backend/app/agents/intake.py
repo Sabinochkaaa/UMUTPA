@@ -83,7 +83,7 @@ For a photo: read only what is clearly written; anything unreadable goes to unce
 Never use the words dementia, forgot, "don't forget" in phrases.
 
 Generic titles are fine ("таблетка от давления"): never ask for brand names or doses. Clear times like "в 9", "at 15", "сағат 3-те" (3 pm for visits) are certain.
-question: only if a time, day or the task itself is missing or ambiguous, ONE short question in the relative's language, otherwise "". options: 2-4 short answer buttons for it (e.g. times "20:00", "21:00", "22:00"), [] if no question.
+question: ONE short question in the relative's language, only if a time, day or the task itself is missing or ambiguous; otherwise "". Never ask whether a medicine is daily when the text gives a time or a part of day: daily is the default, just mark "repeat" uncertain. options: 2-4 short answer buttons for it (e.g. times "20:00", "21:00", "22:00"), [] if no question.
 reply: one short sentence to the relative in the relative's language, e.g. "Вот что получилось. Проверьте:". reply_lang: kk, ru, tr or en — the language the relative wrote in (Kazakh if mostly Kazakh).
 If the message is not about tasks at all, return no tasks and ask what should be scheduled."""
 
@@ -253,6 +253,8 @@ def render_draft_message(draft: Draft, family: Family, lang: str) -> str:
     [✅ Подтвердить] [✏️ Изменить → startapp=draft_<id>] [✖ Отменить]."""
     ui = "kk" if lang == "kk" else "ru"
     b = BOT[ui]
+    if not draft.tasks:  # агент ничего не понял: только его вопрос, без «Вот что получилось»
+        return draft.question or b["ask"]
     parts = [b["head"]]
     for t in draft.tasks:
         lines = [f"{BOT_EMOJI.get(t.icon, '📌')} {t.title_relative if ui != family.language else t.title}"]

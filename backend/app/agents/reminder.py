@@ -246,18 +246,29 @@ def med_check(family: Family, tasks: list[Task], events_today: list[Event], now:
             last = max(done, key=lambda e: e.confirmed_at)  # type: ignore[arg-type,return-value]
             return texts.elder_text(lang, "check_done", time=texts.fmt_time(_local(last.confirmed_at, family)))  # type: ignore[arg-type]
         return texts.elder_text(lang, "check_none")
-    lines = []
+    # Одна строка на лекарство: «Напомнить сейчас» и повторы дают несколько событий на задачу,
+    # пожилому нужен один ответ — когда выпито последний раз, иначе ближайшее или открытое.
+    by_task: dict[int, list[Event]] = {}
     for e in med_events:
-        title = meds[e.task_id].title
-        if e.status == "done" and e.confirmed_at:
+        by_task.setdefault(e.task_id, []).append(e)
+    lines = []
+    for task_id, evs in by_task.items():
+        title = meds[task_id].title
+        done_evs = [e for e in evs if e.status == "done" and e.confirmed_at]
+        if done_evs:
+            last = max(done_evs, key=lambda e: e.confirmed_at)  # type: ignore[arg-type,return-value]
             lines.append(texts.elder_text(lang, "check_item_done", task=title,
-                                          time=texts.fmt_time(_local(e.confirmed_at, family))))
-        elif e.scheduled_at > now:
+                                          time=texts.fmt_time(_local(last.confirmed_at, family))))  # type: ignore[arg-type]
+        elif all(e.scheduled_at > now for e in evs):
             lines.append(texts.elder_text(lang, "check_item_later", task=title,
-                                          time=texts.fmt_time(_local(e.scheduled_at, family))))
+                                          time=texts.fmt_time(_local(evs[0].scheduled_at, family))))
         else:
+            first_open = next(e for e in evs if e.scheduled_at <= now)
             lines.append(texts.elder_text(lang, "check_item_open", task=title,
-                                          time=texts.fmt_time(_local(e.scheduled_at, family))))
+                                          time=texts.fmt_time(_local(first_open.scheduled_at, family))))
+    if len(lines) == 1 and done:
+        last = max(done, key=lambda e: e.confirmed_at)  # type: ignore[arg-type,return-value]
+        return texts.elder_text(lang, "check_done", time=texts.fmt_time(_local(last.confirmed_at, family)))  # type: ignore[arg-type]
     return "\n".join(lines)
 
 

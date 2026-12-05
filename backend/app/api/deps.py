@@ -29,4 +29,6 @@ async def get_session(db: Annotated[Database, Depends(get_database)]) -> AsyncIt
 
 SettingsDep = Annotated[Settings, Depends(get_settings_dep)]
 DatabaseDep = Annotated[Database, Depends(get_database)]
-SessionDep = Annotated[AsyncSession, Depends(get_session)]
+# scope="function": commit до отправки ответа. Иначе клиент получает id черновика раньше,
+# чем строка видна в базе, и следующий запрос (confirm, GET) ловит 404.
+SessionDep = Annotated[AsyncSession, Depends(get_session, scope="function")]

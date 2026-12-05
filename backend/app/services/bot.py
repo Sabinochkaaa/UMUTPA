@@ -245,6 +245,9 @@ class Bot:
         if parsed.get("question") and parsed.get("options"):
             rows.append([Btn(o, callback_data=f"d:a:{d.id}:{i}") for i, o in enumerate(parsed["options"][:4])])
         edit_url = miniapp_link(self.settings, f"draft_{d.id}")
+        if not parsed.get("tasks"):  # подтверждать нечего
+            rows.append([Btn(bt.t(lang, "btn_cancel"), callback_data=f"d:x:{d.id}")])
+            return rows
         row = [Btn(bt.t(lang, "btn_confirm"), callback_data=f"d:c:{d.id}")]
         if edit_url:
             row.append(Btn(bt.t(lang, "btn_edit"), url=edit_url))

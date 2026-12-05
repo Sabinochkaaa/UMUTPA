@@ -200,7 +200,7 @@ def test_watchdog_repeat_then_missed_then_escalate():
 
     e = _ev(status="missed", notified=[1], notified_at=NOW - timedelta(minutes=11))
     acts = watchdog.check(f, [PILL], [e], RELS, NOW)
-    assert acts[0].telegram_id == 102 and acts[0].text.startswith("Нет реакции 11 минут")
+    assert acts[0].telegram_id == 102 and acts[0].text.startswith("Нет реакции 11 мин.")
 
     e.claimed_by = 1  # Айгүл нажала «Я позвоню» — дальше не пересылаем
     assert watchdog.check(f, [PILL], [e], RELS, NOW) == []
@@ -249,3 +249,26 @@ def test_demo_report_patterns():
     msg = reporter.render_evening(f, day, "ru", now)
     assert msg.startswith("🌙 Итог дня · суббота, 5 декабря\nСәуле апа")
     assert "❌ Пропущено: Кешкі дәрі · 21:00" in msg and "💬" not in msg
+
+
+def test_med_check_one_line_per_medicine():
+    """«Напомнить сейчас» создаёт второе событие той же таблетки: ответ один, по последнему приёму."""
+    from datetime import datetime, timezone
+
+    from app.agents import reminder
+    from app.agents.types import Event, Family, Task
+    from datetime import time as dtime
+
+    fam = Family(id=1, elder_name="Сәуле апа", language="kk", tz="Asia/Almaty")
+    morning = Task(1, "med", "Қысым дәрісі", dtime(9, 0), {"type": "daily"})
+    evening = Task(6, "med", "Кешкі дәрі", dtime(21, 0), {"type": "daily"})
+    utc = timezone.utc
+    evs = [
+        Event(1, 1, datetime(2026, 12, 5, 4, 0, tzinfo=utc), "done", confirmed_at=datetime(2026, 12, 5, 4, 5, tzinfo=utc)),
+        Event(2, 1, datetime(2026, 12, 5, 10, 0, tzinfo=utc), "done", confirmed_at=datetime(2026, 12, 5, 10, 1, tzinfo=utc)),
+        Event(3, 6, datetime(2026, 12, 5, 16, 0, tzinfo=utc), "pending"),
+    ]
+    out = reminder.med_check(fam, [morning, evening], evs, datetime(2026, 12, 5, 10, 2, tzinfo=utc))
+    lines = out.splitlines()
+    assert len(lines) == 2
+    assert "15:01" in lines[0] and "9:05" not in out

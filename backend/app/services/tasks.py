@@ -39,6 +39,12 @@ async def voice(ctx: FamilyCtx, t: m.Task, *, keep_phrase: bool) -> None:
     await ctx.media.delete(*old)
 
 
+async def ensure_audio(ctx: FamilyCtx, t: m.Task) -> None:
+    """Задача без mp3 (демо-данные, ключ модели появился позже): озвучить один раз, фразу не менять."""
+    if t.audio_key is None and t.phrase:
+        await voice(ctx, t, keep_phrase=True)
+
+
 async def list_(ctx: FamilyCtx) -> list[s.TaskOut]:
     return [await ctx.views.task(t) for t in await ctx.repo.tasks(ctx.family.id)]
 
@@ -110,6 +116,7 @@ async def deactivate(ctx: FamilyCtx, task_id: int) -> None:
 
 async def remind_now(ctx: FamilyCtx, task_id: int) -> s.EventOut:
     t = await get(ctx, task_id)
+    await ensure_audio(ctx, t)
     at = ctx.now.replace(microsecond=0)
     event_id = await ctx.repo.insert_event_if_absent(ctx.family.id, t.id, at)
     if event_id is None:  # двойной клик в ту же секунду: вернуть уже созданное

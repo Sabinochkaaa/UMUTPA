@@ -152,3 +152,16 @@ class TestBotFlows:
         assert calls["setWebhook"]["secret_token"] == "w" * 40
         assert set(calls["setWebhook"]["allowed_updates"]) == {"message", "callback_query", "my_chat_member"}
         assert calls["setChatMenuButton"]["menu_button"]["type"] == "web_app"
+
+
+def test_miniapp_link_without_short_name_uses_main_app():
+    from app.core.config import Settings
+    from app.services.notify import miniapp_link
+
+    base = {"database_url": "postgresql+asyncpg://a:b@localhost/c", "jwt_secret": "x" * 40}
+    assert miniapp_link(Settings(**base)) is None
+    s = Settings(**base, bot_username="umutpa_bot")
+    assert miniapp_link(s, "task_5") == "https://t.me/umutpa_bot?startapp=task_5"
+    assert miniapp_link(s) == "https://t.me/umutpa_bot?startapp"
+    s2 = Settings(**base, bot_username="umutpa_bot", miniapp_short_name="app")
+    assert miniapp_link(s2, "report_day") == "https://t.me/umutpa_bot/app?startapp=report_day"

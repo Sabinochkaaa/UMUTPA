@@ -10,7 +10,8 @@ from app.core.errors import NotFoundError, ServiceUnavailableError
 from app.db import models as m
 from app.services import uploads
 from app.services.context import FamilyCtx
-from app.services.media import key_from_url
+from app.services.media import key_from_url, media_family_id
+from app.services.tts import synthesize_to_media
 
 
 async def get(ctx: FamilyCtx, card_id: int) -> m.PeopleCard:
@@ -18,6 +19,20 @@ async def get(ctx: FamilyCtx, card_id: int) -> m.PeopleCard:
     if c is None:
         raise NotFoundError("Карточка не найдена")
     return c
+
+
+async def speak(ctx: FamilyCtx, c: m.PeopleCard) -> None:
+    """Карточка без записанного голоса звучит озвучкой фразы. Записанный голос не трогаем."""
+    if c.voice_recorded or not c.phrase:
+        return
+    token = media_family_id.set(ctx.family.id)
+    try:
+        key = await synthesize_to_media(c.phrase, ctx.family.language, timeout=15)
+    finally:
+        media_family_id.reset(token)
+    if key is not None:
+        old, c.audio_key = c.audio_key, key
+        await ctx.media.delete(old)
 
 
 async def list_(ctx: FamilyCtx) -> list[s.CardOut]:
@@ -29,6 +44,7 @@ async def create(ctx: FamilyCtx, body: s.CardIn) -> s.CardOut:
                      photo_key=key_from_url(body.photo_url, ctx.family.id), voice_recorded=False)
     ctx.session.add(c)
     await ctx.session.flush()
+    await speak(ctx, c)
     await ctx.repo.audit(action="card.create", actor_type="relative", actor_id=ctx.relative.id,
                          family_id=ctx.family.id, target_type="card", target_id=c.id)
     return await ctx.views.card(c)
@@ -42,9 +58,12 @@ async def patch(ctx: FamilyCtx, card_id: int, body: s.CardPatchIn) -> s.CardOut:
         if new_key != c.photo_key:
             old, c.photo_key = c.photo_key, new_key
             await ctx.media.delete(old)
+    old_phrase = c.phrase
     for k, v in data.items():
         if v is not None:
             setattr(c, k, v)
+    if c.phrase != old_phrase or c.audio_key is None:
+        await speak(ctx, c)
     return await ctx.views.card(c)
 
 
