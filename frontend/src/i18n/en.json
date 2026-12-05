@@ -65,10 +65,24 @@
       "neighbor": "Your neighbour",
       "friend": "Your friend",
       "doctor": "Your doctor"
-    }
+    },
+    "lost": "I don't know where I am",
+    "lost_far": "You are far from home",
+    "lost_title": "Don't worry",
+    "lost_sending": "Letting your family know…",
+    "lost_sent": "Your family knows where you are. Show this screen to someone nearby.",
+    "lost_nobody": "The message was not sent. Show this screen to someone nearby and ask them to call.",
+    "lost_route": "Way home",
+    "lost_call": "Call {name}"
   },
   "about": {
     "other": "Other"
+  },
+  "lost": {
+    "p_hello": "Hello! My name is {name}.",
+    "p_help": "I have memory problems and can't find my way home. Please help me.",
+    "p_addr": "My address",
+    "p_call": "Please call my family"
   },
   "weekday": {
     "1": "Monday",

@@ -288,6 +288,7 @@ class GeoOut(Out):
     last: GeoPoint | None
     inside: bool | None  # None — дом не задан или точек ещё нет
     track: list[GeoPoint]
+    home_address: str = ""
 
 
 class GeoPatchIn(In):
@@ -296,10 +297,32 @@ class GeoPatchIn(In):
     home_lng: Annotated[float, Field(ge=-180, le=180)] | None = None
     radius: Annotated[int, Field(ge=50, le=5000)] | None = None
     clear_home: bool = False
+    home_address: Annotated[str, Field(max_length=200)] | None = None
 
 
 class SosOut(Out):
     notified: int  # скольким родным ушло сообщение; 0 — канала нет ни у кого
+
+
+class LostIn(In):
+    """«Я заблудился»: точка, если экран её знает (карта включена)."""
+    lat: Annotated[float, Field(ge=-90, le=90)] | None = None
+    lng: Annotated[float, Field(ge=-180, le=180)] | None = None
+    accuracy: Annotated[float, Field(ge=0, le=100_000)] = 0
+
+
+class LostCall(Out):
+    name: str
+    relation: str
+    phone: str
+
+
+class LostOut(Out):
+    notified: int
+    elder_name: str
+    home_address: str
+    home: GeoHome | None  # маршрут домой для прохожего
+    calls: list[LostCall]
 
 
 class MemoryIn(In):
@@ -545,6 +568,7 @@ class ElderPollOut(Out):
     has_meds: bool
     call: dict[str, str] | None
     geo: bool = False  # семья включила карту: экран присылает местоположение
+    outside: bool = False  # вышел за домашнюю зону: на главном экране крупно «Я заблудился»
 
 
 class ElderAckOut(Out):

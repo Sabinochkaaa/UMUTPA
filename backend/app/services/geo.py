@@ -105,7 +105,8 @@ async def view(ctx: FamilyCtx) -> s.GeoOut:
     if home is not None and last is not None:
         inside = distance_m(home, (last.lat, last.lng)) <= f.geo_radius + min(last.accuracy, 150)
     zone = s.GeoHome(lat=home[0], lng=home[1], radius=f.geo_radius) if home else None
-    return s.GeoOut(enabled=f.geo_enabled, home=zone, last=last, inside=inside, track=track[-500:])
+    return s.GeoOut(enabled=f.geo_enabled, home=zone, last=last, inside=inside, track=track[-500:],
+                    home_address=f.home_address or "")
 
 
 async def patch(ctx: FamilyCtx, body: s.GeoPatchIn) -> s.GeoOut:
@@ -120,6 +121,49 @@ async def patch(ctx: FamilyCtx, body: s.GeoPatchIn) -> s.GeoOut:
         f.geo_alerted = False
     elif data.get("clear_home"):
         f.geo_home, f.geo_alerted = None, False
+    if body.home_address is not None:
+        f.home_address = body.home_address.strip() or None
     await ctx.repo.audit(action="geo.settings", actor_type="relative", actor_id=ctx.relative.id, family_id=f.id,
                          meta={"enabled": f.geo_enabled, "home": f.geo_home is not None, "radius": f.geo_radius})
     return await view(ctx)
+
+
+LOST_FRESH = timedelta(minutes=30)
+
+
+async def lost(ctx: FamilyCtx, body: s.LostIn) -> s.LostOut:
+    """«Я заблудился»: семья получает тревогу с точкой, экран — что показать прохожему."""
+    f, now = ctx.family, ctx.now
+    f.last_seen_at = now
+    point: tuple[float, float] | None = None
+    if f.geo_enabled:
+        if body.lat is not None and body.lng is not None:
+            point = (body.lat, body.lng)
+            ctx.session.add(m.Location(family_id=f.id, at=now,
+                                       point=f"{body.lat:.6f},{body.lng:.6f},{body.accuracy:.0f}"))
+        else:
+            q = (select(m.Location).where(m.Location.family_id == f.id, m.Location.at >= now - LOST_FRESH)
+                 .order_by(m.Location.at.desc()).limit(1))
+            row = (await ctx.session.execute(q)).scalars().first()
+            if row is not None:
+                p = _point(row)
+                point = (p.lat, p.lng)
+    minute = int(now.timestamp() // 60)
+    sent = 0
+    for r in f.relatives:
+        where = bt.t(r.language, "lost_where", url=map_url(*point)) if point else ""
+        sent += await notify.to_relative(ctx.repo, family_id=f.id, relative_id=r.id, telegram_id=r.telegram_id,
+                                         email=r.email, key=f"lost:{f.id}:{minute}:{r.id}", kind="lost",
+                                         text=bt.t(r.language, "lost", elder=f.elder_name, where=where))
+    if f.chat_id is not None:
+        lang = "kk" if f.language == "kk" else "ru"
+        where = bt.t(lang, "lost_where", url=map_url(*point)) if point else ""
+        sent += await ctx.repo.enqueue(family_id=f.id, dedupe_key=f"lost:{f.id}:{minute}:chat", chat_id=f.chat_id,
+                                       kind="lost", text=bt.t(lang, "lost", elder=f.elder_name, where=where))
+    await ctx.repo.audit(action="elder.lost", actor_type="elder", family_id=f.id,
+                         meta={"recipients": sent, "point": point is not None})
+    home = _pair(f.geo_home)
+    calls = [s.LostCall(name=r.name, relation=r.relation, phone=r.phone)
+             for r in sorted(f.relatives, key=lambda r: (r.notify_order, r.id)) if r.phone][:3]
+    return s.LostOut(notified=sent, elder_name=f.elder_name, home_address=f.home_address or "",
+                     home=s.GeoHome(lat=home[0], lng=home[1], radius=f.geo_radius) if home else None, calls=calls)

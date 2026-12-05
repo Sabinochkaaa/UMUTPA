@@ -264,6 +264,7 @@ async def export(ctx: FamilyCtx) -> dict[str, Any]:
             for e in await ctx.repo.all_events(f.id)],
         "cards": [(await ctx.views.card(c)).model_dump(mode="json") for c in await ctx.repo.cards(f.id)],
         "locations": [p.model_dump(mode="json") for p in (await geo.view(ctx)).track],
+        "home_address": ctx.family.home_address or "",
         "memories": [(await ctx.views.memory(x, None)).model_dump(mode="json") for x in await ctx.repo.memories(f.id)],
         "drafts": [{"id": d.id, "status": d.status, "source_text": d.source_text,
                     "created_at": d.created_at.isoformat()} for d in await ctx.repo.all_drafts(f.id)],

@@ -30,6 +30,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/e/:token', component: () => import('./pages/elder/ElderPage.vue') },
   { path: '/e/:token/who', component: () => import('./pages/elder/WhoPage.vue') },
   { path: '/e/:token/me', component: () => import('./pages/elder/AboutPage.vue') },
+  { path: '/e/:token/lost', component: () => import('./pages/elder/LostPage.vue') },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
 

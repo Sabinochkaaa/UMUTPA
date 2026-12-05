@@ -933,6 +933,11 @@
             "title": "Now",
             "type": "string"
           },
+          "outside": {
+            "default": false,
+            "title": "Outside",
+            "type": "boolean"
+          },
           "snoozed": {
             "items": {
               "additionalProperties": {
@@ -1617,6 +1622,11 @@
               }
             ]
           },
+          "home_address": {
+            "default": "",
+            "title": "Home Address",
+            "type": "string"
+          },
           "inside": {
             "anyOf": [
               {
@@ -1674,6 +1684,18 @@
               }
             ],
             "title": "Enabled"
+          },
+          "home_address": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Home Address"
           },
           "home_lat": {
             "anyOf": [
@@ -1908,6 +1930,112 @@
           "lng"
         ],
         "title": "LocationIn",
+        "type": "object"
+      },
+      "LostCall": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "phone": {
+            "title": "Phone",
+            "type": "string"
+          },
+          "relation": {
+            "title": "Relation",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "relation",
+          "phone"
+        ],
+        "title": "LostCall",
+        "type": "object"
+      },
+      "LostIn": {
+        "additionalProperties": false,
+        "description": "«Я заблудился»: точка, если экран её знает (карта включена).",
+        "properties": {
+          "accuracy": {
+            "default": 0,
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Accuracy",
+            "type": "number"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "maximum": 90.0,
+                "minimum": -90.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "maximum": 180.0,
+                "minimum": -180.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
+          }
+        },
+        "title": "LostIn",
+        "type": "object"
+      },
+      "LostOut": {
+        "properties": {
+          "calls": {
+            "items": {
+              "$ref": "#/components/schemas/LostCall"
+            },
+            "title": "Calls",
+            "type": "array"
+          },
+          "elder_name": {
+            "title": "Elder Name",
+            "type": "string"
+          },
+          "home": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GeoHome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "home_address": {
+            "title": "Home Address",
+            "type": "string"
+          },
+          "notified": {
+            "title": "Notified",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "notified",
+          "elder_name",
+          "home_address",
+          "home",
+          "calls"
+        ],
+        "title": "LostOut",
         "type": "object"
       },
       "MemoryIn": {
@@ -4636,6 +4764,60 @@
           }
         },
         "summary": "Location",
+        "tags": [
+          "elder"
+        ]
+      }
+    },
+    "/api/elder/{token}/lost": {
+      "post": {
+        "operationId": "lost_api_elder__token__lost_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 20,
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LostIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LostOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Lost",
         "tags": [
           "elder"
         ]

@@ -57,6 +57,11 @@ async def location(ctx: ElderCtx, body: s.LocationIn) -> s.LocationAckOut:
     return await geo.record(ctx, body)
 
 
+@router.post("/lost", response_model=s.LostOut, dependencies=[Depends(limit("elder"))])
+async def lost(ctx: ElderCtx, body: s.LostIn) -> s.LostOut:
+    return await geo.lost(ctx, body)
+
+
 @router.post("/sos", response_model=s.SosOut, dependencies=[Depends(limit("elder"))])
 async def sos(ctx: ElderCtx) -> s.SosOut:
     return await elder.sos(ctx)

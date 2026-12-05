@@ -65,10 +65,24 @@
       "neighbor": "Komşunuz",
       "friend": "Arkadaşınız",
       "doctor": "Doktorunuz"
-    }
+    },
+    "lost": "Nerede olduğumu bilmiyorum",
+    "lost_far": "Evden uzaktasınız",
+    "lost_title": "Korkmayın",
+    "lost_sending": "Ailenize haber veriyoruz…",
+    "lost_sent": "Aileniz nerede olduğunuzu biliyor. Bu ekranı yanınızdaki kişiye gösterin.",
+    "lost_nobody": "Mesaj gitmedi. Bu ekranı yanınızdaki kişiye gösterin ve aramasını isteyin.",
+    "lost_route": "Eve giden yol",
+    "lost_call": "Ara: {name}"
   },
   "about": {
     "other": "Diğer"
+  },
+  "lost": {
+    "p_hello": "Merhaba! Benim adım {name}.",
+    "p_help": "Hafıza sorunum var ve evimin yolunu bulamıyorum. Lütfen bana yardım edin.",
+    "p_addr": "Adresim",
+    "p_call": "Lütfen ailemi arayın"
   },
   "weekday": {
     "1": "Pazartesi",

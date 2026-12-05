@@ -404,3 +404,32 @@ class TestGeo:
         other = await new_family(env, "Басқа апа")
         g = (await env.client.get("/api/geo", headers=other["h"])).json()
         assert g["track"] == [] and g["enabled"] is False
+
+    async def test_lost_alerts_family_and_shows_home(self, env: Env) -> None:
+        fam = await new_family(env)
+        await env.client.patch("/api/family", json={"email": "lost@example.com", "phone": "+77011234567"},
+                               headers=fam["h"])
+        tok = fam["elder_token"]
+        lat, lng = self.HOME
+        r = await env.client.patch("/api/geo", json={"enabled": True, "home_lat": lat, "home_lng": lng, "radius": 200,
+                                                     "home_address": "  Абай даңғылы 10, пәтер 5 "}, headers=fam["h"])
+        assert r.json()["home_address"] == "Абай даңғылы 10, пәтер 5"
+        far = {"lat": lat + 0.01, "lng": lng, "accuracy": 15}
+        await env.client.post(f"/api/elder/{tok}/location", json=far)
+        assert (await env.client.get(f"/api/elder/{tok}/poll")).json()["outside"] is True
+        env.clock.advance(minutes=1)
+        r = await env.client.post(f"/api/elder/{tok}/lost", json={})  # точку берём последнюю известную
+        body = r.json()
+        assert r.status_code == 200 and body["notified"] == 1
+        assert body["home_address"] == "Абай даңғылы 10, пәтер 5" and body["home"]["lat"] == pytest.approx(lat)
+        assert body["calls"][0]["phone"] == "+77011234567"
+        rows = await sql("SELECT kind FROM notifications WHERE kind = 'lost'")
+        assert len(rows) == 1
+        (addr,) = await sql("SELECT home_address FROM families WHERE home_address IS NOT NULL")
+        assert addr.home_address.startswith("gAAAA")  # адрес зашифрован
+        # карта выключена — точку не храним и не отправляем, но тревога всё равно уходит
+        await env.client.patch("/api/geo", json={"enabled": False}, headers=fam["h"])
+        env.clock.advance(minutes=1)
+        n = len(await sql("SELECT id FROM locations"))
+        r = await env.client.post(f"/api/elder/{tok}/lost", json={"lat": lat, "lng": lng})
+        assert r.json()["notified"] == 1 and len(await sql("SELECT id FROM locations")) == n

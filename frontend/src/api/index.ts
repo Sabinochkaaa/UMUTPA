@@ -4,7 +4,7 @@
 
 import type {
   AuthResult, Card, CodeLogin, Draft, DraftTask, ElderCheck, ElderPoll, ElderVoiceResult, EmailTicket, Family,
-  Geo, GeoPatch, Memory, MemoryInput, NeedCode, Report, WhoResult, ScheduleItem, Task, TaskEvent, Today, UiLang, Lang, Voice, VoiceId,
+  Geo, GeoPatch, Memory, MemoryInput, NeedCode, Report, WhoResult, ScheduleItem, Task, TaskEvent, Today, UiLang, Lang, Voice, VoiceId, LostResult,
 } from './types'
 
 import { ApiError } from './errors'
@@ -82,6 +82,7 @@ export interface Api {
   patchMemory(id: number, body: MemoryInput): Promise<Memory>
   deleteMemory(id: number): Promise<void>
   elderSos(token: string): Promise<{ notified: number }>
+  elderLost(token: string, body: { lat?: number; lng?: number; accuracy?: number }): Promise<LostResult>
 }
 
 // ---------------------------------------------------------------- HTTP
@@ -181,6 +182,7 @@ const httpApi: Api = {
   patchMemory: (id, body) => http('PATCH', `/api/memories/${id}`, body),
   deleteMemory: (id) => http('DELETE', `/api/memories/${id}`),
   elderSos: (t) => http('POST', `/api/elder/${t}/sos`),
+  elderLost: (t, body) => http('POST', `/api/elder/${t}/lost`, body),
 }
 
 export const MOCK = import.meta.env.VITE_API_MOCK === '1'

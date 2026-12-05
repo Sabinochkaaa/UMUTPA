@@ -81,6 +81,7 @@ async def poll(ctx: FamilyCtx) -> s.ElderPollOut:
         has_meds=any(t.type == "med" for t, _ in slots),
         call={"name": call.name, "phone": call.phone or ""} if call else None,
         geo=f.geo_enabled,
+        outside=f.geo_enabled and f.geo_alerted,
     )
 
 

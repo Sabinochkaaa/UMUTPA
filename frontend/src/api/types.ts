@@ -195,6 +195,8 @@ export interface ElderPoll {
   call: { name: string; phone: string } | null
   /** Семья включила карту: экран присылает местоположение. */
   geo?: boolean
+  /** Вышел за домашнюю зону: на главном экране крупно «Не знаю, где я». */
+  outside?: boolean
 }
 
 export interface ElderVoiceResult {
@@ -243,5 +245,16 @@ export interface Geo {
   last: GeoPoint | null
   inside: boolean | null
   track: GeoPoint[]
+  /** Адрес дома: его видит прохожий на экране «Не знаю, где я». */
+  home_address?: string
 }
-export interface GeoPatch { enabled?: boolean; home_lat?: number; home_lng?: number; radius?: number; clear_home?: boolean }
+export interface GeoPatch { enabled?: boolean; home_lat?: number; home_lng?: number; radius?: number; clear_home?: boolean; home_address?: string }
+
+/** «Не знаю, где я»: семья получила тревогу, экран показывает прохожему адрес и телефоны. */
+export interface LostResult {
+  notified: number
+  elder_name: string
+  home_address: string
+  home: { lat: number; lng: number; radius: number } | null
+  calls: { name: string; relation: string; phone: string }[]
+}

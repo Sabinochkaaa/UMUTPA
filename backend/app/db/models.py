@@ -87,6 +87,7 @@ class Family(TimestampMixin, Base):
     geo_radius: Mapped[int] = mapped_column(Integer, default=300, server_default="300")
     geo_alerted: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
     battery_alerted: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    home_address: Mapped[str | None] = mapped_column(EncryptedText)  # экран «Я заблудился» показывает прохожим
     miss_minutes_urgent: Mapped[int] = mapped_column(SmallInteger, default=15)
     miss_minutes_normal: Mapped[int] = mapped_column(SmallInteger, default=30)
     offline_minutes: Mapped[int] = mapped_column(SmallInteger, default=5)

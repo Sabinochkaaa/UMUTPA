@@ -705,6 +705,7 @@ export const mockApi: Api = {
     if (body.radius) { g.home = g.home ? { ...g.home, radius: body.radius } : null }
     if (body.home_lat !== undefined && body.home_lng !== undefined) g.home = { lat: body.home_lat, lng: body.home_lng, radius: g.home?.radius ?? 300 }
     if (body.clear_home) g.home = null
+    if (body.home_address !== undefined) g.home_address = body.home_address.trim()
     return g
   }),
   elderLocation: (token, body) => run((s) => {
@@ -778,6 +779,8 @@ export const mockApi: Api = {
       snoozed: items.filter((i) => i.event?.status === 'snoozed').map((i) => ({ title: i.task.title, until: hm(i.event!.snoozed_until!) })),
       has_meds: items.some((i) => i.task.type === 'med'),
       call: call?.phone ? { name: call.name, phone: call.phone } : null,
+      geo: (s.geo ?? mockGeo()).enabled,
+      outside: (s.geo ?? mockGeo()).inside === false,
     }
   }),
   elderAck: (token, id) => run((s, now) => {
@@ -836,6 +839,14 @@ export const mockApi: Api = {
     return c
   }),
   elderCards: (token) => run((s) => { elderTokenOk(s, token); return s.cards }, false),
+  elderLost: (token) => run((s) => {
+    elderTokenOk(s, token)
+    const g = (s.geo ??= mockGeo())
+    const calls = [...s.relatives].sort((a, b) => a.notify_order - b.notify_order).filter((r) => r.phone)
+      .slice(0, 3).map((r) => ({ name: r.name, relation: r.relation, phone: r.phone ?? '' }))
+    return { notified: s.relatives.filter((r) => r.telegram_linked || r.email).length, elder_name: s.family.elder_name,
+      home_address: g.home_address ?? 'Алматы, Абай даңғылы 10, 5-пәтер', home: g.home, calls }
+  }, false),
   elderSos: (token) => run((s) => { elderTokenOk(s, token); return { notified: s.relatives.filter((r) => r.telegram_linked || r.email).length } }, false),
 }
 

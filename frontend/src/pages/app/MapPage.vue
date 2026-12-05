@@ -23,9 +23,13 @@ const name = computed(() => session.family?.elder_name ?? '')
 const geo = ref<Geo | null>(null)
 const error = ref<string | null>(null)
 const busy = ref(false)
+const address = ref('')
+const addressSaved = ref(false)
 async function load() {
   try {
+    const first = !geo.value
     geo.value = await api.geo()
+    if (first) address.value = geo.value.home_address ?? ''
     error.value = null
   } catch {
     error.value = t('more.load_error')
@@ -45,6 +49,11 @@ async function patch(body: Parameters<typeof api.patchGeo>[0]) {
   } finally {
     busy.value = false
   }
+}
+
+async function saveAddress() {
+  await patch({ home_address: address.value.trim() })
+  addressSaved.value = !error.value
 }
 
 function homeFromLast() {
@@ -164,6 +173,19 @@ onBeforeUnmount(() => { map?.remove(); map = null })
           <Button size="sm" variant="ghost" :disabled="busy" @click="homeFromMe"><LocateFixed class="size-5" /> {{ t('map.home_me') }}</Button>
         </div>
       </section>
+
+      <!-- адрес для экрана «Не знаю, где я» -->
+      <form class="mt-5 rounded-card bg-surface p-5 shadow-soft" @submit.prevent="saveAddress">
+        <label for="home-address" class="text-h3">{{ t('map.address') }}</label>
+        <p class="mt-1 text-small text-muted">{{ t('map.address_hint', { name }) }}</p>
+        <input id="home-address" v-model="address" maxlength="200" :placeholder="t('map.address_ph')" autocomplete="street-address"
+          class="mt-3 h-14 w-full rounded-full border-[1.5px] border-transparent bg-surface-2 px-5 text-ink placeholder:text-muted focus:outline-none focus-visible:border-indigo"
+          @input="addressSaved = false" />
+        <div class="mt-3 flex items-center gap-3">
+          <Button size="sm" type="submit" :disabled="busy || address.trim() === (geo.home_address ?? '')">{{ t('common.save') }}</Button>
+          <span v-if="addressSaved" class="text-small font-semibold text-lime-ink" role="status">{{ t('map.address_saved') }}</span>
+        </div>
+      </form>
 
       <Button class="mt-5" variant="ghost" block :disabled="busy" @click="patch({ enabled: false })">{{ t('map.disable') }}</Button>
     </template>

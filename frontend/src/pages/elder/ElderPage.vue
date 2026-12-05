@@ -241,6 +241,11 @@ function who(id?: number) {
   void router.push({ path: `/e/${elder.token.value}/who`, query: id ? { c: String(id) } : {} })
 }
 
+function lost() {
+  audio.stop()
+  void router.push(`/e/${elder.token.value}/lost`)
+}
+
 function about() {
   audio.stop()
   void router.push(`/e/${elder.token.value}/me`)
@@ -336,5 +341,5 @@ onBeforeUnmount(() => {
     </template>
   </MessageScreen>
 
-  <IdleScreen v-else :face="face" @check="check" @who="who" @about="about" @sos="sos" />
+  <IdleScreen v-else :face="face" @check="check" @who="who" @about="about" @sos="sos" @lost="lost" />
 </template>
