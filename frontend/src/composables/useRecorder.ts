@@ -6,6 +6,7 @@ export function useRecorder(opts: { maxMs?: number; silenceMs?: number } = {}) {
   const denied = ref(false)
   const level = ref(0)
   let stopFn: (() => void) | null = null
+  let cancelled = false
 
   async function record(): Promise<Blob | null> {
     let stream: MediaStream
@@ -16,6 +17,7 @@ export function useRecorder(opts: { maxMs?: number; silenceMs?: number } = {}) {
       return null
     }
     denied.value = false
+    cancelled = false
     const mime = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg'].find((m) => MediaRecorder.isTypeSupported?.(m))
     const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined)
     const chunks: Blob[] = []
@@ -47,14 +49,14 @@ export function useRecorder(opts: { maxMs?: number; silenceMs?: number } = {}) {
       raf = requestAnimationFrame(loop)
     }
 
-    const done = new Promise<Blob>((res) => {
+    const done = new Promise<Blob | null>((res) => {
       rec.onstop = () => {
         cancelAnimationFrame(raf)
         ctx?.close()
         stream.getTracks().forEach((t) => t.stop())
         recording.value = false
         level.value = 0
-        res(new Blob(chunks, { type: rec.mimeType || 'audio/webm' }))
+        res(cancelled ? null : new Blob(chunks, { type: rec.mimeType || 'audio/webm' }))
       }
     })
     const timer = setTimeout(() => stop(), opts.maxMs ?? 8000)
@@ -69,7 +71,7 @@ export function useRecorder(opts: { maxMs?: number; silenceMs?: number } = {}) {
   }
 
   function stop() { stopFn?.() }
-  function cancel() { stopFn?.() }
+  function cancel() { cancelled = true; stopFn?.() }
 
   return { recording, denied, level, record, stop, cancel }
 }

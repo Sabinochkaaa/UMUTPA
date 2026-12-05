@@ -54,14 +54,17 @@ const SPEECH_LANG: Record<string, string> = { kk: 'kk-KZ', ru: 'ru-RU', tr: 'tr-
 function speakText(text: string, lang: string): Promise<boolean> {
   if (!('speechSynthesis' in window)) return Promise.resolve(false)
   return new Promise((res) => {
+    // На устройстве без голоса onend может не прийти: не ждём дольше, чем длится фраза
+    const guard = setTimeout(() => { speaking.value = false; res(false) }, 1500 + text.length * 120)
+    const done = (ok: boolean) => { clearTimeout(guard); speaking.value = false; res(ok) }
     const u = new SpeechSynthesisUtterance(text)
     u.lang = SPEECH_LANG[lang] ?? 'ru-RU'
     const voices = speechSynthesis.getVoices()
     u.voice = voices.find((v) => v.lang.startsWith(lang)) ?? voices.find((v) => v.lang.startsWith('ru')) ?? null
     u.rate = 0.85
     u.onstart = () => (speaking.value = true)
-    u.onend = () => { speaking.value = false; res(true) }
-    u.onerror = () => { speaking.value = false; res(false) }
+    u.onend = () => done(true)
+    u.onerror = () => done(false)
     speechSynthesis.cancel()
     speechSynthesis.speak(u)
   })

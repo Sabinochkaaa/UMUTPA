@@ -1,0 +1,32 @@
+<script setup lang="ts">
+// 3.1 Старт: показывается при каждом открытии. Касание разблокирует звук и Wake Lock.
+import { computed } from 'vue'
+import { useClock } from '../../composables/elder/useClock'
+import { useElder } from '../../composables/elder/useElder'
+import ElderLayout from './ElderLayout.vue'
+import ElderButton from './ElderButton.vue'
+
+defineEmits<{ start: [] }>()
+const { poll, t, dateLine, greeting } = useElder()
+const now = useClock(30_000)
+const name = computed(() => poll.value?.elder_name ?? '')
+</script>
+
+<template>
+  <ElderLayout>
+    <h1 class="text-elder-title tracking-[-0.02em]">
+      <span class="font-medium">{{ greeting(now) }},</span><br />
+      <span class="font-extrabold">{{ name }}!</span>
+    </h1>
+    <p class="mt-3 text-elder-body text-muted">{{ dateLine(now) }}</p>
+
+    <div class="relative my-8 flex min-h-44 flex-1 items-center justify-center overflow-hidden rounded-card blob-bg" aria-hidden="true">
+      <img src="/icons/sun.webp" alt="" width="144" height="144" class="size-36 select-none" draggable="false" />
+    </div>
+
+    <template #actions>
+      <ElderButton variant="ink" big @click="$emit('start')">{{ t('elder.start') }}</ElderButton>
+      <p class="-mt-1 text-[1.375rem] leading-7 font-medium text-muted">{{ t('elder.start_hint') }}</p>
+    </template>
+  </ElderLayout>
+</template>
