@@ -13,7 +13,7 @@ const { poll, t } = useElder()
 <template>
   <ElderLayout tone="lime">
     <div class="flex flex-1 flex-col items-center justify-center text-center">
-      <span class="flex size-30 items-center justify-center rounded-full bg-ink text-lime animate-pop" aria-hidden="true">
+      <span class="flex size-30 items-center justify-center rounded-full bg-lime-ink text-white animate-pop" aria-hidden="true">
         <Check :size="72" :stroke-width="3" />
       </span>
       <h1 class="mt-8 text-elder-title tracking-[-0.02em]" role="status">{{ t('elder.great', { name: poll?.elder_name ?? '' }) }}</h1>

@@ -7,7 +7,7 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <div v-if="!online" role="status" class="safe-t sticky top-0 z-40 bg-coral px-5 py-2 text-center text-small font-semibold text-[#111]">
+  <div v-if="!online" role="status" class="safe-t sticky top-0 z-40 bg-coral px-5 py-2 text-center text-small font-semibold text-coral-ink">
     {{ t('error.network') }}
   </div>
 </template>

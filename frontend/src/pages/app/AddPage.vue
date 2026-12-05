@@ -2,9 +2,9 @@
 // Добавить задачи (/app/add): свободный текст или фото рецепта → агент-приёмщик → черновик.
 // Голосом (P2): у API нет голосового входа для черновика, голосовое принимает бот в Telegram —
 // кнопка показана неактивной с подсказкой.
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ArrowRight, Camera, Mic, X, Loader2 } from 'lucide-vue-next'
 import { api, ApiError } from '../../api'
 import { haptic, useMainButton } from '../../composables/useTelegram'
@@ -15,6 +15,7 @@ import BottomBar from '../../components/app/BottomBar.vue'
 
 const { t } = useI18n()
 const router = useRouter()
+const route = useRoute()
 
 const text = ref('')
 const image = ref<string | null>(null)
@@ -61,12 +62,21 @@ async function submit() {
   }
 }
 
+// Текст из композера на компьютере: ?text=… подставляется, с go=1 сразу уходит агенту
+onMounted(() => {
+  const q = route.query.text
+  if (typeof q === 'string' && q.trim()) {
+    text.value = q
+    if (route.query.go === '1') submit()
+  }
+})
+
 const mainText = computed(() => (loading.value ? t('add.reading') : t('action.parse')))
 const tgMain = useMainButton({ text: mainText, onClick: submit, loading, disabled: computed(() => !canSend.value) })
 </script>
 
 <template>
-  <div class="mx-auto max-w-2xl px-5 pt-6 pb-28">
+  <div class="mx-auto max-w-2xl px-5 pt-6 pb-28 lg:mx-0 lg:max-w-none lg:px-0 lg:pt-0 lg:pb-0">
     <PageTitle :title="t('add.title')" :subtitle="t('add.subtitle')" />
 
     <form class="relative" @submit.prevent="submit">
@@ -78,7 +88,7 @@ const tgMain = useMainButton({ text: mainText, onClick: submit, loading, disable
       />
       <button
         type="submit" :aria-label="t('core.send')" :disabled="!canSend || loading"
-        class="press absolute right-3 bottom-3 grid size-12 place-items-center rounded-full bg-ink text-on-ink disabled:opacity-30"
+        class="press absolute right-3 bottom-3 grid size-12 place-items-center rounded-full bg-primary text-on-primary disabled:opacity-30"
       >
         <Loader2 v-if="loading" class="size-5 animate-spin" aria-hidden="true" />
         <ArrowRight v-else class="size-5" :stroke-width="2.5" aria-hidden="true" />

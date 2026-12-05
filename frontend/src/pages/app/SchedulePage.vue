@@ -82,7 +82,7 @@ const dayTitle = (d: string) => `${t(`weekday.${weekdayIso(d)}`)}, ${f.dateShort
 </script>
 
 <template>
-  <div class="px-5 pt-6 lg:px-8">
+  <div class="px-5 pt-6 lg:px-0 lg:pt-0">
     <PageTitle :title="t('nav.schedule')" />
 
     <div class="flex items-center justify-between gap-2">
@@ -90,13 +90,13 @@ const dayTitle = (d: string) => `${t(`weekday.${weekdayIso(d)}`)}, ${f.dateShort
         <button
           v-for="m in (['day', 'week'] as const)" :key="m" type="button" role="tab" :aria-selected="mode === m"
           class="press h-10 rounded-full px-5 text-small font-semibold"
-          :class="mode === m ? 'bg-ink text-on-ink' : 'text-ink'"
+          :class="mode === m ? 'bg-primary text-on-primary' : 'text-ink'"
           @click="setMode(m)"
         >{{ t(`schedule.${m}`) }}</button>
       </div>
       <div class="flex gap-1">
-        <button type="button" class="press grid size-12 place-items-center rounded-full bg-surface dark:bg-surface-2" :aria-label="t('core.prev_week')" @click="shiftWeek(-1)"><ChevronLeft class="size-5" aria-hidden="true" /></button>
-        <button type="button" class="press grid size-12 place-items-center rounded-full bg-surface dark:bg-surface-2" :aria-label="t('core.next_week')" @click="shiftWeek(1)"><ChevronRight class="size-5" aria-hidden="true" /></button>
+        <button type="button" class="press grid size-12 place-items-center rounded-full bg-surface" :aria-label="t('core.prev_week')" @click="shiftWeek(-1)"><ChevronLeft class="size-5" aria-hidden="true" /></button>
+        <button type="button" class="press grid size-12 place-items-center rounded-full bg-surface" :aria-label="t('core.next_week')" @click="shiftWeek(1)"><ChevronRight class="size-5" aria-hidden="true" /></button>
       </div>
     </div>
 
@@ -116,7 +116,7 @@ const dayTitle = (d: string) => `${t(`weekday.${weekdayIso(d)}`)}, ${f.dateShort
         <div v-if="!dayGroups.length" class="flex flex-col items-center rounded-card bg-surface px-6 py-10 text-center">
           <img src="/icons/calendar.webp" alt="" width="72" height="72" />
           <p class="mt-3 text-body text-muted">{{ t('schedule.empty_day') }}</p>
-          <RouterLink to="/app/add" class="press mt-4 inline-flex min-h-12 items-center rounded-full bg-ink px-5 text-small font-semibold text-on-ink">{{ t('nav.add') }}</RouterLink>
+          <RouterLink to="/app/add" class="press mt-4 inline-flex min-h-12 items-center rounded-full bg-primary px-5 text-small font-semibold text-on-primary">{{ t('nav.add') }}</RouterLink>
         </div>
         <section v-for="g in dayGroups" :key="g.part" class="mb-8">
           <h2 class="mb-3 text-h2">{{ t(`part.${g.part}`) }}</h2>
@@ -143,7 +143,7 @@ const dayTitle = (d: string) => `${t(`weekday.${weekdayIso(d)}`)}, ${f.dateShort
           <section v-for="d in days" :key="d" class="min-w-0">
             <button
               type="button" class="press mb-2 flex w-full flex-col items-center rounded-tile py-2"
-              :class="d === today ? 'bg-ink text-on-ink' : 'bg-surface'"
+              :class="d === today ? 'bg-primary text-on-primary' : 'bg-surface'"
               @click="selected = d; mode = 'day'"
             >
               <span class="text-caption font-medium opacity-80">{{ t(`weekday_short.${weekdayIso(d)}`) }}</span>

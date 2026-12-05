@@ -81,13 +81,13 @@ async function send() {
 </script>
 
 <template>
-  <div class="px-5 pt-8 lg:px-10 lg:pt-10">
+  <div class="px-5 pt-8 lg:px-0 lg:pt-0">
     <PageTitle :title="t('nav.report')" />
 
     <div class="mb-6 inline-flex rounded-full bg-surface-2 p-1" role="tablist" :aria-label="t('nav.report')">
       <button v-for="p in (['day', 'week'] as const)" :key="p" type="button" role="tab" :aria-selected="period === p"
         class="press h-12 min-w-24 rounded-full px-5 text-small font-semibold"
-        :class="period === p ? 'bg-ink text-on-ink' : 'text-ink'" @click="setPeriod(p)">
+        :class="period === p ? 'bg-primary text-on-primary' : 'text-ink'" @click="setPeriod(p)">
         {{ p === 'day' ? t('schedule.day') : t('schedule.week') }}
       </button>
     </div>
@@ -135,7 +135,7 @@ async function send() {
           <h2 class="text-h2">{{ t('status.done') }}</h2>
           <ul v-if="report.done.length" class="mt-3 divide-y divide-line">
             <li v-for="(d, i) in doneList" :key="`${d.task_id}-${d.date}-${i}`" class="flex items-start gap-3 py-3">
-              <span class="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-lime text-[#111]"><Check class="size-4" :stroke-width="3" aria-hidden="true" /></span>
+              <span class="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-lime text-ink"><Check class="size-4" :stroke-width="3" aria-hidden="true" /></span>
               <p class="min-w-0 text-body">
                 <span class="font-semibold">{{ d.title }}</span>
                 <span class="tabular text-muted"> · {{ when(d.date, d.confirmed) }}<template v-if="byLabel(d)"> · {{ byLabel(d) }}</template></span>
@@ -153,7 +153,7 @@ async function send() {
           <h2 class="text-h2">{{ t('status.missed') }}</h2>
           <ul v-if="report.missed.length" class="mt-3 divide-y divide-line">
             <li v-for="(m, i) in report.missed" :key="`${m.task_id}-${m.date}-${i}`" class="flex items-start gap-3 py-3">
-              <span class="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-coral text-[#111]"><X class="size-4" :stroke-width="3" aria-hidden="true" /></span>
+              <span class="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-coral text-coral-ink"><X class="size-4" :stroke-width="3" aria-hidden="true" /></span>
               <p class="min-w-0 text-body">
                 <span class="font-semibold">{{ m.title }}</span>
                 <span class="tabular text-muted"> · {{ when(m.date, m.scheduled) }}<template v-if="m.notified.length"> · {{ t('report.notified', { names: m.notified.join(', ') }) }}</template></span>

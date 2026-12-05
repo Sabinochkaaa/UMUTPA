@@ -11,7 +11,7 @@ defineProps<{ label: string; hint?: string }>()
       <span class="block text-body font-medium">{{ label }}</span>
       <span v-if="hint" class="block text-small text-muted">{{ hint }}</span>
     </span>
-    <span class="relative inline-flex h-[31px] w-[51px] shrink-0 items-center rounded-full transition-colors duration-200" :class="model ? 'bg-ink' : 'bg-surface-2 border border-line'">
+    <span class="relative inline-flex h-[31px] w-[51px] shrink-0 items-center rounded-full transition-colors duration-200" :class="model ? 'bg-primary' : 'bg-surface-2 border border-line'">
       <input v-model="model" type="checkbox" role="switch" class="peer absolute inset-0 opacity-0" @change="haptic.select()" />
       <span class="absolute size-[27px] rounded-full shadow transition-transform duration-200 ease-soft" :class="model ? 'translate-x-[22px] bg-on-ink' : 'translate-x-[2px] bg-white'" />
     </span>

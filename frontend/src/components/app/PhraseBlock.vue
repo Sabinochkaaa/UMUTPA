@@ -42,7 +42,7 @@ function apply() {
     <template v-else>
       <textarea v-model="text" rows="3" :lang="lang" class="mt-2 w-full resize-y rounded-thumb border-[1.5px] border-line bg-surface p-3 text-body text-ink outline-none focus:border-indigo" />
       <div class="mt-2 flex flex-wrap gap-2">
-        <button type="button" class="press h-12 rounded-full bg-ink px-5 text-small font-semibold text-on-ink" @click="apply">{{ t('common.save') }}</button>
+        <button type="button" class="press h-12 rounded-full bg-primary px-5 text-small font-semibold text-on-primary" @click="apply">{{ t('common.save') }}</button>
         <button type="button" class="press h-12 rounded-full bg-surface px-5 text-small font-semibold" @click="editing = false">{{ t('common.cancel') }}</button>
       </div>
     </template>

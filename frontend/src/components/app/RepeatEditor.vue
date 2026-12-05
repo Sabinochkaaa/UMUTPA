@@ -38,7 +38,7 @@ const date = computed({
       <button
         v-for="d in 7" :key="d" type="button" :aria-pressed="model.days.includes(d)" :aria-label="t(`weekday.${d}`)"
         class="press h-12 rounded-full text-small font-semibold"
-        :class="model.days.includes(d) ? 'bg-ink text-on-ink' : 'bg-surface-2 text-ink'"
+        :class="model.days.includes(d) ? 'bg-primary text-on-primary' : 'bg-surface-2 text-ink'"
         @click="toggleDay(d)"
       >{{ t(`weekday_short.${d}`) }}</button>
     </div>
