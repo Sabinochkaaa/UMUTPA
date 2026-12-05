@@ -19,6 +19,12 @@ async def poll(ctx: ElderCtx) -> s.ElderPollOut:
     return await elder.poll(ctx)
 
 
+@router.get("/schedule", response_model=s.ElderScheduleOut, dependencies=[Depends(limit("elder"))])
+async def schedule(ctx: ElderCtx) -> s.ElderScheduleOut:
+    """Дела на 4 дня вперёд: приложение на телефоне ставит по ним уведомления за 10, 5 минут и в срок."""
+    return await elder.schedule(ctx)
+
+
 @router.post("/events/{event_id}/ack", response_model=s.ElderAckOut, dependencies=[Depends(limit("elder"))])
 async def ack(event_id: int, ctx: ElderCtx) -> s.ElderAckOut:
     return await elder.ack(ctx, event_id)

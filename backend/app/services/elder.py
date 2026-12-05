@@ -90,6 +90,30 @@ async def poll(ctx: FamilyCtx) -> s.ElderPollOut:
     )
 
 
+SCHEDULE_DAYS = 4
+SCHEDULE_MAX = 40  # iOS держит до 64 уведомлений; по три на дело — с запасом
+
+
+async def schedule(ctx: FamilyCtx) -> s.ElderScheduleOut:
+    """Дела на ближайшие дни для нативного приложения: оно ставит уведомления за 10, за 5 минут и в срок
+    прямо в телефоне — они сработают, даже если приложение закрыто."""
+    f, now = ctx.family, ctx.now
+    lang = texts.lang_or_default(f.language)
+    tasks = [t for t in await ctx.repo.tasks(f.id) if t.active]
+    by_id = {t.id: t for t in tasks}
+    slots = sched.slots_between([mapping.task(t) for t in tasks], mapping.family(f), now,
+                                now + timedelta(days=SCHEDULE_DAYS))
+    out = []
+    for t, at in slots[:SCHEDULE_MAX]:
+        row = by_id[t.id]
+        soon = {n: texts.SOON_TEMPLATE[lang].format(name=f.elder_name, lead=n, title=row.title)
+                for n in texts.SOON_LEADS}
+        out.append(s.ElderSlotOut(task_id=row.id, title=row.title, type=row.type, at=at, soon_10=soon[10],
+                                  soon_5=soon[5], now=row.phrase or row.title))
+    return s.ElderScheduleOut(elder_name=f.elder_name, language=f.language, tz=f.tz,  # type: ignore[arg-type]
+                              slots=out)
+
+
 async def _soon(ctx: FamilyCtx, task_id: int, title: str, at: datetime) -> s.ElderSoonOut | None:
     """Ближайшее дело через 10 минут или меньше: «через 10 минут», а с 5 минут — «через 5 минут»."""
     left = at - ctx.now

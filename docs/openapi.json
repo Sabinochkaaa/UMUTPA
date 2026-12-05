@@ -1879,6 +1879,88 @@
         "title": "ElderPollOut",
         "type": "object"
       },
+      "ElderScheduleOut": {
+        "properties": {
+          "elder_name": {
+            "title": "Elder Name",
+            "type": "string"
+          },
+          "language": {
+            "enum": [
+              "kk",
+              "ru",
+              "tr",
+              "en"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/ElderSlotOut"
+            },
+            "title": "Slots",
+            "type": "array"
+          },
+          "tz": {
+            "title": "Tz",
+            "type": "string"
+          }
+        },
+        "required": [
+          "elder_name",
+          "language",
+          "tz",
+          "slots"
+        ],
+        "title": "ElderScheduleOut",
+        "type": "object"
+      },
+      "ElderSlotOut": {
+        "description": "Одно дело в ближайшие дни: приложение на телефоне ставит по нему три уведомления.",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "now": {
+            "title": "Now",
+            "type": "string"
+          },
+          "soon_10": {
+            "title": "Soon 10",
+            "type": "string"
+          },
+          "soon_5": {
+            "title": "Soon 5",
+            "type": "string"
+          },
+          "task_id": {
+            "title": "Task Id",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id",
+          "title",
+          "type",
+          "at",
+          "soon_10",
+          "soon_5",
+          "now"
+        ],
+        "title": "ElderSlotOut",
+        "type": "object"
+      },
       "ElderSnoozeOut": {
         "properties": {
           "minutes": {
@@ -8404,6 +8486,51 @@
           }
         },
         "summary": "Poll",
+        "tags": [
+          "elder"
+        ]
+      }
+    },
+    "/api/elder/{token}/schedule": {
+      "get": {
+        "description": "Дела на 4 дня вперёд: приложение на телефоне ставит по ним уведомления за 10, 5 минут и в срок.",
+        "operationId": "schedule_api_elder__token__schedule_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 20,
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ElderScheduleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Schedule",
         "tags": [
           "elder"
         ]
