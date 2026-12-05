@@ -25,6 +25,7 @@
 
 - `POST /api/families`: `consent: boolean` (по умолчанию `true`; `false` → 422 `consent_required`). Время согласия сохраняется (GDPR).
 - `PATCH /api/family`: `phone` — телефон текущего родственника (`me.phone`), для кнопки «Позвонить» на экране пожилого.
+- `PATCH /api/family`: `voice` — голос озвучки семьи (id из `GET /api/voices`); в ответе `GET /api/family` новое поле `voice`.
 
 ## Новые эндпоинты
 
@@ -36,3 +37,4 @@
 | `DELETE /api/family/me` | Родственник выходит из семьи (последний — 409, удаляйте семью) |
 | `GET /health/live`, `/health/ready`, `/health/scheduler` | Railway и внешний мониторинг |
 | `GET /metrics` | Prometheus; в staging/production только с `Authorization: Bearer $METRICS_TOKEN` |
+| `GET /api/voices` | Четыре голоса озвучки на выбор семьи |
