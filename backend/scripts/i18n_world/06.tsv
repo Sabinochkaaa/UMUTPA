@@ -1,0 +1,25 @@
+doctor.title	Summary for the doctor	Doktor için özet
+doctor.lead	30 days: adherence, changes over the last week and questions for the doctor. No diagnoses.	30 gün: uyum, son haftadaki değişiklikler ve doktora sorular. Tanı yok.
+doctor.link_hint	30 days and early signs	30 gün ve erken belirtiler
+doctor.signals	Early signs	Erken belirtiler
+doctor.signals_hint	The last 7 days compared with the three weeks before.	Son 7 gün, önceki üç haftayla karşılaştırıldı.
+doctor.stable	No noticeable changes.	Belirgin bir değişiklik yok.
+doctor.summary	In brief	Kısaca
+doctor.questions	What to ask the doctor	Doktora ne sorulmalı
+doctor.frequent	Frequent questions from the loved one	Yakının sık sorduğu sorular
+doctor.adherence	Adherence by task	Göreve göre uyum
+doctor.total	Done {done} of {total} ({p}%), missed {missed}.	{total} işten {done} yapıldı (%{p}), {missed} kaçırıldı.
+doctor.task	Task	Görev
+doctor.missed	Missed	Kaçırıldı
+doctor.late	Late	Geç
+doctor.weeks	By week	Haftalara göre
+doctor.week	Week of	Hafta başı
+doctor.delay	Response, min	Yanıt, dk
+doctor.asked	Questions	Sorular
+doctor.alarm	Alarms	Alarmlar
+doctor.talks	Conversations this week	Bu haftaki konuşmalar
+doctor.no_talks	No conversations yet.	Henüz konuşma yok.
+doctor.mode_ask	question	soru
+doctor.mode_talk	conversation	konuşma
+doctor.distress	distress	endişe
+doctor.print	Print for the doctor	Doktor için yazdır
