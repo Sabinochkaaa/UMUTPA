@@ -521,6 +521,26 @@ class ProgressOut(Out):
     certificates: list[CertificateOut]
 
 
+class RatingRow(Out):
+    """Строка рейтинга: только публичное о волонтёре, без данных семей."""
+
+    rank: int
+    volunteer_id: int
+    name: str
+    district: str
+    clinic_name: str
+    days: int
+    families: int
+    certificates: int
+    level: Literal["gold", "silver", "bronze", "starter"]
+
+
+class RatingOut(Out):
+    rows: list[RatingRow]
+    volunteers: int
+    total_days: int
+
+
 class CertificateOut(Out):
     code: str
     volunteer_name: str

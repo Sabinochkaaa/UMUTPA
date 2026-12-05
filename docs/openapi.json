@@ -4786,6 +4786,92 @@
         "title": "PublicClinicOut",
         "type": "object"
       },
+      "RatingOut": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/RatingRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "total_days": {
+            "title": "Total Days",
+            "type": "integer"
+          },
+          "volunteers": {
+            "title": "Volunteers",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rows",
+          "volunteers",
+          "total_days"
+        ],
+        "title": "RatingOut",
+        "type": "object"
+      },
+      "RatingRow": {
+        "description": "Строка рейтинга: только публичное о волонтёре, без данных семей.",
+        "properties": {
+          "certificates": {
+            "title": "Certificates",
+            "type": "integer"
+          },
+          "clinic_name": {
+            "title": "Clinic Name",
+            "type": "string"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "district": {
+            "title": "District",
+            "type": "string"
+          },
+          "families": {
+            "title": "Families",
+            "type": "integer"
+          },
+          "level": {
+            "enum": [
+              "gold",
+              "silver",
+              "bronze",
+              "starter"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          },
+          "volunteer_id": {
+            "title": "Volunteer Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rank",
+          "volunteer_id",
+          "name",
+          "district",
+          "clinic_name",
+          "days",
+          "families",
+          "certificates",
+          "level"
+        ],
+        "title": "RatingRow",
+        "type": "object"
+      },
       "RelativeBrief": {
         "properties": {
           "id": {
@@ -12601,6 +12687,28 @@
           }
         },
         "summary": "Link Action",
+        "tags": [
+          "care"
+        ]
+      }
+    },
+    "/api/volunteers/rating": {
+      "get": {
+        "description": "Публичный рейтинг волонтёров: имя, район, поликлиника, дни помощи. Данных семей нет.",
+        "operationId": "volunteer_rating_api_volunteers_rating_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RatingOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Volunteer Rating",
         "tags": [
           "care"
         ]

@@ -64,6 +64,12 @@ async def review_visit(visit_id: int, body: p.ReviewIn, ctx: CabinetCtx) -> p.Vi
     return await volunteers.review_visit(ctx, visit_id, body)
 
 
+@router.get("/volunteers/rating", response_model=p.RatingOut, dependencies=[Depends(limit("default"))])
+async def volunteer_rating(ctx: PublicCtx) -> p.RatingOut:
+    """Публичный рейтинг волонтёров: имя, район, поликлиника, дни помощи. Данных семей нет."""
+    return await volunteers.rating(ctx)
+
+
 @router.get("/certificates/{code}", response_model=p.CertificateOut, dependencies=[Depends(limit("auth"))])
 async def certificate(code: Annotated[str, Path(min_length=6, max_length=16, pattern=r"^[A-Za-z0-9]+$")],
                       ctx: PublicCtx) -> p.CertificateOut:

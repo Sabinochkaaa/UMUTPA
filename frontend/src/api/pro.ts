@@ -70,6 +70,9 @@ export interface VolunteerLink {
   elder: { elder_name: string; home_address: string | null; language: Lang; relatives: RelativeBrief[]; today: { time: string; title: string; type: string; status: string }[] } | null
 }
 export interface Certificate { code: string; volunteer_name: string; clinic_name: string; days: number; period_start: string; period_end: string; issued_at: string; valid: boolean }
+export type RatingLevel = 'gold' | 'silver' | 'bronze' | 'starter'
+export interface RatingRow { rank: number; volunteer_id: number; name: string; district: string; clinic_name: string; days: number; families: number; certificates: number; level: RatingLevel }
+export interface Rating { rows: RatingRow[]; volunteers: number; total_days: number }
 export interface Progress { confirmed_days: number; pending_days: number; goal: number; can_issue: boolean; certificates: Certificate[] }
 
 export interface NewPatientIn {
@@ -150,6 +153,7 @@ export const careApi = {
   linkAction: (id: number, action: 'accept' | 'decline' | 'end') => http<{ requests: HelpRequest[]; links: FamilyLink[] }>('POST', `/api/volunteers/links/${id}`, { action }),
   reviewVisit: (id: number, action: 'confirm' | 'reject') => http<Visit>('POST', `/api/volunteers/visits/${id}`, { action }),
   certificate: (code: string) => http<Certificate>('GET', `/api/certificates/${encodeURIComponent(code)}`),
+  rating: () => http<Rating>('GET', '/api/volunteers/rating'),
 }
 
 /** Код ошибки API (body.error.code). */

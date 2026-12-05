@@ -2,8 +2,9 @@
 // «Волонтёры»: семья просит помощи (видят только район и вид помощи), соглашается на конкретного проверенного
 // волонтёра и подтверждает его визиты. За 30 дней волонтёр получает сертификат.
 import { onMounted, reactive, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { BadgeCheck, Check, HandHeart, Phone, ShieldCheck, X } from 'lucide-vue-next'
+import { BadgeCheck, Check, HandHeart, Phone, ShieldCheck, Trophy, X } from 'lucide-vue-next'
 import { careApi, type FamilyLink, type HelpKind, type HelpRequest } from '../../api/pro'
 import { confirmDialog, haptic } from '../../composables/useTelegram'
 import BackHeader from '../../components/people/BackHeader.vue'
@@ -61,6 +62,11 @@ async function review(id: number, action: 'confirm' | 'reject') {
       <ShieldCheck class="size-5 shrink-0 text-primary" aria-hidden="true" />
       <p>{{ t('vol.safety') }}</p>
     </div>
+    <RouterLink to="/rating" class="press mb-5 flex items-center gap-3 rounded-card bg-surface p-4 font-semibold hover:bg-surface-2">
+      <Trophy class="size-5 shrink-0 text-lime-ink" aria-hidden="true" />
+      <span class="flex-1">{{ t('rating.link') }}</span>
+      <span class="text-small text-primary">{{ t('rating.open') }}</span>
+    </RouterLink>
     <ErrorText :text="error" />
     <div v-if="!data" class="space-y-3"><Skeleton v-for="i in 3" :key="i" class="h-24 rounded-card" /></div>
     <div v-else class="space-y-5">

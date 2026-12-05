@@ -263,6 +263,25 @@ class CareRepo:
              .order_by(m.VolunteerVisit.day))
         return await self._all(q)
 
+    # --- рейтинг волонтёров (системный контекст)
+    async def rating_volunteers(self) -> list[tuple[int, str, str, str | None]]:
+        rows = await self.s.execute(
+            select(m.Staff.id, m.Staff.name, m.Staff.district, m.Clinic.name)
+            .outerjoin(m.Clinic, m.Clinic.id == m.Staff.clinic_id)
+            .where(m.Staff.role == "volunteer", m.Staff.status == "active", m.Staff.verified_at.is_not(None)))
+        return [(r[0], r[1], r[2], r[3]) for r in rows.all()]
+
+    async def rating_visits(self, ids: list[int]) -> list[m.VolunteerVisit]:
+        return await self._all(select(m.VolunteerVisit).where(
+            m.VolunteerVisit.volunteer_id.in_(ids), m.VolunteerVisit.status != "rejected"))
+
+    async def rating_certificates(self, ids: list[int]) -> dict[int, int]:
+        rows = await self.s.execute(
+            select(m.Certificate.volunteer_id, func.count()).where(
+                m.Certificate.volunteer_id.in_(ids), m.Certificate.revoked.is_(False))
+            .group_by(m.Certificate.volunteer_id))
+        return {r[0]: int(r[1]) for r in rows.all()}
+
     async def certificates(self, volunteer_id: int) -> list[m.Certificate]:
         q = (select(m.Certificate).where(m.Certificate.volunteer_id == volunteer_id)
              .order_by(m.Certificate.id.desc()))

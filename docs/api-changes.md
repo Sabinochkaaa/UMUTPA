@@ -61,4 +61,7 @@
   `GET /api/volunteers`, `POST /api/volunteers/requests`, `PATCH /api/volunteers/requests/{id}`,
   `POST /api/volunteers/links/{id}` (`accept|decline|end`), `POST /api/volunteers/visits/{id}` (`confirm|reject`).
 - Публично: `GET /api/certificates/{code}` — проверка сертификата (без данных семьи).
+- Публично: `GET /api/volunteers/rating` — рейтинг проверенных волонтёров (топ-50): место, имя, район,
+  поликлиника, подтверждённые дни, число семей и сертификатов, уровень `gold|silver|bronze|starter`
+  (от 30/14/7 дней). Данных семей и пожилых нет.
 - `GET /api/family/export` дополнительно содержит `care` и `volunteers`.

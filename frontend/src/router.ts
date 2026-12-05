@@ -45,6 +45,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/pro', component: () => import('./layouts/ProLayout.vue'), children: proPages, meta: { pro: true, cabinet: true } },
   // сертификат волонтёра: публичная проверка по QR
   { path: '/cert/:code', component: () => import('./pages/CertificatePage.vue'), meta: { cabinet: true } },
+  { path: '/rating', component: () => import('./pages/RatingPage.vue'), meta: { cabinet: true } },
   // экран пожилого: без входа, по секретному токену, всегда светлый
   { path: '/e/:token', component: () => import('./pages/elder/ElderPage.vue') },
   { path: '/e/:token/who', component: () => import('./pages/elder/WhoPage.vue') },
