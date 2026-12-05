@@ -14,7 +14,7 @@ import re
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime
 
-from ..services.openai_client import strict_object, structured, with_fallback
+from ..services.openai_client import data_field, strict_object, structured, with_fallback
 from ..services.stt import transcribe
 from . import texts
 from .reminder import phrase_is_safe
@@ -163,7 +163,7 @@ def clean_task(raw: dict, family: Family, today: date) -> DraftTask:
         repeat_phrase = texts.template_phrase(lang, family.elder_name, title or "…", hint, repeat=True)
     return DraftTask(
         type=raw.get("type", "task") if raw.get("type") in ("med", "meeting", "task") else "task",
-        icon=raw.get("icon") if raw.get("icon") in ICONS else "other",
+        icon=str(raw.get("icon")) if raw.get("icon") in ICONS else "other",
         title=title,
         title_relative=raw.get("title_relative", "").strip()[:60] or title,
         hint=hint,
@@ -181,10 +181,15 @@ async def intake(family: Family, *, text: str = "", image_data_url: str | None =
     """Черновик. Без ключа или при сбое модели бросает AgentUnavailable."""
     if not text.strip() and not image_data_url:
         raise ValueError("empty input")
+    # Только data: URL, собранный сервером из проверенного файла: иначе OpenAI скачает любой адрес.
+    if image_data_url and not image_data_url.startswith(("data:image/jpeg;base64,", "data:image/png;base64,",
+                                                         "data:image/webp;base64,")):
+        raise ValueError("image must be a server-built data URL")
     elder_lang = texts.lang_or_default(family.language)
     local = now.astimezone(family.zone)
     system = SYSTEM.format(
-        name=family.elder_name, elder_lang=texts.LANG_NAME[elder_lang], notes=family.notes or "-",
+        name=data_field(family.elder_name, 60), elder_lang=texts.LANG_NAME[elder_lang],
+        notes=data_field(family.notes, 300) or "-",
         today=local.date().isoformat(), weekday=texts.WEEKDAY["en"][local.weekday()], tz=family.tz,
     )
     content: list[dict] = []

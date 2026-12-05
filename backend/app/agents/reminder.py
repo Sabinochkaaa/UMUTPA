@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Literal
 
-from ..services.openai_client import strict_object, structured, with_fallback
+from ..services.openai_client import data_field, strict_object, structured, with_fallback
 from ..services.stt import transcribe
 from ..services.tts import synthesize_to_media
 from . import texts
@@ -102,7 +102,7 @@ async def make_phrases(family: Family, task: Task) -> Phrases:
         data = await structured(
             name="reminder_phrase",
             schema=PHRASE_SCHEMA,
-            system=PHRASE_SYSTEM.format(lang_name=texts.LANG_NAME[lang], name=family.elder_name),
+            system=PHRASE_SYSTEM.format(lang_name=texts.LANG_NAME[lang], name=data_field(family.elder_name, 60)),
             input=(
                 f"Task type: {TYPE_WORD.get(task.type, 'task')}\n"
                 f"Title: {task.title}\nHint: {task.hint or '-'}\n"
