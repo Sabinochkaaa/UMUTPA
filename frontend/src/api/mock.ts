@@ -496,6 +496,20 @@ const MOCK_VOICES: Voice[] = [
   { id: 'brian', name: 'Brian', gender: 'male' }, { id: 'abyl', name: 'Abyl', gender: 'male' },
 ]
 
+// за 10 и за 5 минут до дела экран говорит «через 10 минут: …»
+function soonOf(s: State, n: { task_id: number; title: string; at: string } | null, now: Date) {
+  if (!n) return null
+  const left = (Date.parse(n.at) - now.getTime()) / 60_000
+  if (left <= 0 || left > 10) return null
+  const lead = left <= 5 ? 5 : 10
+  const name = s.family.elder_name
+  const text = ({
+    kk: `${name}, ${lead} минуттан кейін: ${n.title}.`, ru: `${name}, через ${lead} минут: ${n.title}.`,
+    tr: `${name}, ${lead} dakika sonra: ${n.title}.`, en: `${name}, in ${lead} minutes: ${n.title}.`,
+  } as Record<string, string>)[s.family.language] ?? ''
+  return { key: `${n.task_id}:${n.at}:${lead}`, task_id: n.task_id, title: n.title, at: n.at, lead, text, audio_url: null }
+}
+
 export const mockApi: Api = {
   authCode: (body) => run((s) => {
     if (body.code.trim().toUpperCase() !== s.family.code) throw new ApiError(404, 'code not found')
@@ -784,6 +798,7 @@ export const mockApi: Api = {
       call: call?.phone ? { name: call.name, phone: call.phone } : null,
       geo: (s.geo ?? mockGeo()).enabled,
       outside: (s.geo ?? mockGeo()).inside === false,
+      soon: soonOf(s, nxt ? { task_id: nxt.task.id, title: nxt.task.title, at: nxt.scheduled_at } : null, now),
     }
   }),
   elderAck: (token, id) => run((s, now) => {

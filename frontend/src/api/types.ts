@@ -197,7 +197,10 @@ export interface ElderPoll {
   geo?: boolean
   /** Вышел за домашнюю зону: на главном экране крупно «Не знаю, где я». */
   outside?: boolean
+  /** Дело через 10 / 5 минут: экран один раз скажет это голосом. */
+  soon?: ElderSoon | null
 }
+export interface ElderSoon { key: string; task_id: number; title: string; at: string; lead: number; text: string; audio_url: string | null }
 
 export interface ElderVoiceResult {
   heard: string | null

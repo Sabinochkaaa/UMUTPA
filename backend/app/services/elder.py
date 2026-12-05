@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from fastapi import UploadFile
 
@@ -26,6 +26,9 @@ from app.services.schedule import day_bounds
 from app.services.tts import synthesize_to_media
 
 POLL_LOOKBACK = timedelta(hours=3)
+SOON_TTS_TIMEOUT = 6.0
+# озвучка «через 10 минут: …»: фраза семьи повторяется каждый день — кэшируем ключ файла (по семье: файлы свои)
+_soon_audio: dict[tuple[int, str, str | None], str] = {}
 
 log = get_logger("elder")
 
@@ -71,6 +74,7 @@ async def poll(ctx: FamilyCtx) -> s.ElderPollOut:
     by_id = {t.id: t for t in tasks}
     nxt = next(((t, at) for t, at in slots if at > now and (t.id, at) not in have), None)
     call = next((r for r in sorted(f.relatives, key=lambda r: (r.notify_order, r.id)) if r.phone), None)
+    soon = await _soon(ctx, nxt[0].id, nxt[0].title, nxt[1]) if nxt else None
     return s.ElderPollOut(
         elder_name=f.elder_name, language=f.language, tz=f.tz, now=now, event=event_out,  # type: ignore[arg-type]
         next={"time": texts.fmt_hhmm(nxt[1].astimezone(fam.zone)), "title": nxt[0].title} if nxt else None,
@@ -82,7 +86,32 @@ async def poll(ctx: FamilyCtx) -> s.ElderPollOut:
         call={"name": call.name, "phone": call.phone or ""} if call else None,
         geo=f.geo_enabled,
         outside=f.geo_enabled and f.geo_alerted,
+        soon=soon,
     )
+
+
+async def _soon(ctx: FamilyCtx, task_id: int, title: str, at: datetime) -> s.ElderSoonOut | None:
+    """Ближайшее дело через 10 минут или меньше: «через 10 минут», а с 5 минут — «через 5 минут»."""
+    left = at - ctx.now
+    if not timedelta(0) < left <= timedelta(minutes=texts.SOON_LEADS[0]):
+        return None
+    lead = next(n for n in reversed(texts.SOON_LEADS) if left <= timedelta(minutes=n))
+    f = ctx.family
+    lang = texts.lang_or_default(f.language)
+    text = texts.SOON_TEMPLATE[lang].format(name=f.elder_name, lead=lead, title=title)
+    key = _soon_audio.get((f.id, text, f.voice))
+    if key is None:
+        token = media_family_id.set(f.id)
+        try:
+            key = await synthesize_to_media(text, lang, timeout=SOON_TTS_TIMEOUT, voice=f.voice)
+        finally:
+            media_family_id.reset(token)
+        if key:
+            if len(_soon_audio) > 500:
+                _soon_audio.clear()
+            _soon_audio[(f.id, text, f.voice)] = key
+    return s.ElderSoonOut(key=f"{task_id}:{at.isoformat()}:{lead}", task_id=task_id, title=title, at=at,
+                          lead=lead, text=text, audio_url=await ctx.views.url(key))
 
 
 async def ack(ctx: FamilyCtx, event_id: int) -> s.ElderAckOut:

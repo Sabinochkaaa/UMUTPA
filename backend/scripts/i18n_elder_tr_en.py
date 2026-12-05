@@ -95,4 +95,5 @@ ELDER: dict[str, tuple[str, str]] = {
     "companion.q_who": ("Bana kim gelecek?", "Who is coming to see me?"),
     "companion.t_more": ("Biraz daha anlatın", "Tell me more"),
     "companion.t_other": ("Başka bir anı", "Another memory"),
+    "elder.soon": ("{n} dakika sonra", "In {n} minutes"),
 }

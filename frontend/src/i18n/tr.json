@@ -75,7 +75,8 @@
     "lost_route": "Eve giden yol",
     "lost_call": "Ara: {name}",
     "ask": "Sor",
-    "talk": "Sohbet"
+    "talk": "Sohbet",
+    "soon": "{n} dakika sonra"
   },
   "about": {
     "other": "Diğer"

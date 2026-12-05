@@ -1124,6 +1124,16 @@
             "title": "Snoozed",
             "type": "array"
           },
+          "soon": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ElderSoonOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "tz": {
             "title": "Tz",
             "type": "string"
@@ -1161,6 +1171,58 @@
           "minutes"
         ],
         "title": "ElderSnoozeOut",
+        "type": "object"
+      },
+      "ElderSoonOut": {
+        "description": "Предупреждение за 10 и за 5 минут: экран скажет его голосом один раз на каждый ключ.",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "audio_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio Url"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "lead": {
+            "title": "Lead",
+            "type": "integer"
+          },
+          "task_id": {
+            "title": "Task Id",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "task_id",
+          "title",
+          "at",
+          "lead",
+          "text",
+          "audio_url"
+        ],
+        "title": "ElderSoonOut",
         "type": "object"
       },
       "ElderVoiceOut": {

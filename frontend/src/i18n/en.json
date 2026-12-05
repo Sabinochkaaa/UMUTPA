@@ -75,7 +75,8 @@
     "lost_route": "Way home",
     "lost_call": "Call {name}",
     "ask": "Ask",
-    "talk": "Let's talk"
+    "talk": "Let's talk",
+    "soon": "In {n} minutes"
   },
   "about": {
     "other": "Other"

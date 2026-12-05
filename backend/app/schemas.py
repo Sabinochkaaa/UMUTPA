@@ -556,6 +556,17 @@ class ElderEventOut(Out):
     can_snooze: bool
 
 
+class ElderSoonOut(Out):
+    """Предупреждение за 10 и за 5 минут: экран скажет его голосом один раз на каждый ключ."""
+    key: str
+    task_id: int
+    title: str
+    at: datetime
+    lead: int  # 10 или 5
+    text: str
+    audio_url: str | None
+
+
 class ElderPollOut(Out):
     elder_name: str
     language: Lang
@@ -569,6 +580,7 @@ class ElderPollOut(Out):
     call: dict[str, str] | None
     geo: bool = False  # семья включила карту: экран присылает местоположение
     outside: bool = False  # вышел за домашнюю зону: на главном экране крупно «Я заблудился»
+    soon: ElderSoonOut | None = None  # дело через 10 / 5 минут
 
 
 class ElderAckOut(Out):

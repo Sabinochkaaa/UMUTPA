@@ -50,6 +50,15 @@ const rows = computed(() => {
       </span>
     </button>
 
+    <!-- дело через 10 / 5 минут -->
+    <section v-if="poll?.soon" class="mb-4 flex items-center gap-4 rounded-card bg-amber p-5 text-amber-ink shadow-soft" role="status" data-test="soon">
+      <Clock :size="40" :stroke-width="2.5" class="shrink-0" aria-hidden="true" />
+      <span class="min-w-0">
+        <span class="block text-elder-body font-semibold">{{ t('elder.soon', { n: poll.soon.lead }) }}</span>
+        <span class="block text-elder-title font-bold leading-tight tracking-[-0.02em]">{{ poll.soon.title }}</span>
+      </span>
+    </section>
+
     <section class="rounded-card bg-surface p-5 shadow-soft">
       <template v-if="poll?.next">
         <h2 class="text-elder-title tracking-[-0.02em]">{{ t('elder.rest') }}</h2>

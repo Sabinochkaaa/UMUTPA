@@ -127,6 +127,23 @@ def test_make_mailer_by_environment() -> None:
 
 
 @pytest.mark.db
+class TestSoon:
+    async def test_elder_hears_10_and_5_minutes_before(self, env: Env) -> None:
+        fam = await new_family(env)  # часы: 09:00 в Алматы
+        await new_task(env, fam, title="Таңғы дәрі", time="09:20")
+        poll = f"/api/elder/{fam['elder_token']}/poll"
+        assert (await env.client.get(poll)).json()["soon"] is None  # за 20 минут — ещё рано
+        env.clock.advance(minutes=11)  # 09:11, осталось 9 минут
+        soon = (await env.client.get(poll)).json()["soon"]
+        assert soon["lead"] == 10 and soon["title"] == "Таңғы дәрі"
+        assert soon["text"] == "Сәуле апа, 10 минуттан кейін: Таңғы дәрі."
+        env.clock.advance(minutes=5)  # 09:16, осталось 4 минуты
+        soon2 = (await env.client.get(poll)).json()["soon"]
+        assert soon2["lead"] == 5 and soon2["key"] != soon["key"]
+        env.clock.advance(minutes=5)  # 09:21 — время пришло, дальше обычное напоминание
+        assert (await env.client.get(poll)).json()["soon"] is None
+
+
 class TestCalendarFeed:
     async def test_ics_subscription(self, env: Env) -> None:
         fam = await new_family(env)
@@ -142,6 +159,7 @@ class TestCalendarFeed:
         ics = r.text
         assert "BEGIN:VCALENDAR" in ics and "RRULE:FREQ=DAILY" in ics and "RRULE:FREQ=WEEKLY;BYDAY=MO,WE" in ics
         assert "DTSTART;TZID=Asia/Almaty:20261209T180000" in ics and "BEGIN:VALARM" in ics
+        assert "TRIGGER:-PT10M" in ics and "TRIGGER:-PT5M" in ics and "TRIGGER:PT0M" in ics
         assert "Ақ қорап\\, ас үйде" in ics
         assert (await env.client.get(url.replace(".ics", "0.ics"))).status_code in (404, 422)
         # новая ссылка экрана пожилого меняет и ссылку календаря
