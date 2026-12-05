@@ -7,15 +7,8 @@ import type {
   NeedCode, Report, ScheduleItem, Task, TaskEvent, Today, UiLang, Lang,
 } from './types'
 
-export class ApiError extends Error {
-  status: number
-  body?: unknown
-  constructor(status: number, message: string, body?: unknown) {
-    super(message)
-    this.status = status
-    this.body = body
-  }
-}
+import { ApiError } from './errors'
+export { ApiError }
 
 export interface NewFamily { elder_name: string; language: Lang; relative_name: string; relation: string; tz: string; ui_language: UiLang; init_data?: string }
 export type TaskInput = Omit<Task, 'id' | 'audio_url' | 'phrase' | 'repeat_phrase'> & { phrase?: string }

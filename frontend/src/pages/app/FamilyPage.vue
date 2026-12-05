@@ -1,7 +1,264 @@
 <script setup lang="ts">
-// TODO
+// 4.13 Семья и настройки: близкий, ссылка для телефона + QR, родственники, язык интерфейса, «Дополнительно», выход.
+import { computed, reactive, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+import { Check, ChevronDown, LogOut, Send, UserPlus } from 'lucide-vue-next'
+import { api, ApiError } from '../../api'
+import type { Family, Lang, UiLang } from '../../api/types'
+import { useSession } from '../../stores/session'
+import { setUiLang } from '../../i18n'
+import { confirmDialog, haptic, inviteLink, useMainButton } from '../../composables/useTelegram'
+import Button from '../../components/ui/Button.vue'
+import Chip from '../../components/ui/Chip.vue'
+import Toggle from '../../components/ui/Toggle.vue'
+import ErrorText from '../../components/ui/ErrorText.vue'
+import Skeleton from '../../components/ui/Skeleton.vue'
+import BackHeader from '../../components/people/BackHeader.vue'
+import ElderPhoneLink from '../../components/people/ElderPhoneLink.vue'
+import { shareOrCopy } from '../../components/people/share'
+
+const { t, te, locale } = useI18n()
+const router = useRouter()
+const session = useSession()
+
+const LANGS: { v: Lang; label: string }[] = [
+  { v: 'kk', label: 'Қазақша' }, { v: 'ru', label: 'Русский' }, { v: 'tr', label: 'Türkçe' }, { v: 'en', label: 'English' },
+]
+const UI_LANGS: { v: UiLang; label: string }[] = [{ v: 'kk', label: 'Қазақша' }, { v: 'ru', label: 'Русский' }]
+const MINUTES = [5, 10, 15, 20, 30, 45, 60]
+
+type Form = Pick<Family, 'elder_name' | 'language' | 'notes' | 'miss_minutes_urgent' | 'miss_minutes_normal' | 'offline_minutes' | 'tz' | 'demo_mode'>
+const form = reactive<Form>({ elder_name: '', language: 'kk', notes: '', miss_minutes_urgent: 15, miss_minutes_normal: 30, offline_minutes: 5, tz: 'Asia/Almaty', demo_mode: false })
+const initial = ref('')
+const loadError = ref<string | null>(null)
+const saving = ref(false)
+const saved = ref(false)
+const saveError = ref<string | null>(null)
+const advanced = ref(false)
+const invited = ref(false)
+
+function fill(f: Family) {
+  Object.assign(form, {
+    elder_name: f.elder_name, language: f.language, notes: f.notes, miss_minutes_urgent: f.miss_minutes_urgent,
+    miss_minutes_normal: f.miss_minutes_normal, offline_minutes: f.offline_minutes, tz: f.tz, demo_mode: f.demo_mode,
+  })
+  initial.value = JSON.stringify(form)
+}
+async function load() {
+  loadError.value = null
+  try {
+    fill(session.family ?? (await session.loadFamily()))
+    session.loadFamily().then(fill).catch(() => undefined) // тихо обновить
+  } catch {
+    loadError.value = t('more.load_error')
+  }
+}
+load()
+
+const family = computed(() => session.family)
+const dirty = computed(() => !!initial.value && JSON.stringify(form) !== initial.value)
+watch(dirty, (d) => { if (d) saved.value = false })
+
+async function save() {
+  if (!dirty.value || saving.value || !form.elder_name.trim()) return
+  saving.value = true
+  saveError.value = null
+  try {
+    const f = await api.patchFamily({ ...form, elder_name: form.elder_name.trim() })
+    session.family = f
+    fill(f)
+    saved.value = true
+    haptic.success()
+  } catch (e) {
+    haptic.error()
+    saveError.value = e instanceof ApiError && e.status === 0 ? t('error.network') : t('error.save')
+  } finally {
+    saving.value = false
+  }
+}
+
+// язык интерфейса сохраняется сразу
+async function setLang(v: UiLang) {
+  if (v === locale.value) return
+  setUiLang(v)
+  try {
+    const f = await api.patchFamily({ ui_language: v })
+    session.family = f
+  } catch {
+    saveError.value = t('error.save')
+  }
+}
+
+const examples = computed(() => t('family.notes_examples').split(' · '))
+function addNote(x: string) {
+  if (form.notes.includes(x)) return
+  form.notes = form.notes.trim() ? `${form.notes.trim().replace(/[;,]$/, '')}; ${x}` : x
+}
+
+const elderUrl = computed(() => (family.value ? `${location.origin}/e/${family.value.elder_token}` : ''))
+const steps = computed(() => t('family.howto').split(/\s*\d\.\s+/).filter(Boolean))
+const relatives = computed(() => [...(family.value?.relatives ?? [])].sort((a, b) => a.notify_order - b.notify_order))
+const rel = (r: string) => (te(`relation.${r}`) ? t(`relation.${r}`) : te(`link.roles.${r}`) ? t(`link.roles.${r}`) : r)
+
+async function invite() {
+  if (!family.value) return
+  const r = await shareOrCopy(inviteLink(family.value.code), t('more.invite_text'))
+  if (r === 'copied') {
+    invited.value = true
+    haptic.success()
+    setTimeout(() => (invited.value = false), 2000)
+  }
+}
+
+const zones = computed(() => {
+  const list: string[] = (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf?.('timeZone') ?? ['Asia/Almaty', 'Asia/Aqtobe', 'Asia/Aqtau', 'Asia/Oral', 'Asia/Qyzylorda', 'Europe/Istanbul', 'Europe/Moscow', 'UTC']
+  return list.includes(form.tz) ? list : [form.tz, ...list]
+})
+
+async function logout() {
+  if (!(await confirmDialog(t('more.logout_confirm')))) return
+  session.logout()
+  router.replace('/login')
+}
+
+const usesTg = useMainButton({
+  text: computed(() => (saved.value && !dirty.value ? t('common.saved') : t('common.save'))),
+  onClick: save, loading: saving, disabled: computed(() => !dirty.value),
+})
+const inputCls = 'h-14 w-full rounded-full border-[1.5px] border-transparent bg-surface-2 px-5 text-ink placeholder:text-muted focus:outline-none focus-visible:border-indigo'
+const selectCls = 'h-12 rounded-full border-[1.5px] border-transparent bg-surface-2 pl-4 pr-3 text-ink focus:outline-none focus-visible:border-indigo'
 </script>
 
 <template>
-  <div class="p-5 text-h2">FamilyPage</div>
+  <div class="mx-auto max-w-2xl px-5 pt-6 lg:pt-10">
+    <BackHeader :title="t('nav.family')" fallback="/app" />
+
+    <div v-if="loadError" class="rounded-card bg-surface p-5">
+      <ErrorText :text="loadError" />
+      <Button class="mt-4" variant="secondary" @click="load">{{ t('common.retry') }}</Button>
+    </div>
+    <Skeleton v-else-if="!family" :rows="4" h="h-40" />
+
+    <div v-else class="space-y-4">
+      <!-- близкий -->
+      <section class="rounded-card bg-surface p-5">
+        <div class="mb-4 flex items-center gap-3">
+          <img v-if="family.elder_photo_url" :src="family.elder_photo_url" alt="" width="56" height="56" class="size-14 rounded-full object-cover" />
+          <h2 class="text-h2">{{ t('family.elder') }}</h2>
+        </div>
+        <label for="f-name" class="block text-small font-semibold">{{ t('family.name') }}</label>
+        <input id="f-name" v-model="form.elder_name" type="text" autocomplete="off" class="mt-2" :class="inputCls" />
+
+        <fieldset class="mt-5">
+          <legend class="mb-2 text-small font-semibold">{{ t('family.lang') }}</legend>
+          <div class="flex flex-wrap gap-2">
+            <Chip v-for="l in LANGS" :key="l.v" :lang="l.v" :active="form.language === l.v" @click="form.language = l.v">{{ l.label }}</Chip>
+          </div>
+        </fieldset>
+
+        <label for="f-notes" class="mt-5 block text-small font-semibold">{{ t('family.notes') }}</label>
+        <textarea id="f-notes" v-model="form.notes" rows="3" class="mt-2 min-h-24 w-full resize-y rounded-tile border-[1.5px] border-transparent bg-surface-2 px-5 py-4 text-ink focus:outline-none focus-visible:border-indigo" />
+        <div class="mt-3 flex flex-wrap gap-2">
+          <Chip v-for="x in examples" :key="x" tone="soft" @click="addNote(x)">+ {{ x }}</Chip>
+        </div>
+      </section>
+
+      <!-- телефон близкого -->
+      <section class="rounded-card bg-surface p-5">
+        <h2 class="mb-4 text-h2">{{ t('family.phone_link') }}</h2>
+        <ElderPhoneLink :url="elderUrl" />
+        <ol class="mt-5 space-y-3">
+          <li v-for="(s, i) in steps" :key="i" class="flex items-start gap-3 text-body">
+            <span class="tabular grid size-8 shrink-0 place-items-center rounded-full bg-indigo-soft text-small font-bold text-ink">{{ i + 1 }}</span>
+            <span class="pt-1">{{ s }}</span>
+          </li>
+        </ol>
+      </section>
+
+      <!-- родственники -->
+      <section class="rounded-card bg-surface p-5">
+        <h2 class="text-h2">{{ t('family.relatives') }}</h2>
+        <p class="mt-1 text-small text-muted">{{ t('family.order') }}. {{ t('more.order_hint') }}</p>
+        <ol class="mt-4 divide-y divide-line">
+          <li v-for="r in relatives" :key="r.id" class="flex items-center gap-3 py-3">
+            <span class="tabular grid size-10 shrink-0 place-items-center rounded-full bg-ink text-body font-bold text-on-ink" :aria-label="`${t('family.order')}: ${r.notify_order}`">{{ r.notify_order }}</span>
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-body font-semibold">{{ r.name }}<span v-if="r.id === family.me.id" class="font-normal text-muted"> · {{ t('more.you') }}</span></p>
+              <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span class="text-small text-muted">{{ rel(r.relation) }}</span>
+                <span v-if="r.telegram_linked" class="inline-flex h-7 items-center gap-1 rounded-full bg-lime px-2.5 text-caption font-semibold text-[#111]">
+                  <Check class="size-4" :stroke-width="2.5" aria-hidden="true" /> {{ t('family.tg_on') }}
+                </span>
+                <span v-else class="inline-flex h-7 items-center gap-1 rounded-full bg-surface-2 px-2.5 text-caption font-semibold text-ink">
+                  <Send class="size-4" aria-hidden="true" /> {{ t('more.no_tg') }}
+                </span>
+              </div>
+            </div>
+          </li>
+        </ol>
+        <Button class="mt-3" variant="secondary" block @click="invite">
+          <Check v-if="invited" class="size-5" /><UserPlus v-else class="size-5" />
+          {{ invited ? t('common.copied') : t('action.invite') }}
+        </Button>
+        <p class="mt-2 text-caption text-muted">{{ t('more.invite_hint') }} · {{ t('login.code') }}: <span class="tabular font-mono font-semibold text-ink">{{ family.code }}</span></p>
+      </section>
+
+      <!-- язык интерфейса -->
+      <section class="rounded-card bg-surface p-5">
+        <h2 class="mb-3 text-h3">{{ t('family.ui_lang') }}</h2>
+        <div class="flex flex-wrap gap-2">
+          <Chip v-for="l in UI_LANGS" :key="l.v" :lang="l.v" :active="locale === l.v" @click="setLang(l.v)">{{ l.label }}</Chip>
+        </div>
+      </section>
+
+      <!-- дополнительно -->
+      <section class="rounded-card bg-surface">
+        <button type="button" class="press flex min-h-16 w-full items-center justify-between gap-3 px-5 text-left" :aria-expanded="advanced" aria-controls="advanced" @click="advanced = !advanced">
+          <span class="text-h3">{{ t('family.advanced') }}</span>
+          <ChevronDown class="size-6 transition-transform duration-200" :class="{ 'rotate-180': advanced }" aria-hidden="true" />
+        </button>
+        <div v-show="advanced" id="advanced" class="space-y-4 px-5 pb-5">
+          <label class="flex min-h-12 flex-wrap items-center justify-between gap-2">
+            <span class="text-body">{{ t('family.miss_med') }}</span>
+            <select v-model.number="form.miss_minutes_urgent" :class="selectCls">
+              <option v-for="m in MINUTES" :key="m" :value="m">{{ t('family.minutes', { n: m }) }}</option>
+            </select>
+          </label>
+          <label class="flex min-h-12 flex-wrap items-center justify-between gap-2">
+            <span class="text-body">{{ t('family.miss_other') }}</span>
+            <select v-model.number="form.miss_minutes_normal" :class="selectCls">
+              <option v-for="m in MINUTES" :key="m" :value="m">{{ t('family.minutes', { n: m }) }}</option>
+            </select>
+          </label>
+          <label class="flex min-h-12 flex-wrap items-center justify-between gap-2">
+            <span class="text-body">{{ t('family.offline_after') }}</span>
+            <select v-model.number="form.offline_minutes" :class="selectCls">
+              <option v-for="m in MINUTES" :key="m" :value="m">{{ t('family.minutes', { n: m }) }}</option>
+            </select>
+          </label>
+          <label class="block">
+            <span class="text-body">{{ t('family.tz') }}</span>
+            <select v-model="form.tz" class="mt-2 w-full" :class="selectCls">
+              <option v-for="z in zones" :key="z" :value="z">{{ z }}</option>
+            </select>
+          </label>
+          <div class="border-t border-line pt-2">
+            <Toggle v-model="form.demo_mode" :label="t('family.demo')" />
+          </div>
+        </div>
+      </section>
+
+      <div v-if="!usesTg && (dirty || saved)" class="z-10 pt-2" :class="{ 'sticky bottom-3': dirty }">
+        <Button block :variant="saved && !dirty ? 'lime' : 'primary'" :loading="saving" class="shadow-float" @click="save">
+          <Check v-if="saved && !dirty" class="size-5" />
+          {{ saved && !dirty ? t('common.saved') : t('common.save') }}
+        </Button>
+      </div>
+      <p v-else-if="saved && !dirty" role="status" class="flex items-center gap-2 text-body font-medium text-lime-ink"><Check class="size-5" /> {{ t('common.saved') }}</p>
+      <ErrorText :text="saveError" />
+
+      <Button variant="danger" block @click="logout"><LogOut class="size-5" /> {{ t('family.logout') }}</Button>
+    </div>
+  </div>
 </template>

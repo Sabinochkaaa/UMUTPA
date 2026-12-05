@@ -50,20 +50,20 @@ useBackButton(() => { if (nested.value) router.back() })
     </main>
 
     <!-- нижнее меню, до lg -->
-    <nav v-if="!nested" class="nav-bar safe-b pointer-events-none fixed inset-x-0 bottom-0 z-30 flex items-end justify-center gap-3 px-4 pb-3 lg:hidden" :aria-label="t('nav.today')">
+    <nav v-if="!nested" class="nav-bar safe-b pointer-events-none fixed inset-x-0 bottom-0 z-30 flex items-end justify-center gap-2 px-3 pb-3 min-[360px]:gap-3 min-[360px]:px-4 lg:hidden" :aria-label="t('nav.today')">
       <div class="glass pointer-events-auto flex h-16 items-center gap-1 rounded-full p-2 shadow-float">
         <RouterLink
           v-for="tab in tabs" :key="tab.to" :to="tab.to"
           class="press flex h-12 items-center justify-center gap-2 rounded-full transition-[background-color,padding] duration-200 ease-soft"
-          :class="isActive(tab) ? 'bg-ink px-4 text-on-ink' : 'w-12 text-ink'"
+          :class="isActive(tab) ? 'min-w-12 bg-ink px-3 text-on-ink min-[360px]:px-4' : 'w-12 text-ink'"
           :aria-label="t(tab.key)" :aria-current="isActive(tab) ? 'page' : undefined"
           @click="haptic.select()"
         >
           <component :is="tab.icon" class="size-6" :stroke-width="2" />
-          <span v-if="isActive(tab)" class="text-small font-semibold">{{ t(tab.key) }}</span>
+          <span v-if="isActive(tab)" class="hidden text-small font-semibold min-[360px]:inline">{{ t(tab.key) }}</span>
         </RouterLink>
       </div>
-      <RouterLink to="/app/add" class="press pointer-events-auto grid size-16 place-items-center rounded-full bg-ink text-on-ink shadow-float" :aria-label="t('nav.add')">
+      <RouterLink to="/app/add" class="press pointer-events-auto grid size-14 shrink-0 place-items-center rounded-full bg-ink text-on-ink shadow-float min-[360px]:size-16" :aria-label="t('nav.add')">
         <Plus class="size-7" :stroke-width="2.5" />
       </RouterLink>
     </nav>
