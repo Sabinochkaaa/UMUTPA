@@ -58,3 +58,7 @@ OPENAI_API_KEY=... ../.venv/bin/python -m scripts.ai_check    # на насто�
 ```
 
 Ключ OpenAI хранится только на сервере, в `.env`, и никогда не попадает в репозиторий.
+
+## Переменные окружения
+
+Дважды щёлкните `setup-env.bat`: он создаст `backend/.env` и `frontend/.env`, спросит ключ OpenAI и токен бота, а `JWT_SECRET` и `TELEGRAM_WEBHOOK_SECRET` сгенерирует сам. Список всех переменных: `backend/.env.example`. Файлы `.env` в git не попадают — ключи передавайте только в личке.
