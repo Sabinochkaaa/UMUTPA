@@ -995,7 +995,14 @@
     "lost_call": "Ara: {name}",
     "ask": "Sor",
     "talk": "Sohbet",
-    "soon": "{n} dakika sonra"
+    "soon": "{n} dakika sonra",
+    "geo_off": "Yakınlarınız nerede olduğunuzu göremiyor. Konum iznini verin.",
+    "geo_asking": "Neredesiniz, arıyorum… Telefon sorarsa «İzin ver»e basın.",
+    "geo_allow": "İzin ver",
+    "geo_inapp": "Bu bağlantı WhatsApp veya Telegram içinde açıldı — orada konum çoğu zaman çalışmaz. ⋯ düğmesine basıp «Safari'de aç» veya «Chrome'da aç»ı seçin.",
+    "geo_help_ios": "iPhone: Ayarlar → Gizlilik → Konum Servisleri → açın; aşağıda «Safari Web Siteleri» → «Kullanılırken».",
+    "geo_help_android": "Android: adresin solundaki kilit simgesi → İzinler → Konum → İzin ver.",
+    "geo_help_reload": "Sonra buraya dönüp tekrar «İzin ver»e basın."
   },
   "lost": {
     "p_hello": "Merhaba! Benim adım {name}.",

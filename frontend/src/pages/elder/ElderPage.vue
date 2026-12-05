@@ -39,7 +39,7 @@ usePolling(elder.refresh, 10_000)
 // После «Кто это?» звук уже разблокирован — второй раз «Күнді бастау» не нужен
 const screen = ref<Screen>(audio.unlocked.value ? 'idle' : 'start')
 // Карта: семья включила — экран присылает местоположение (разрешение после первого касания)
-useElderGeo(computed(() => !!poll.value?.geo), elder.token, computed(() => audio.unlocked.value))
+const geo = useElderGeo(computed(() => !!poll.value?.geo), elder.token, computed(() => audio.unlocked.value))
 const current = ref<ElderEvent | null>(null)
 const note = ref('')
 const needTap = ref(false)
@@ -122,6 +122,8 @@ watch([() => poll.value?.soon?.key, screen], ([key]) => {
 // ---------------------------------------------------------------- действия
 
 async function start() {
+  // окно «разрешить геопозицию» iPhone показывает только прямо в касании — до любого await
+  geo.request()
   await audio.unlock()
   const ev = activeEvent.value
   if (ev) {
@@ -360,5 +362,5 @@ onBeforeUnmount(() => {
     </template>
   </MessageScreen>
 
-  <IdleScreen v-else :face="face" @check="check" @who="who" @about="about" @sos="sos" @lost="lost" @companion="companion" />
+  <IdleScreen v-else :face="face" :geo="geo.state.value" @geo="geo.request" @check="check" @who="who" @about="about" @sos="sos" @lost="lost" @companion="companion" />
 </template>

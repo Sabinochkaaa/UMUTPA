@@ -1,5 +1,10 @@
 {
   "name": "Umutpa",
-  "plugins": { "browser": "*" },
-  "splash": { "background": "#5B5FEF" }
+  "plugins": {
+    "browser": "*",
+    "geolocation": "*"
+  },
+  "splash": {
+    "background": "#5B5FEF"
+  }
 }

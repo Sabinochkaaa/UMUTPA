@@ -995,7 +995,14 @@
     "lost_call": "Call {name}",
     "ask": "Ask",
     "talk": "Let's talk",
-    "soon": "In {n} minutes"
+    "soon": "In {n} minutes",
+    "geo_off": "Your family can't see where you are. Allow location access.",
+    "geo_asking": "Finding where you are… If the phone asks, tap «Allow».",
+    "geo_allow": "Allow",
+    "geo_inapp": "This link is open inside WhatsApp or Telegram, where location often doesn't work. Tap ⋯ and choose «Open in Safari» or «Open in Chrome».",
+    "geo_help_ios": "iPhone: Settings → Privacy → Location Services → on; below, «Safari Websites» → «While Using».",
+    "geo_help_android": "Android: lock icon left of the address → Permissions → Location → Allow.",
+    "geo_help_reload": "Then come back and tap «Allow» again."
   },
   "lost": {
     "p_hello": "Hello! My name is {name}.",
