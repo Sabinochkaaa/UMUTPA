@@ -22,9 +22,9 @@ const wave = (k: number) => (reduced.value
   <ElderLayout>
     <div class="flex flex-1 flex-col items-center justify-center text-center">
       <div class="relative flex size-64 items-center justify-center" aria-hidden="true">
-        <span class="absolute size-64 rounded-full bg-indigo transition-[transform,opacity] duration-150" :style="wave(2)" />
+        <span class="absolute size-64 rounded-full bg-primary-2 transition-[transform,opacity] duration-150" :style="wave(2)" />
         <span class="absolute size-52 rounded-full bg-indigo transition-[transform,opacity] duration-150" :style="wave(1)" />
-        <span class="relative flex size-40 items-center justify-center rounded-full bg-indigo text-white" :class="mode === 'processing' ? 'animate-shimmer' : ''">
+        <span class="relative flex size-40 items-center justify-center rounded-full header-gradient text-white shadow-float" :class="mode === 'processing' ? 'animate-shimmer' : ''">
           <Mic :size="64" :stroke-width="2.5" />
         </span>
       </div>

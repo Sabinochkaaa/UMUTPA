@@ -25,19 +25,21 @@ const rows = computed(() => {
 
 <template>
   <ElderLayout>
-    <div class="flex items-start justify-between gap-4">
-      <p class="shrink-0 text-elder-clock tabular tracking-[-0.03em]">{{ clock }}</p>
-      <button
-        type="button"
-        class="press flex min-h-18 min-w-0 max-w-36 flex-1 items-center justify-center rounded-[1.5rem] border-2 border-coral-ink bg-surface px-3 text-center text-[1.375rem] leading-6 font-bold text-coral-ink"
-        @click="$emit('sos')"
-      >
-        {{ t('elder.sos') }}
-      </button>
-    </div>
-    <p class="mt-1 text-elder-body">{{ dateLine(now, true) }}</p>
+    <template #hero>
+      <div class="flex items-start justify-between gap-4">
+        <p class="shrink-0 text-elder-clock tabular tracking-[-0.03em]">{{ clock }}</p>
+        <button
+          type="button"
+          class="press flex min-h-18 min-w-0 max-w-36 flex-1 items-center justify-center rounded-[1.5rem] bg-surface px-3 text-center text-[1.375rem] leading-6 font-bold text-coral-ink shadow-float"
+          @click="$emit('sos')"
+        >
+          {{ t('elder.sos') }}
+        </button>
+      </div>
+      <p class="mt-1 text-elder-body text-white/90">{{ dateLine(now, true) }}</p>
+    </template>
 
-    <section class="mt-5 rounded-card bg-surface p-5">
+    <section class="rounded-card bg-surface p-5 shadow-soft">
       <template v-if="poll?.next">
         <h2 class="text-elder-title tracking-[-0.02em]">{{ t('elder.rest') }}</h2>
         <p class="mt-2 text-elder-body">{{ t('elder.next', { time: poll.next.time, task: poll.next.title }) }}</p>

@@ -111,10 +111,10 @@ async function save() {
   }
   try {
     if (id.value === null) {
-      const task = await api.createTask(body)
+      await api.createTask(body)
       haptic.success()
       toast.show(t('common.saved'))
-      router.replace(`/app/tasks/${task.id}`)
+      router.replace('/app')
     } else {
       const task = await api.patchTask(id.value, { ...body, phrase: form.phrase || undefined })
       form.phrase = task.phrase
@@ -122,6 +122,7 @@ async function save() {
       audioUrl.value = task.audio_url
       haptic.success()
       toast.show(t('common.saved'))
+      router.replace('/app')
     }
   } catch {
     haptic.error()

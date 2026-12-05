@@ -4,7 +4,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Check, ChevronDown, Download, LogOut, RefreshCw, Send, Trash2, UserMinus, UserPlus } from 'lucide-vue-next'
+import { CalendarPlus, Check, ChevronDown, Copy, Download, LogOut, Mail, RefreshCw, Send, Trash2, UserMinus, UserPlus } from 'lucide-vue-next'
 import { api, ApiError } from '../../api'
 import type { Family, Lang, UiLang, Voice, VoiceId } from '../../api/types'
 import { useSession } from '../../stores/session'
@@ -18,7 +18,7 @@ import Skeleton from '../../components/ui/Skeleton.vue'
 import BackHeader from '../../components/people/BackHeader.vue'
 import ElderPhoneLink from '../../components/people/ElderPhoneLink.vue'
 import VoicePicker from '../../components/people/VoicePicker.vue'
-import { shareOrCopy } from '../../components/people/share'
+import { copyText, shareOrCopy } from '../../components/people/share'
 
 const { t, te, locale } = useI18n()
 const router = useRouter()
@@ -30,8 +30,8 @@ const LANGS: { v: Lang; label: string }[] = [
 const UI_LANGS: { v: UiLang; label: string }[] = [{ v: 'kk', label: 'Қазақша' }, { v: 'ru', label: 'Русский' }]
 const MINUTES = [5, 10, 15, 20, 30, 45, 60]
 
-type Form = Pick<Family, 'elder_name' | 'language' | 'notes' | 'miss_minutes_urgent' | 'miss_minutes_normal' | 'offline_minutes' | 'tz' | 'demo_mode'> & { phone: string }
-const form = reactive<Form>({ elder_name: '', language: 'kk', notes: '', miss_minutes_urgent: 15, miss_minutes_normal: 30, offline_minutes: 5, tz: 'Asia/Almaty', demo_mode: false, phone: '' })
+type Form = Pick<Family, 'elder_name' | 'language' | 'notes' | 'miss_minutes_urgent' | 'miss_minutes_normal' | 'offline_minutes' | 'tz' | 'demo_mode'> & { phone: string; email: string }
+const form = reactive<Form>({ elder_name: '', language: 'kk', notes: '', miss_minutes_urgent: 15, miss_minutes_normal: 30, offline_minutes: 5, tz: 'Asia/Almaty', demo_mode: false, phone: '', email: '' })
 const initial = ref('')
 const loadError = ref<string | null>(null)
 const saving = ref(false)
@@ -44,7 +44,7 @@ function fill(f: Family) {
   Object.assign(form, {
     elder_name: f.elder_name, language: f.language, notes: f.notes, miss_minutes_urgent: f.miss_minutes_urgent,
     miss_minutes_normal: f.miss_minutes_normal, offline_minutes: f.offline_minutes, tz: f.tz, demo_mode: f.demo_mode,
-    phone: f.me.phone ?? '',
+    phone: f.me.phone ?? '', email: f.me.email ?? '',
   })
   initial.value = JSON.stringify(form)
 }
@@ -66,20 +66,33 @@ watch(dirty, (d) => { if (d) saved.value = false })
 // телефон для кнопки «Позвонить» на экране пожилого; пусто — кнопки с моим номером не будет
 const PHONE = /^\+?[0-9 ()-]{6,20}$/
 const phoneError = computed(() => (form.phone.trim() && !PHONE.test(form.phone.trim()) ? t('family.phone_invalid') : null))
+// почта: вход без кода и письма об оповещениях, если нет Telegram
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/
+const emailError = computed(() => (form.email.trim() && !EMAIL.test(form.email.trim()) ? t('auth.email_invalid') : null))
+
+// календарь: ICS-подписка (webcal) и Google Календарь
+const calUrl = computed(() => (family.value?.calendar_url ? `${location.origin}${family.value.calendar_url}` : ''))
+const webcal = computed(() => calUrl.value.replace(/^https?:/, 'webcal:'))
+const googleCal = computed(() => `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal.value)}`)
+const calCopied = ref(false)
+async function copyCal() {
+  if (await copyText(calUrl.value)) { calCopied.value = true; haptic.success(); setTimeout(() => (calCopied.value = false), 2000) }
+}
 
 async function save() {
-  if (!dirty.value || saving.value || !form.elder_name.trim() || phoneError.value) return
+  if (!dirty.value || saving.value || !form.elder_name.trim() || phoneError.value || emailError.value) return
   saving.value = true
   saveError.value = null
   try {
-    const f = await api.patchFamily({ ...form, elder_name: form.elder_name.trim(), phone: form.phone.trim() || null })
+    const f = await api.patchFamily({ ...form, elder_name: form.elder_name.trim(), phone: form.phone.trim() || null, email: form.email.trim() || null })
     session.family = f
     fill(f)
     saved.value = true
     haptic.success()
   } catch (e) {
     haptic.error()
-    saveError.value = e instanceof ApiError && e.status === 0 ? t('error.network') : t('error.save')
+    saveError.value = e instanceof ApiError && e.status === 0 ? t('error.network')
+      : e instanceof ApiError && e.status === 409 ? t('family.email_taken') : t('error.save')
   } finally {
     saving.value = false
   }
@@ -239,7 +252,7 @@ async function logout() {
 
 const usesTg = useMainButton({
   text: computed(() => (saved.value && !dirty.value ? t('common.saved') : t('common.save'))),
-  onClick: save, loading: saving, disabled: computed(() => !dirty.value || !!phoneError.value),
+  onClick: save, loading: saving, disabled: computed(() => !dirty.value || !!phoneError.value || !!emailError.value),
 })
 const inputCls = 'h-14 w-full rounded-full border-[1.5px] border-transparent bg-surface-2 px-5 text-ink placeholder:text-muted focus:outline-none focus-visible:border-indigo'
 const selectCls = 'h-12 rounded-full border-[1.5px] border-transparent bg-surface-2 pl-4 pr-3 text-ink focus:outline-none focus-visible:border-indigo'
@@ -309,6 +322,23 @@ const selectCls = 'h-12 rounded-full border-[1.5px] border-transparent bg-surfac
         </div>
       </section>
 
+      <!-- календарь -->
+      <section v-if="calUrl" class="rounded-card bg-surface p-5">
+        <h2 class="text-h2">{{ t('cal.title') }}</h2>
+        <p class="mt-1 text-small text-muted">{{ t('cal.sub', { name: family.elder_name }) }}</p>
+        <div class="mt-4 grid gap-3 sm:grid-cols-2">
+          <a :href="googleCal" target="_blank" rel="noopener" class="press inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary px-5 text-body font-semibold text-on-primary">
+            <CalendarPlus class="size-5" aria-hidden="true" /> {{ t('cal.google') }}
+          </a>
+          <a :href="webcal" class="press inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-surface-2 px-5 text-body font-semibold text-ink">
+            <CalendarPlus class="size-5" aria-hidden="true" /> {{ t('cal.apple') }}
+          </a>
+        </div>
+        <Button class="mt-3" variant="ghost" size="sm" @click="copyCal">
+          <Check v-if="calCopied" class="size-5" /><Copy v-else class="size-5" /> {{ calCopied ? t('common.copied') : t('cal.copy') }}
+        </Button>
+      </section>
+
       <!-- родственники -->
       <section class="rounded-card bg-surface p-5">
         <h2 class="text-h2">{{ t('family.relatives') }}</h2>
@@ -322,6 +352,9 @@ const selectCls = 'h-12 rounded-full border-[1.5px] border-transparent bg-surfac
                 <span class="text-small text-muted">{{ rel(r.relation) }}</span>
                 <span v-if="r.telegram_linked" class="inline-flex h-7 items-center gap-1 rounded-full bg-lime px-2.5 text-caption font-semibold text-ink">
                   <Check class="size-4" :stroke-width="2.5" aria-hidden="true" /> {{ t('family.tg_on') }}
+                </span>
+                <span v-else-if="r.email" class="inline-flex h-7 items-center gap-1 rounded-full bg-indigo-soft px-2.5 text-caption font-semibold text-ink">
+                  <Mail class="size-4" aria-hidden="true" /> {{ t('auth.email') }}
                 </span>
                 <span v-else class="inline-flex h-7 items-center gap-1 rounded-full bg-surface-2 px-2.5 text-caption font-semibold text-ink">
                   <Send class="size-4" aria-hidden="true" /> {{ t('more.no_tg') }}
@@ -347,6 +380,19 @@ const selectCls = 'h-12 rounded-full border-[1.5px] border-transparent bg-surfac
           :aria-invalid="!!phoneError" aria-describedby="f-phone-err"
         />
         <p v-if="phoneError" id="f-phone-err" class="mt-2 text-small font-medium text-coral-ink">{{ phoneError }}</p>
+      </section>
+
+      <!-- моя почта: вход без кода и письма вместо Telegram -->
+      <section class="rounded-card bg-surface p-5">
+        <label for="f-email" class="block text-h3">{{ t('family.email') }}</label>
+        <p class="mt-1 text-small text-muted">{{ t('family.email_hint') }}</p>
+        <input
+          id="f-email" v-model="form.email" type="email" inputmode="email" autocomplete="email" placeholder="name@mail.kz"
+          class="mt-3" :class="[inputCls, emailError && 'border-coral-strong']"
+          :aria-invalid="!!emailError" aria-describedby="f-email-err"
+        />
+        <p v-if="emailError" id="f-email-err" class="mt-2 text-small font-medium text-coral-ink">{{ emailError }}</p>
+        <p v-else-if="!family.me.telegram_linked && !family.me.email" class="mt-2 text-small font-medium text-coral-ink">{{ t('family.no_channel') }}</p>
       </section>
 
       <!-- язык интерфейса -->

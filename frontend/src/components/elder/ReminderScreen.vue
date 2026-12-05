@@ -17,20 +17,23 @@ const when = computed(() => `${hm(props.event.scheduled_at)} · ${dateLine(new D
 
 <template>
   <ElderLayout>
-    <div :key="event.id" class="flex flex-col animate-sheet-up">
-      <p class="text-[1.375rem] leading-7 font-medium text-muted tabular">{{ when }}</p>
+    <template #hero>
+      <p class="text-[1.375rem] leading-7 font-medium text-white/90 tabular">{{ when }}</p>
+      <h1 class="mt-2 text-elder-title tracking-[-0.02em]">{{ event.title }}</h1>
+    </template>
+    <div :key="event.id" class="flex flex-col rounded-card bg-surface p-5 shadow-soft animate-sheet-up">
 
-      <div v-if="event.photo_url" class="relative mt-4">
-        <img :src="event.photo_url" alt="" class="h-[min(200px,25dvh)] min-h-36 w-full rounded-[28px] bg-surface-2 object-cover" draggable="false" />
-        <span class="absolute -bottom-5 left-4 flex size-20 items-center justify-center rounded-full bg-elder">
+      <div v-if="event.photo_url" class="relative">
+        <img :src="event.photo_url" alt="" class="h-[min(200px,22dvh)] min-h-32 w-full rounded-tile bg-surface-2 object-cover" draggable="false" />
+        <span class="absolute -bottom-5 left-4 flex size-20 items-center justify-center rounded-full bg-indigo-soft ring-4 ring-surface">
           <TaskIcon :icon="event.icon" :size="64" />
         </span>
       </div>
-      <TaskIcon v-else :icon="event.icon" :size="64" class="mt-4" />
+      <span v-else class="flex size-20 items-center justify-center rounded-tile bg-indigo-soft">
+        <TaskIcon :icon="event.icon" :size="64" />
+      </span>
 
-      <h1 class="text-elder-title tracking-[-0.02em]" :class="event.photo_url ? 'mt-7' : 'mt-3'">{{ event.title }}</h1>
-
-      <div class="relative mt-3">
+      <div class="relative" :class="event.photo_url ? 'mt-8' : 'mt-4'">
         <p v-if="note" role="status" class="rounded-tile bg-indigo-soft px-4 py-3 text-elder-body font-semibold">{{ note }}</p>
         <p v-else class="text-elder-phrase" :class="needTap ? 'invisible' : ''">{{ event.phrase }}</p>
         <button

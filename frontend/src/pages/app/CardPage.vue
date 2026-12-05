@@ -3,9 +3,10 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Camera, Sparkles, Trash2 } from 'lucide-vue-next'
+import { Camera, Sparkles, Trash2, Video } from 'lucide-vue-next'
 import { api, ApiError } from '../../api'
 import type { Card } from '../../api/types'
+import { useSession } from '../../stores/session'
 import { confirmDialog, haptic, useMainButton } from '../../composables/useTelegram'
 import Button from '../../components/ui/Button.vue'
 import Chip from '../../components/ui/Chip.vue'
@@ -26,6 +27,7 @@ const relations = computed(() => RELATIONS.filter((r, i) => RELATIONS.findIndex(
 const relActive = (r: string) => !!relation.value && t(`relation.${relation.value}`) === t(`relation.${r}`)
 const id = computed(() => (route.params.id ? Number(route.params.id) : null))
 const isNew = computed(() => id.value === null)
+const session = useSession()
 
 const card = ref<Card | null>(null)
 const loading = ref(!isNew.value)
@@ -38,6 +40,39 @@ const about = ref('')
 const phrase = ref('')
 const photoUrl = ref<string | null>(null)
 const voice = ref<Blob | null>(null)
+
+// видео-кружок: загружается сразу, отдельно от формы (как и запись через бота)
+const videoBusy = ref(false)
+const videoError = ref<string | null>(null)
+const videoInput = ref<HTMLInputElement | null>(null)
+async function onVideo(e: Event) {
+  const file = (e.target as HTMLInputElement).files?.[0]
+  ;(e.target as HTMLInputElement).value = ''
+  if (!file || !card.value) return
+  if (file.size > 10_000_000) { videoError.value = t('card.video_bad'); haptic.error(); return }
+  videoBusy.value = true
+  videoError.value = null
+  try {
+    card.value = await api.cardVideo(card.value.id, file)
+    haptic.success()
+  } catch (err) {
+    haptic.error()
+    videoError.value = err instanceof ApiError && (err.status === 415 || err.status === 413) ? t('card.video_bad') : t('error.save')
+  } finally {
+    videoBusy.value = false
+  }
+}
+async function dropVideo() {
+  if (!card.value) return
+  videoBusy.value = true
+  try {
+    card.value = await api.deleteCardVideo(card.value.id)
+  } catch {
+    videoError.value = t('error.save')
+  } finally {
+    videoBusy.value = false
+  }
+}
 
 const photoBusy = ref(false)
 const photoError = ref<string | null>(null)
@@ -204,6 +239,24 @@ const usesTg = useMainButton({ text: computed(() => t('common.save')), onClick: 
         <h2 class="mb-4 text-body font-semibold">{{ t('card.voice') }}</h2>
         <VoiceRecorder v-model="voice" :existing-url="card?.audio_url ?? null" />
         <p class="mt-4 border-t border-line pt-4 text-small text-muted">{{ t('card.bot_hint', { name: name.trim() || t('card.name') }) }}</p>
+      </section>
+
+      <!-- видео-кружок -->
+      <section v-if="!isNew && card" class="rounded-card bg-surface p-5">
+        <h2 class="text-body font-semibold">{{ t('card.video') }}</h2>
+        <p class="mt-1 text-small text-muted">{{ t('card.video_hint', { name: session.family?.elder_name ?? '' }) }}</p>
+        <video v-if="card.video_url" :key="card.video_url" :src="card.video_url" :poster="card.photo_url ?? undefined" controls playsinline preload="metadata"
+          class="mx-auto mt-4 aspect-square w-48 rounded-full bg-surface-2 object-cover" />
+        <input ref="videoInput" type="file" accept="video/mp4,video/webm,video/quicktime,video/*" class="sr-only" tabindex="-1" aria-hidden="true" @change="onVideo" />
+        <div class="mt-4 flex flex-wrap gap-3">
+          <Button variant="secondary" size="sm" :loading="videoBusy" @click="videoInput?.click()">
+            <Video v-if="!videoBusy" class="size-5" /> {{ card.video_url ? t('card.video_replace') : t('card.video_upload') }}
+          </Button>
+          <Button v-if="card.video_url" variant="ghost" size="sm" :disabled="videoBusy" @click="dropVideo">
+            <Trash2 class="size-5" /> {{ t('card.video_delete') }}
+          </Button>
+        </div>
+        <ErrorText :text="videoError" />
       </section>
 
       <ErrorText :text="saveError" />

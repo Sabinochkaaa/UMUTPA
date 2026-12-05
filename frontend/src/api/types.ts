@@ -25,6 +25,8 @@ export interface Relative {
   telegram_linked: boolean
   language: UiLang
   phone: string | null
+  /** Почта для входа и писем вместо Telegram. */
+  email?: string | null
   notify_order: number
 }
 
@@ -47,6 +49,8 @@ export interface Family {
   voice?: VoiceId
   relatives: Relative[]
   me: Relative
+  /** Путь ICS-ленты расписания: /api/calendar/<токен>.ics */
+  calendar_url?: string
 }
 
 export interface Task {
@@ -142,6 +146,8 @@ export interface Card {
   photo_url: string | null
   audio_url: string | null
   voice_recorded: boolean
+  /** Видео-кружок родственника (до 15 с). */
+  video_url?: string | null
 }
 
 export interface Today {
@@ -195,3 +201,8 @@ export interface ElderVoiceResult {
 export interface ElderCheck { text: string; audio_url: string | null }
 export interface AuthResult { token: string; need_code?: false }
 export interface NeedCode { need_code: true }
+/** Код семьи верный: «Кто вы?» — выбрать себя или войти новым участником. */
+export interface WhoResult { need_who: true; elder_name: string; relatives: { id: number; name: string; relation: string }[] }
+/** Почта подтверждена, но ещё не привязана к семье. */
+export interface EmailTicket { need_code: true; email_ticket: string }
+export interface CodeLogin { code: string; relative_id?: number; name?: string; relation?: string; ui_language?: UiLang; email_ticket?: string }

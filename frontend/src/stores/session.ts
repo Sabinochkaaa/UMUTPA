@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { api, auth, ApiError } from '../api'
-import type { Family } from '../api/types'
+import type { CodeLogin, Family, WhoResult } from '../api/types'
 import { tg } from '../composables/useTelegram'
 import { setUiLang } from '../i18n'
 
@@ -38,10 +38,22 @@ export const useSession = defineStore('session', () => {
     }
   }
 
-  async function loginCode(code: string) {
-    const r = await api.authCode(code)
+  /** Вход по коду семьи. Без выбора участника вернёт «Кто вы?» (WhoResult), с выбором — войдёт и вернёт null. */
+  async function loginCode(body: CodeLogin): Promise<WhoResult | null> {
+    const r = await api.authCode(body)
+    if ('need_who' in r) return r
     auth.set(r.token)
     await loadFamily()
+    return null
+  }
+
+  /** Код из письма. Почта уже в семье — вход (null); новая — билет для входа кодом семьи. */
+  async function loginEmail(email: string, code: string): Promise<string | null> {
+    const r = await api.emailVerify(email, code)
+    if ('email_ticket' in r) return r.email_ticket
+    auth.set(r.token)
+    await loadFamily()
+    return null
   }
 
   async function linkTelegram(code: string, relation: string) {
@@ -56,5 +68,5 @@ export const useSession = defineStore('session', () => {
     family.value = null
   }
 
-  return { family, needCode, ensure, loadFamily, loginCode, linkTelegram, logout }
+  return { family, needCode, ensure, loadFamily, loginCode, loginEmail, linkTelegram, logout }
 })

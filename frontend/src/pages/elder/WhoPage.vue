@@ -51,11 +51,22 @@ function go(d: number) {
   audio.stop()
   i.value = (i.value + d + n.value) % n.value
 }
+const videoEl = ref<HTMLVideoElement | null>(null)
+const playing = ref(false)
 function listen() {
   const c = card.value
   if (!c) return
+  if (c.video_url && videoEl.value) {
+    audio.stop()
+    videoEl.value.currentTime = 0
+    videoEl.value.muted = false
+    playing.value = true
+    videoEl.value.play().catch(() => { playing.value = false })
+    return
+  }
   void audio.play({ url: c.audio_url, text: c.phrase, lang: speechLang.value, chime: false })
 }
+watch(card, () => { videoEl.value?.pause(); playing.value = false })
 
 const photoEl = ref<HTMLElement | null>(null)
 const { direction } = useSwipe(photoEl, {
@@ -66,7 +77,7 @@ const { direction } = useSwipe(photoEl, {
   },
 })
 
-onBeforeUnmount(() => audio.stop())
+onBeforeUnmount(() => { audio.stop(); videoEl.value?.pause() })
 </script>
 
 <template>
@@ -78,18 +89,23 @@ onBeforeUnmount(() => audio.stop())
   </div>
 
   <ElderLayout v-else>
-    <div class="flex items-baseline justify-between gap-4 text-elder-body">
-      <h1 class="font-bold">{{ t('elder.who') }}</h1>
-      <p v-if="n" class="tabular text-muted">{{ t('elder.counter', { i: i + 1, n }) }}</p>
-    </div>
+    <template #hero>
+      <div class="flex items-baseline justify-between gap-4 text-elder-body">
+        <h1 class="text-elder-title font-bold tracking-[-0.02em]">{{ t('elder.who') }}</h1>
+        <p v-if="n" class="tabular text-white/85">{{ t('elder.counter', { i: i + 1, n }) }}</p>
+      </div>
+    </template>
 
     <div v-if="!cards" class="flex flex-1 items-center justify-center">
       <p class="text-elder-title" role="status">{{ failed ? t('elder.no_internet') : t('elder.processing') }}</p>
     </div>
 
-    <div v-else-if="card" :key="card.id" class="flex flex-col items-center text-center animate-pop">
-      <div ref="photoEl" class="relative mt-4 aspect-square w-full max-w-[min(280px,calc(100dvh-35rem))] min-w-40 touch-pan-y">
-        <template v-if="card.photo_url">
+    <div v-else-if="card" :key="card.id" class="flex flex-col items-center rounded-card bg-surface p-5 text-center shadow-soft animate-pop">
+      <div ref="photoEl" class="relative aspect-square w-full max-w-[min(260px,calc(100dvh-38rem))] min-w-40 touch-pan-y">
+        <!-- видео-кружок родственника: круг как в Telegram, звук по кнопке «Послушать» -->
+        <video v-if="card.video_url" ref="videoEl" :src="card.video_url" :poster="card.photo_url ?? undefined" playsinline preload="metadata"
+          class="relative size-full rounded-full bg-surface-2 object-cover" :aria-label="card.name" @ended="playing = false" @pause="playing = false" />
+        <template v-else-if="card.photo_url">
           <img :src="card.photo_url" alt="" class="absolute inset-0 size-full scale-105 rounded-[40px] object-cover opacity-40 blur-2xl" aria-hidden="true" draggable="false" />
           <img :src="card.photo_url" :alt="card.name" class="relative size-full rounded-[40px] object-cover" draggable="false" />
         </template>

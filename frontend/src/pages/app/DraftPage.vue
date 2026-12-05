@@ -10,7 +10,9 @@ import { api } from '../../api'
 import type { Draft, DraftTask } from '../../api/types'
 import { useSession } from '../../stores/session'
 import { closingConfirmation, haptic, tg, useMainButton } from '../../composables/useTelegram'
-import { localParts } from '../../lib/time'
+import { addDays, localParts } from '../../lib/time'
+import { useFormat } from '../../composables/useFormat'
+import { useToast } from '../../components/app/useToast'
 import PageTitle from '../../components/ui/PageTitle.vue'
 import Skeleton from '../../components/ui/Skeleton.vue'
 import Button from '../../components/ui/Button.vue'
@@ -25,6 +27,15 @@ const router = useRouter()
 const session = useSession()
 const family = computed(() => session.family!)
 const id = Number(route.params.id)
+const toast = useToast()
+const fmt = useFormat()
+function firstText(first: string | null | undefined): string | null {
+  const tz = family.value.tz
+  if (!first || Number.isNaN(Date.parse(first))) return null
+  const day = localParts(new Date(first), tz).date
+  const when = day === today.value ? t('saved.today') : day === addDays(today.value, 1) ? t('saved.tomorrow') : fmt.dateShort(day)
+  return `${t('saved.title')}. ${t('saved.first', { when, time: fmt.hmm(first, tz) })}`
+}
 const today = computed(() => localParts(new Date(), family.value.tz).date)
 
 const draft = ref<Draft | null>(null)
@@ -115,7 +126,9 @@ async function confirm() {
     const r = await api.confirmDraft(id)
     haptic.success()
     closingConfirmation(false)
-    router.replace({ path: `/app/drafts/${id}/saved`, query: r.first_reminder ? { first: r.first_reminder } : {} })
+    // Сохранено — сразу на главную; когда прозвучит первое напоминание, говорит всплывающая подсказка.
+    toast.show(firstText(r.first_reminder) ?? t('saved.title'), 3500)
+    router.replace('/app')
   } catch {
     haptic.error()
     error.value = t('error.save')

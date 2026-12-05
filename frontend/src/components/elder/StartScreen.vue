@@ -14,13 +14,15 @@ const name = computed(() => poll.value?.elder_name ?? '')
 
 <template>
   <ElderLayout>
-    <h1 class="text-elder-title tracking-[-0.02em]">
-      <span class="font-medium">{{ greeting(now) }},</span><br />
-      <span class="font-bold">{{ name }}!</span>
-    </h1>
-    <p class="mt-3 text-elder-body text-muted">{{ dateLine(now) }}</p>
+    <template #hero>
+      <h1 class="text-elder-title tracking-[-0.02em]">
+        <span class="font-medium">{{ greeting(now) }},</span><br />
+        <span class="font-bold">{{ name }}!</span>
+      </h1>
+      <p class="mt-3 text-elder-body text-white/85">{{ dateLine(now) }}</p>
+    </template>
 
-    <div class="relative my-8 flex min-h-44 flex-1 items-center justify-center overflow-hidden rounded-card bg-gradient-to-b from-indigo-soft to-surface" aria-hidden="true">
+    <div class="relative mb-2 flex min-h-44 flex-1 items-center justify-center overflow-hidden rounded-card bg-surface shadow-soft" aria-hidden="true">
       <img src="/icons/sun.webp" alt="" width="144" height="144" class="size-36 select-none" draggable="false" />
     </div>
 

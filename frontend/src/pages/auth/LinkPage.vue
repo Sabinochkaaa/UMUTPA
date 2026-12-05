@@ -7,9 +7,9 @@ import { useSession } from '../../stores/session'
 import { ApiError } from '../../api'
 import { haptic, tg, useMainButton } from '../../composables/useTelegram'
 import Button from '../../components/ui/Button.vue'
-import Chip from '../../components/ui/Chip.vue'
 import ErrorText from '../../components/ui/ErrorText.vue'
 import CodeInput from '../../components/auth/CodeInput.vue'
+import RolePicker from '../../components/auth/RolePicker.vue'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -17,7 +17,6 @@ const session = useSession()
 
 const name = tg?.initDataUnsafe.user?.first_name ?? ''
 const photo = tg?.initDataUnsafe.user?.photo_url
-const roles = ['daughter', 'son', 'grandchild', 'other'] as const
 const role = ref<string>('')
 const code = ref('')
 const loading = ref(false)
@@ -57,12 +56,7 @@ const usesTg = useMainButton({ text: computed(() => t('link.submit')), onClick: 
         <div>
           <CodeInput v-model="code" :label="t('login.code')" :invalid="!!error && code.length !== 6" @enter="submit" />
         </div>
-        <fieldset>
-          <legend class="mb-2 text-small font-semibold">{{ t('link.who') }}</legend>
-          <div class="flex flex-wrap gap-2">
-            <Chip v-for="r in roles" :key="r" :active="role === r" @click="role = r">{{ t(`link.roles.${r}`) }}</Chip>
-          </div>
-        </fieldset>
+        <RolePicker v-model="role" :legend="t('link.who')" :invalid="!!error && !role" />
         <ErrorText :text="error" />
         <Button v-if="!usesTg" type="submit" block :loading="loading" :disabled="!ready">{{ t('link.submit') }}</Button>
       </form>

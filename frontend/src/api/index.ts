@@ -3,8 +3,8 @@
 // в двух вкладках одного браузера видят одно и то же).
 
 import type {
-  AuthResult, Card, Draft, DraftTask, ElderCheck, ElderPoll, ElderVoiceResult, Family,
-  NeedCode, Report, ScheduleItem, Task, TaskEvent, Today, UiLang, Lang, Voice, VoiceId,
+  AuthResult, Card, CodeLogin, Draft, DraftTask, ElderCheck, ElderPoll, ElderVoiceResult, EmailTicket, Family,
+  NeedCode, Report, WhoResult, ScheduleItem, Task, TaskEvent, Today, UiLang, Lang, Voice, VoiceId,
 } from './types'
 
 import { ApiError } from './errors'
@@ -15,14 +15,16 @@ export type TaskInput = Omit<Task, 'id' | 'audio_url' | 'phrase' | 'repeat_phras
 export type CardInput = Pick<Card, 'name' | 'relation' | 'phrase'> & { photo_url?: string | null }
 
 export interface Api {
-  authCode(code: string): Promise<AuthResult>
+  authCode(body: CodeLogin): Promise<AuthResult | WhoResult>
+  emailStart(email: string, ui_language: UiLang): Promise<void>
+  emailVerify(email: string, code: string): Promise<AuthResult | EmailTicket>
   authTelegram(initData: string): Promise<AuthResult | NeedCode>
   linkTelegram(initData: string, code: string, relation: string): Promise<AuthResult>
   createFamily(body: NewFamily): Promise<AuthResult & { code: string; elder_token: string }>
 
   family(): Promise<Family>
   /** phone — телефон текущего родственника (me.phone) для кнопки «Позвонить» на экране пожилого. */
-  patchFamily(body: Partial<Family> & { ui_language?: UiLang; phone?: string | null }): Promise<Family>
+  patchFamily(body: Partial<Family> & { ui_language?: UiLang; phone?: string | null; email?: string | null }): Promise<Family>
   voices(): Promise<Voice[]>
   /** Новая ссылка экрана пожилого: старая перестаёт работать сразу. */
   rotateElderLink(): Promise<Family>
@@ -59,6 +61,8 @@ export interface Api {
   patchCard(id: number, body: Partial<CardInput>): Promise<Card>
   deleteCard(id: number): Promise<void>
   cardVoice(id: number, audio: Blob): Promise<Card>
+  cardVideo(id: number, video: Blob): Promise<Card>
+  deleteCardVideo(id: number): Promise<Card>
   suggestCardPhrase(body: { name: string; relation: string; about: string }): Promise<{ phrase: string }>
   uploadPhoto(file: Blob): Promise<{ url: string }>
 
@@ -109,7 +113,9 @@ const form = (field: string, blob: Blob, name: string) => {
 const ext = (b: Blob) => (b.type.includes('ogg') ? 'ogg' : b.type.includes('mp4') ? 'm4a' : 'webm')
 
 const httpApi: Api = {
-  authCode: (code) => http('POST', '/api/auth/code', { code }),
+  authCode: (body) => http('POST', '/api/auth/code', body),
+  emailStart: (email, ui_language) => http('POST', '/api/auth/email/start', { email, ui_language }),
+  emailVerify: (email, code) => http('POST', '/api/auth/email/verify', { email, code }),
   authTelegram: (init_data) => http('POST', '/api/auth/telegram', { init_data }),
   linkTelegram: (init_data, code, relation) => http('POST', '/api/auth/telegram/link', { init_data, code, relation }),
   createFamily: (body) => http('POST', '/api/families', body),
@@ -142,6 +148,8 @@ const httpApi: Api = {
   patchCard: (id, body) => http('PATCH', `/api/cards/${id}`, body),
   deleteCard: (id) => http('DELETE', `/api/cards/${id}`),
   cardVoice: (id, audio) => http('POST', `/api/cards/${id}/voice`, form('audio', audio, `voice.${ext(audio)}`)),
+  cardVideo: (id, video) => http('POST', `/api/cards/${id}/video`, form('video', video, video.type.includes('webm') ? 'video.webm' : 'video.mp4')),
+  deleteCardVideo: (id) => http('DELETE', `/api/cards/${id}/video`),
   suggestCardPhrase: (body) => http('POST', '/api/cards/suggest-phrase', body),
   uploadPhoto: (file) => http('POST', '/api/uploads/photo', form('file', file, 'photo.jpg')),
   elderPoll: (t) => http('GET', `/api/elder/${t}/poll`),

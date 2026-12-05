@@ -16,7 +16,7 @@ defineEmits<{ click: [MouseEvent] }>()
 
 const cls = {
   ink: 'bg-primary text-on-primary',
-  outline: 'bg-surface text-ink border-2 border-[#C9CCE0]',
+  outline: 'bg-surface text-ink shadow-soft border border-line',
   white: 'bg-surface text-ink shadow-soft',
 }
 const size = () => {

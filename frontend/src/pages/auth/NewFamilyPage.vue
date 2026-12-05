@@ -13,6 +13,7 @@ import Chip from '../../components/ui/Chip.vue'
 import ErrorText from '../../components/ui/ErrorText.vue'
 import SuccessScreen from '../../components/ui/SuccessScreen.vue'
 import LangSwitch from '../../components/auth/LangSwitch.vue'
+import RolePicker from '../../components/auth/RolePicker.vue'
 import ElderPhoneLink from '../../components/people/ElderPhoneLink.vue'
 import { copyText, shareOrCopy } from '../../components/people/share'
 
@@ -23,7 +24,6 @@ const session = useSession()
 const langs: { v: Lang; label: string }[] = [
   { v: 'kk', label: 'Қазақша' }, { v: 'ru', label: 'Русский' }, { v: 'tr', label: 'Türkçe' }, { v: 'en', label: 'English' },
 ]
-const roles = ['daughter', 'son', 'grandchild', 'other'] as const
 
 const elderName = ref('')
 const language = ref<Lang>((locale.value as UiLang) ?? 'kk')
@@ -124,13 +124,7 @@ const fieldErr = (v: string) => tried.value && !v.trim()
               :class="fieldErr(myName) ? 'border-coral-ink' : 'border-transparent'" />
             <p v-if="fieldErr(myName)" class="mt-2 text-small font-medium text-coral-ink">{{ t('more.required') }}</p>
 
-            <fieldset class="mt-6">
-              <legend class="mb-2 text-body font-semibold">{{ t('new.role') }}</legend>
-              <div class="flex flex-wrap gap-2">
-                <Chip v-for="r in roles" :key="r" :active="role === r" @click="role = r">{{ t(`link.roles.${r}`) }}</Chip>
-              </div>
-              <p v-if="tried && !role" class="mt-2 text-small font-medium text-coral-ink">{{ t('more.required') }}</p>
-            </fieldset>
+            <RolePicker v-model="role" class="mt-6" :legend="t('new.role')" :invalid="tried" />
             <p class="mt-5 text-caption text-muted">{{ t('family.tz') }}: {{ tz }}</p>
           </div>
 

@@ -230,6 +230,7 @@ function phoneStatus(s: State, now: Date): Family['phone_status'] {
 function familyView(s: State, now: Date): Family {
   return {
     ...s.family, relatives: s.relatives, me: s.relatives.find((r) => r.id === s.me)!,
+    calendar_url: '',
     phone_status: phoneStatus(s, now),
   }
 }
@@ -476,12 +477,36 @@ const MOCK_VOICES: Voice[] = [
 ]
 
 export const mockApi: Api = {
-  authCode: (code) => run((s) => {
+  authCode: (body) => run((s) => {
+    if (body.code.trim().toUpperCase() !== s.family.code) throw new ApiError(404, 'code not found')
+    if (body.relative_id !== undefined) {
+      if (!s.relatives.some((r) => r.id === body.relative_id)) throw notFound()
+      s.me = body.relative_id
+    } else if (body.name) {
+      const id = Math.max(0, ...s.relatives.map((r) => r.id)) + 1
+      s.relatives.push({ id, name: body.name, relation: body.relation ?? '', telegram_linked: false,
+        language: body.ui_language ?? 'ru', phone: null, email: null, notify_order: s.relatives.length + 1 })
+      s.me = id
+    } else {
+      return { need_who: true as const, elder_name: s.family.elder_name,
+        relatives: s.relatives.map(({ id, name, relation }) => ({ id, name, relation })) }
+    }
+    if (body.email_ticket) s.relatives.find((r) => r.id === s.me)!.email = body.email_ticket
+    return { token: FAKE_JWT }
+  }),
+  // Демо: письмо не уходит, код всегда 123456.
+  emailStart: async () => {},
+  emailVerify: (email, code) => run((s) => {
+    if (code !== '123456') throw new ApiError(401, 'bad code', { error: { code: 'bad_email_code' } })
+    const rel = s.relatives.find((r) => r.email === email.trim().toLowerCase())
+    if (rel) { s.me = rel.id; return { token: FAKE_JWT } }
+    return { need_code: true as const, email_ticket: email.trim().toLowerCase() }
+  }),
+  authTelegram: () => run(() => ({ token: FAKE_JWT })),
+  linkTelegram: (_i, code) => run((s) => {
     if (code.trim().toUpperCase() !== s.family.code) throw new ApiError(404, 'code not found')
     return { token: FAKE_JWT }
   }, false),
-  authTelegram: () => run(() => ({ token: FAKE_JWT })),
-  linkTelegram: (_i, code) => mockApi.authCode(code),
   createFamily: (body) => run((s) => {
     resetMock()
     const fresh = seed()
@@ -497,11 +522,17 @@ export const mockApi: Api = {
 
   family: () => run((s, now) => familyView(s, now), false),
   patchFamily: (body) => run((s, now) => {
-    const { ui_language, phone, relatives: _r, me: _m, phone_status: _p, ...rest } = body
+    const { ui_language, phone, email, relatives: _r, me: _m, phone_status: _p, ...rest } = body
     Object.assign(s.family, rest)
     const me = s.relatives.find((r) => r.id === s.me)!
     if (ui_language) me.language = ui_language
     if (phone !== undefined) me.phone = phone || null
+    if (email !== undefined) {
+      const norm = email ? email.trim().toLowerCase() : null
+      if (norm && s.relatives.some((r) => r.id !== me.id && r.email === norm))
+        throw new ApiError(409, 'email taken', { error: { code: 'email_taken' } })
+      me.email = norm
+    }
     return familyView(s, now)
   }),
   voices: () => run(() => MOCK_VOICES, false),
@@ -726,6 +757,21 @@ export const mockApi: Api = {
     elderTokenOk(s, token)
     return { text: checkMed(s, now), audio_url: null }
   }, false),
+  cardVideo: async (id, video) => {
+    const url = await blobToDataUrl(video)
+    return run((s) => {
+      const c = s.cards.find((x) => x.id === id)
+      if (!c) throw notFound()
+      c.video_url = url
+      return c
+    })
+  },
+  deleteCardVideo: (id) => run((s) => {
+    const c = s.cards.find((x) => x.id === id)
+    if (!c) throw notFound()
+    c.video_url = null
+    return c
+  }),
   elderCards: (token) => run((s) => { elderTokenOk(s, token); return s.cards }, false),
   elderSos: (token) => run((s) => { elderTokenOk(s, token) }, false),
 }
