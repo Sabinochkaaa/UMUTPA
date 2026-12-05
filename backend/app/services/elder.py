@@ -16,7 +16,7 @@ from app.bot import texts as bt
 from app.db import models as m
 from app.services import cards as cards_svc
 from app.services import events as ev
-from app.services import mapping, uploads
+from app.services import mapping, notify, uploads
 from app.services import tasks as tasks_svc
 from app.services.context import FamilyCtx
 from app.services.media import media_family_id
@@ -138,11 +138,9 @@ async def sos(ctx: FamilyCtx) -> None:
     minute = int(ctx.now.timestamp() // 60)
     sent = 0
     for r in f.relatives:
-        if r.telegram_id is None:
-            continue
-        sent += await ctx.repo.enqueue(family_id=f.id, dedupe_key=f"sos:{f.id}:{minute}:{r.id}", chat_id=r.telegram_id,
-                                       kind="sos", text=bt.t(r.language, "sos", elder=f.elder_name, time=when),
-                                       relative_id=r.id)
+        sent += await notify.to_relative(ctx.repo, family_id=f.id, relative_id=r.id, telegram_id=r.telegram_id,
+                                         email=r.email, key=f"sos:{f.id}:{minute}:{r.id}", kind="sos",
+                                         text=bt.t(r.language, "sos", elder=f.elder_name, time=when))
     if f.chat_id is not None:
         lang = "kk" if f.language == "kk" else "ru"
         sent += await ctx.repo.enqueue(family_id=f.id, dedupe_key=f"sos:{f.id}:{minute}:chat", chat_id=f.chat_id,

@@ -69,7 +69,7 @@ async def patch(ctx: FamilyCtx, card_id: int, body: s.CardPatchIn) -> s.CardOut:
 
 async def delete(ctx: FamilyCtx, card_id: int) -> None:
     c = await get(ctx, card_id)
-    keys = (c.photo_key, c.audio_key)
+    keys = (c.photo_key, c.audio_key, c.video_key)
     await ctx.session.delete(c)
     await ctx.media.delete(*keys)
     await ctx.repo.audit(action="card.delete", actor_type="relative", actor_id=ctx.relative.id,
@@ -81,6 +81,29 @@ async def set_voice(ctx: FamilyCtx, c: m.PeopleCard, data: bytes) -> s.CardOut:
     old = c.audio_key
     c.audio_key = await ctx.media.put(ctx.family.id, "voice", data, found.mime, found.ext)
     c.voice_recorded = True
+    await ctx.media.delete(old)
+    return await ctx.views.card(c)
+
+
+async def set_video(ctx: FamilyCtx, c: m.PeopleCard, data: bytes) -> s.CardOut:
+    """Видео-кружок родственника: новый заменяет старый."""
+    found = uploads.validate(data, kind=uploads.Kind.video, max_bytes=ctx.settings.max_upload_bytes)
+    old = c.video_key
+    c.video_key = await ctx.media.put(ctx.family.id, "video", data, found.mime, found.ext)
+    await ctx.media.delete(old)
+    await ctx.repo.audit(action="card.video", actor_type="relative", actor_id=ctx.me.id if ctx.me else None,
+                         family_id=ctx.family.id, target_type="card", target_id=c.id)
+    return await ctx.views.card(c)
+
+
+async def video(ctx: FamilyCtx, card_id: int, file: UploadFile) -> s.CardOut:
+    c = await get(ctx, card_id)
+    return await set_video(ctx, c, await file.read(ctx.settings.max_upload_bytes + 1))
+
+
+async def drop_video(ctx: FamilyCtx, card_id: int) -> s.CardOut:
+    c = await get(ctx, card_id)
+    old, c.video_key = c.video_key, None
     await ctx.media.delete(old)
     return await ctx.views.card(c)
 

@@ -23,12 +23,70 @@
       },
       "AuthCodeIn": {
         "additionalProperties": false,
+        "description": "Вход по коду семьи. Без relative_id и name — ответ WhoOut: «Кто вы?» со списком участников.",
         "properties": {
           "code": {
             "maxLength": 12,
             "minLength": 4,
             "title": "Code",
             "type": "string"
+          },
+          "email_ticket": {
+            "anyOf": [
+              {
+                "maxLength": 512,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email Ticket"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "relation": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Relation",
+            "type": "string"
+          },
+          "relative_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relative Id"
+          },
+          "ui_language": {
+            "anyOf": [
+              {
+                "enum": [
+                  "kk",
+                  "ru"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ui Language"
           }
         },
         "required": [
@@ -70,6 +128,21 @@
           "init_data"
         ],
         "title": "AuthTelegramIn",
+        "type": "object"
+      },
+      "Body_card_video_api_cards__card_id__video_post": {
+        "properties": {
+          "video": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "Video",
+            "type": "string"
+          }
+        },
+        "required": [
+          "video"
+        ],
+        "title": "Body_card_video_api_cards__card_id__video_post",
         "type": "object"
       },
       "Body_card_voice_api_cards__card_id__voice_post": {
@@ -207,6 +280,17 @@
           "relation": {
             "title": "Relation",
             "type": "string"
+          },
+          "video_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Url"
           },
           "voice_recorded": {
             "title": "Voice Recorded",
@@ -938,6 +1022,74 @@
         "title": "ElderVoiceOut",
         "type": "object"
       },
+      "EmailStartIn": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "maxLength": 254,
+            "minLength": 5,
+            "title": "Email",
+            "type": "string"
+          },
+          "ui_language": {
+            "default": "ru",
+            "enum": [
+              "kk",
+              "ru"
+            ],
+            "title": "Ui Language",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "EmailStartIn",
+        "type": "object"
+      },
+      "EmailTicketOut": {
+        "description": "Почта подтверждена, но ни к кому не привязана: войдите кодом семьи с этим билетом.",
+        "properties": {
+          "email_ticket": {
+            "title": "Email Ticket",
+            "type": "string"
+          },
+          "need_code": {
+            "const": true,
+            "default": true,
+            "title": "Need Code",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "email_ticket"
+        ],
+        "title": "EmailTicketOut",
+        "type": "object"
+      },
+      "EmailVerifyIn": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "maxLength": 12,
+            "minLength": 4,
+            "title": "Code",
+            "type": "string"
+          },
+          "email": {
+            "maxLength": 254,
+            "minLength": 5,
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "code"
+        ],
+        "title": "EmailVerifyIn",
+        "type": "object"
+      },
       "EventOut": {
         "properties": {
           "claimed_by_name": {
@@ -1079,6 +1231,11 @@
       },
       "FamilyOut": {
         "properties": {
+          "calendar_url": {
+            "default": "",
+            "title": "Calendar Url",
+            "type": "string"
+          },
           "code": {
             "title": "Code",
             "type": "string"
@@ -1236,6 +1393,18 @@
               }
             ],
             "title": "Elder Photo Url"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "maxLength": 254,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
           },
           "language": {
             "anyOf": [
@@ -1689,6 +1858,17 @@
       },
       "RelativeOut": {
         "properties": {
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -2509,6 +2689,57 @@
         ],
         "title": "VoiceOut",
         "type": "object"
+      },
+      "WhoOut": {
+        "description": "Код семьи верный: выберите себя из участников или войдите как новый.",
+        "properties": {
+          "elder_name": {
+            "title": "Elder Name",
+            "type": "string"
+          },
+          "need_who": {
+            "const": true,
+            "default": true,
+            "title": "Need Who",
+            "type": "boolean"
+          },
+          "relatives": {
+            "items": {
+              "$ref": "#/components/schemas/WhoRelativeOut"
+            },
+            "title": "Relatives",
+            "type": "array"
+          }
+        },
+        "required": [
+          "elder_name",
+          "relatives"
+        ],
+        "title": "WhoOut",
+        "type": "object"
+      },
+      "WhoRelativeOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "relation": {
+            "title": "Relation",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "relation"
+        ],
+        "title": "WhoRelativeOut",
+        "type": "object"
       }
     }
   },
@@ -2520,6 +2751,7 @@
   "paths": {
     "/api/auth/code": {
       "post": {
+        "description": "Код семьи → «Кто вы?» (need_who) → повтор с relative_id или name нового участника → токен.",
         "operationId": "auth_code_api_auth_code_post",
         "requestBody": {
           "content": {
@@ -2536,7 +2768,15 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AuthOut"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/AuthOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/WhoOut"
+                    }
+                  ],
+                  "title": "Response Auth Code Api Auth Code Post"
                 }
               }
             },
@@ -2554,6 +2794,91 @@
           }
         },
         "summary": "Auth Code",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/email/start": {
+      "post": {
+        "description": "Письмо с 6-значным кодом. Ответ одинаковый, есть такая почта в семьях или нет.",
+        "operationId": "auth_email_start_api_auth_email_start_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailStartIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Auth Email Start",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/email/verify": {
+      "post": {
+        "description": "Верный код: почта уже в семье — вход; новая — билет для входа по коду семьи.",
+        "operationId": "auth_email_verify_api_auth_email_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailVerifyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/AuthOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/EmailTicketOut"
+                    }
+                  ],
+                  "title": "Response Auth Email Verify Api Auth Email Verify Post"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Auth Email Verify",
         "tags": [
           "auth"
         ]
@@ -2646,6 +2971,49 @@
         "summary": "Link Telegram",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/calendar/{token}.ics": {
+      "get": {
+        "operationId": "calendar_api_calendar__token__ics_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "pattern": "^\\d+-[0-9a-f]{24}$",
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "text/calendar": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Calendar",
+        "tags": [
+          "calendar"
         ]
       }
     },
@@ -2930,6 +3298,131 @@
           }
         },
         "summary": "Patch Card",
+        "tags": [
+          "cabinet"
+        ]
+      }
+    },
+    "/api/cards/{card_id}/video": {
+      "delete": {
+        "operationId": "card_video_delete_api_cards__card_id__video_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "title": "Card Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Card Video Delete",
+        "tags": [
+          "cabinet"
+        ]
+      },
+      "post": {
+        "description": "Видео-кружок (до ~15 с, MP4 или WebM): пожилой увидит его в «Кто это?».",
+        "operationId": "card_video_api_cards__card_id__video_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "title": "Card Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_card_video_api_cards__card_id__video_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Card Video",
         "tags": [
           "cabinet"
         ]

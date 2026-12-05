@@ -107,9 +107,35 @@ class TestFamilyAndAuth:
     async def test_code_login(self, env: Env) -> None:
         fam = await new_family(env)
         r = await env.client.post("/api/auth/code", json={"code": fam["code"].lower()})
+        who = r.json()
+        assert r.status_code == 200 and who["need_who"] is True and who["elder_name"] == "Сәуле апа"
+        me = who["relatives"][0]
+        assert me["name"] == "Айгүл" and me["relation"] == "daughter"
+        r = await env.client.post("/api/auth/code", json={"code": fam["code"], "relative_id": me["id"]})
         assert r.status_code == 200 and r.json()["token"]
         r = await env.client.post("/api/auth/code", json={"code": "ZZZZZZ"})
         assert r.status_code == 404 and r.json()["detail"]
+
+    async def test_code_login_as_other_member(self, env: Env) -> None:
+        fam = await new_family(env)
+        other = await new_family(env, "Басқа")
+        r = await env.client.post("/api/auth/code", json={"code": fam["code"], "name": "Ерлан", "relation": "сосед",
+                                                           "ui_language": "kk"})
+        assert r.status_code == 200
+        h = {"Authorization": f"Bearer {r.json()['token']}"}
+        f = (await env.client.get("/api/family", headers=h)).json()
+        assert f["me"]["name"] == "Ерлан" and f["me"]["relation"] == "сосед" and f["me"]["notify_order"] == 2
+        assert f["me"]["language"] == "kk" and len(f["relatives"]) == 2
+        # теперь Ерлан в списке «Кто вы?» и входит как он сам
+        who = (await env.client.post("/api/auth/code", json={"code": fam["code"]})).json()
+        erlan = next(x for x in who["relatives"] if x["name"] == "Ерлан")
+        r = await env.client.post("/api/auth/code", json={"code": fam["code"], "relative_id": erlan["id"]})
+        h = {"Authorization": f"Bearer {r.json()['token']}"}
+        assert (await env.client.get("/api/family", headers=h)).json()["me"]["id"] == erlan["id"]
+        # участника чужой семьи по этому коду не выбрать
+        foreign = (await env.client.post("/api/auth/code", json={"code": other["code"]})).json()["relatives"][0]
+        r = await env.client.post("/api/auth/code", json={"code": fam["code"], "relative_id": foreign["id"]})
+        assert r.status_code == 404
 
     async def test_telegram_need_code_then_link(self, env: Env) -> None:
         fam = await new_family(env)

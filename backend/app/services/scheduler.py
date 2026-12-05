@@ -29,6 +29,7 @@ from app.db import models as m
 from app.db.session import Database, create_engine, scope_system
 from app.repositories import Repo
 from app.services import mapping, notify, reports
+from app.services.mailer import Mailer
 from app.services.telegram import Telegram
 
 log = get_logger("scheduler")
@@ -55,7 +56,7 @@ async def tick_family(repo: Repo, f: m.Family, now: datetime, since: datetime, s
     rels = [mapping.relative(r) for r in f.relatives]
     actions = wd.check(fam, [mapping.task(t) for t in all_tasks.values()], [mapping.event(e) for e in open_rows],
                        rels, now, phone_alerted=f.phone_alerted)
-    chain = [r for r in rels if r.telegram_id]
+    chain = [r for r in rels if r.telegram_id or r.email]
     for a in actions:
         stats["actions"] += 1
         if isinstance(a, wd.RemindAgain):
@@ -100,7 +101,7 @@ async def evening_report(repo: Repo, f: m.Family, now: datetime, settings: Setti
     if local.time() < EVENING:
         return 0
     suffix = local.date().isoformat()
-    probe = next((r for r in f.relatives if r.telegram_id), None)
+    probe = next((r for r in f.relatives if r.telegram_id or r.email), None)
     if probe is None or await repo.notification_exists(f"report:{f.id}:day:{suffix}:{probe.id}"):
         return 0
     return await reports.enqueue(repo, f, "day", now, settings, key_suffix=suffix)
@@ -108,10 +109,11 @@ async def evening_report(repo: Repo, f: m.Family, now: datetime, settings: Setti
 
 class Scheduler:
     def __init__(self, settings: Settings, db: Database, telegram: Telegram | None,
-                 clock: Callable[[], datetime]) -> None:
+                 clock: Callable[[], datetime], mailer: Mailer | None = None) -> None:
         self.settings = settings
         self.db = db
         self.telegram = telegram
+        self.mailer = mailer
         self.clock = clock
         self._lock_engine: AsyncEngine | None = None
         self._lock_conn: AsyncConnection | None = None
@@ -181,10 +183,11 @@ class Scheduler:
             except Exception as exc:  # noqa: BLE001
                 totals["failed"] += 1
                 log.error("scheduler_family_failed", family_id=fid, error=type(exc).__name__)
-        if self.telegram is not None:
+        if self.telegram is not None or self.mailer is not None:
             async for session in self.db.session():
                 await scope_system(session)
-                totals["sent"] = await notify.flush(session, self.telegram, now)
+                totals["sent"] = await notify.flush(session, self.telegram, now, mailer=self.mailer,
+                                                    app_url=str(self.settings.public_base_url).rstrip("/") + "/app")
         async for session in self.db.session():
             await scope_system(session)
             await Repo(session).heartbeat(HEARTBEAT, now=now, ok=totals["failed"] == 0,

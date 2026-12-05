@@ -47,6 +47,7 @@ class Notify:
     kind: Literal["missed", "escalated", "offline", "online", "late_done"]
     event_id: int | None = None
     buttons: list[Button] = field(default_factory=list)
+    email: str | None = None        # нет Telegram — письмо на почту
 
 
 @dataclass
@@ -129,7 +130,7 @@ def check(family: Family, tasks: list[Task], open_events: list[Event], relatives
           now: datetime, phone_alerted: bool = False) -> list[Action]:
     """open_events: статусы pending, reminded, snoozed и missed за последние 2 часа."""
     by_id = {t.id: t for t in tasks}
-    chain = sorted((r for r in relatives if r.telegram_id), key=lambda r: r.notify_order)
+    chain = sorted((r for r in relatives if r.telegram_id or r.email), key=lambda r: r.notify_order)
     actions: list[Action] = []
 
     for e in open_events:
@@ -153,7 +154,7 @@ def check(family: Family, tasks: list[Task], open_events: list[Event], relatives
                     first = chain[0]
                     actions.append(Notify(first.id, first.telegram_id,
                                           missed_text(family, task, e, first.language, now),
-                                          "missed", e.id, _missed_buttons(first.language, e, task)))
+                                          "missed", e.id, _missed_buttons(first.language, e, task), email=first.email))
                     actions.append(SetNotified(e.id, first.id))
                 continue
             # повторы: сколько точек повтора уже пройдено против сколько раз напомнили сверх первого
@@ -170,7 +171,7 @@ def check(family: Family, tasks: list[Task], open_events: list[Event], relatives
                     text = (bt.t(nxt.language, "escalated", n=minutes) + "\n\n"
                             + missed_text(family, task, e, nxt.language, now))
                     actions.append(Notify(nxt.id, nxt.telegram_id, text, "escalated", e.id,
-                                          _missed_buttons(nxt.language, e, task)))
+                                          _missed_buttons(nxt.language, e, task), email=nxt.email))
                     actions.append(SetNotified(e.id, nxt.id))
 
     # контроль связи
@@ -180,12 +181,13 @@ def check(family: Family, tasks: list[Task], open_events: list[Event], relatives
             seen = texts.fmt_hhmm(family.last_seen_at.astimezone(family.zone))
             for r in chain:
                 actions.append(Notify(r.id, r.telegram_id,
-                                      bt.t(r.language, "offline", elder=family.elder_name, time=seen), "offline"))
+                                      bt.t(r.language, "offline", elder=family.elder_name, time=seen), "offline",
+                                      email=r.email))
             actions.append(SetPhoneAlert(True))
         elif online and phone_alerted:
             for r in chain:
                 actions.append(Notify(r.id, r.telegram_id,
-                                      bt.t(r.language, "online", elder=family.elder_name), "online"))
+                                      bt.t(r.language, "online", elder=family.elder_name), "online", email=r.email))
             actions.append(SetPhoneAlert(False))
     return actions
 
@@ -205,8 +207,8 @@ def late_done(family: Family, task: Task, event: Event, relatives: list[Relative
     """Пожилой нажал «Готово» после пропуска: семья узнаёт, что сделано с опозданием."""
     t = texts.fmt_time(now.astimezone(family.zone))
     return [Notify(r.id, r.telegram_id, bt.t(r.language, "late_done", task=task.title, time=t),
-                   "late_done", event.id)
-            for r in relatives if r.telegram_id and r.id in event.notified]
+                   "late_done", event.id, email=r.email)
+            for r in relatives if (r.telegram_id or r.email) and r.id in event.notified]
 
 
 def reaction_text(kind: Literal["ill_call", "already_done", "snooze"], relative: Relative,

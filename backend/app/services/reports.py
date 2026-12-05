@@ -9,7 +9,7 @@ from app.agents import reporter
 from app.db import models as m
 from app.repositories import Repo
 from app.services import mapping
-from app.services.notify import miniapp_link
+from app.services.notify import miniapp_link, to_relative
 from app.services.schedule import day_bounds
 from app.services.telegram import Btn
 
@@ -36,7 +36,7 @@ async def enqueue(repo: Repo, f: m.Family, period: Period, now: Any, settings: A
     """Сообщение с итогом каждому привязанному родственнику на его языке."""
     sent = 0
     for r in f.relatives:
-        if r.telegram_id is None:
+        if r.telegram_id is None and not r.email:
             continue
         lang = "kk" if r.language == "kk" else "ru"
         report = await build(repo, f, period, lang, now)
@@ -45,6 +45,7 @@ async def enqueue(repo: Repo, f: m.Family, period: Period, now: Any, settings: A
         from app.bot import texts as bt
 
         buttons = [Btn(bt.t(lang, "btn_more"), url=url).as_json()] if url else []
-        sent += await repo.enqueue(family_id=f.id, dedupe_key=f"report:{f.id}:{period}:{key_suffix}:{r.id}",
-                                   chat_id=r.telegram_id, kind="report", text=text, relative_id=r.id, buttons=buttons)
+        sent += await to_relative(repo, family_id=f.id, relative_id=r.id, telegram_id=r.telegram_id, email=r.email,
+                                  key=f"report:{f.id}:{period}:{key_suffix}:{r.id}", kind="report", text=text,
+                                  buttons=buttons)
     return sent

@@ -20,7 +20,7 @@ log = get_logger("media")
 
 media_family_id: ContextVar[int | None] = ContextVar("media_family_id", default=None)
 
-_KEY_RE = re.compile(r"(?P<key>(?P<fam>\d+)/(?P<kind>photo|audio|voice|tmp)/[0-9a-f]{32}\.[a-z0-9]{2,5})")
+_KEY_RE = re.compile(r"(?P<key>(?P<fam>\d+)/(?P<kind>photo|audio|voice|video|tmp)/[0-9a-f]{32}\.[a-z0-9]{2,5})")
 DEMO_PREFIX = "/demo/"  # статические демо-картинки фронтенда
 
 

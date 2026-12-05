@@ -109,6 +109,8 @@ class Relative(TimestampMixin, Base):
     language: Mapped[str] = mapped_column(String(2), default="ru")
     phone: Mapped[str | None] = mapped_column(EncryptedText)
     notify_order: Mapped[int] = mapped_column(SmallInteger, default=1)
+    email: Mapped[str | None] = mapped_column(EncryptedText)  # вход по почте и письма вместо Telegram
+    email_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
 
     family: Mapped[Family] = relationship(back_populates="relatives")
 
@@ -184,6 +186,7 @@ class PeopleCard(TimestampMixin, Base):
     photo_key: Mapped[str | None] = mapped_column(Text)
     audio_key: Mapped[str | None] = mapped_column(Text)
     voice_recorded: Mapped[bool] = mapped_column(Boolean, default=False)
+    video_key: Mapped[str | None] = mapped_column(Text)  # видео-кружок родственника (Telegram video_note)
 
 
 class Draft(TimestampMixin, Base):
@@ -229,7 +232,8 @@ class Notification(Base):
     family_id: Mapped[int] = mapped_column(ForeignKey("families.id", ondelete="CASCADE"))
     dedupe_key: Mapped[str] = mapped_column(String(120), unique=True)
     relative_id: Mapped[int | None] = mapped_column(ForeignKey("relatives.id", ondelete="CASCADE"))
-    chat_id: Mapped[int] = mapped_column(BigInteger)
+    chat_id: Mapped[int | None] = mapped_column(BigInteger)  # Telegram; для письма — None
+    channel: Mapped[str] = mapped_column(String(10), default="tg", server_default="tg")  # tg | email
     kind: Mapped[str] = mapped_column(String(20))
     text: Mapped[str] = mapped_column(EncryptedText)
     buttons: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)

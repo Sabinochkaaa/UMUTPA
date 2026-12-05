@@ -78,8 +78,40 @@ def _tz(v: str) -> str:
 
 # ---------------------------------------------------------------- вход
 
+EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,190}\.[^@\s]{2,}$")
+
+
+def _email(v: str | None) -> str | None:
+    if v is None or v == "":
+        return v
+    if not EMAIL.match(v):
+        raise ValueError("bad email")
+    return v.lower()
+
+
 class AuthCodeIn(In):
+    """Вход по коду семьи. Без relative_id и name — ответ WhoOut: «Кто вы?» со списком участников."""
+
     code: Annotated[str, Field(min_length=4, max_length=12)]
+    relative_id: int | None = None
+    name: Annotated[str, Field(min_length=1, max_length=60)] | None = None  # новый участник
+    relation: Annotated[str, Field(max_length=40)] = ""
+    ui_language: UiLang | None = None
+    email_ticket: Annotated[str, Field(max_length=512)] | None = None  # из /auth/email/verify
+
+
+class EmailStartIn(In):
+    email: Annotated[str, Field(min_length=5, max_length=254)]
+    ui_language: UiLang = "ru"
+
+    _email = field_validator("email")(_email)
+
+
+class EmailVerifyIn(In):
+    email: Annotated[str, Field(min_length=5, max_length=254)]
+    code: Annotated[str, Field(min_length=4, max_length=12)]
+
+    _email = field_validator("email")(_email)
 
 
 class AuthTelegramIn(In):
@@ -115,6 +147,9 @@ class FamilyPatchIn(In):
     offline_minutes: Annotated[int, Field(ge=1, le=240)] | None = None
     demo_mode: bool | None = None
     voice: Voice | None = None
+    email: Annotated[str, Field(max_length=254)] | None = None  # моя почта; "" — убрать
+
+    _email = field_validator("email")(_email)
     ui_language: UiLang | None = None
     phone: Annotated[str, Field(max_length=20)] | None = None
 
@@ -250,6 +285,26 @@ class NeedCodeOut(Out):
     need_code: Literal[True] = True
 
 
+class EmailTicketOut(NeedCodeOut):
+    """Почта подтверждена, но ни к кому не привязана: войдите кодом семьи с этим билетом."""
+
+    email_ticket: str
+
+
+class WhoRelativeOut(Out):
+    id: int
+    name: str
+    relation: str
+
+
+class WhoOut(Out):
+    """Код семьи верный: выберите себя из участников или войдите как новый."""
+
+    need_who: Literal[True] = True
+    elder_name: str
+    relatives: list[WhoRelativeOut]
+
+
 class NewFamilyOut(AuthOut):
     code: str
     elder_token: str
@@ -262,6 +317,7 @@ class RelativeOut(Out):
     telegram_linked: bool
     language: UiLang
     phone: str | None
+    email: str | None = None
     notify_order: int
 
 
@@ -283,6 +339,7 @@ class FamilyOut(Out):
     voice: str
     relatives: list[RelativeOut]
     me: RelativeOut
+    calendar_url: str = ""  # путь ICS-ленты расписания: /api/calendar/<токен>.ics
 
 
 class TaskOut(Out):
@@ -359,6 +416,7 @@ class CardOut(Out):
     photo_url: str | None
     audio_url: str | None
     voice_recorded: bool
+    video_url: str | None = None  # видео-кружок родственника
 
 
 class UrlOut(Out):

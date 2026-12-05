@@ -11,6 +11,7 @@ from app.core.errors import PayloadTooLargeError, UnsupportedMediaError
 class Kind(StrEnum):
     image = "image"
     audio = "audio"
+    video = "video"
 
 
 @dataclass(frozen=True)
@@ -49,6 +50,10 @@ def validate(data: bytes, *, kind: Kind, max_bytes: int) -> Sniffed:
     if len(data) > max_bytes:
         raise PayloadTooLargeError()
     found = sniff(data)
+    if kind is Kind.video and found is not None and found.ext in ("m4a", "webm"):
+        # Тот же контейнер, что у аудио: MP4 (кружок Telegram, iPhone) и WebM (запись в браузере).
+        mime = "video/mp4" if found.ext == "m4a" else "video/webm"
+        return Sniffed(mime, "mp4" if found.ext == "m4a" else "webm", Kind.video)
     if found is None or found.kind is not kind:
         raise UnsupportedMediaError()
     return found

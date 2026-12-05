@@ -16,7 +16,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from app.api import health
-from app.api.routes import auth, cabinet, elder, ops
+from app.api.routes import auth, cabinet, calendar, elder, ops
 from app.core.config import Settings, get_settings
 from app.core.crypto import configure_cipher
 from app.core.errors import error_body, register_error_handlers
@@ -28,6 +28,7 @@ from app.core.sentry import init_sentry
 from app.db.session import Database
 from app.services.bot import Bot
 from app.services.context import utcnow
+from app.services.mailer import make_mailer
 from app.services.media import Media
 from app.services.scheduler import Scheduler
 from app.services.storage import MemoryStorage, Storage, SupabaseStorage
@@ -115,7 +116,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             from scripts.seed_demo import seed
 
             await seed(app.state.db, settings)
-        scheduler = Scheduler(settings, app.state.db, telegram, app.state.clock) if settings.scheduler_enabled else None
+        app.state.mailer = app.state.mailer_override or make_mailer(settings)
+        scheduler = (Scheduler(settings, app.state.db, telegram, app.state.clock, app.state.mailer)
+                     if settings.scheduler_enabled else None)
         if scheduler is not None:
             scheduler.start()
         app.state.scheduler = scheduler
@@ -130,6 +133,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if telegram is not None:
                 await telegram.aclose()
             await app.state.storage.aclose()
+            if app.state.mailer is not None:
+                await app.state.mailer.aclose()
             await app.state.db.dispose()
             log.info("shutdown_complete")
 
@@ -146,6 +151,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.jwt = _make_jwt(settings)
     app.state.clock = utcnow
     app.state.telegram_override = None  # тесты подставляют FakeTelegram
+    app.state.mailer_override = None  # тесты подставляют LogMailer
 
     register_error_handlers(app)
     # Порядок: последний добавленный — внешний. Request-id → заголовки → лимит тела → приложение.
@@ -158,6 +164,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(cabinet.router)
     app.include_router(elder.router)
     app.include_router(ops.router)
+    app.include_router(calendar.router)
 
     @app.get("/media/_dev/{key:path}", include_in_schema=False, response_model=None)
     async def dev_media(key: str, request: Request) -> Response:

@@ -1,0 +1,236 @@
+"""Вход по почте, лента календаря, письма вместо Telegram, видео-кружки на карточках."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+from typing import Any
+
+import pytest
+
+from app.services import calendar_feed, email_auth
+from app.services.mailer import LogMailer, ResendMailer, make_mailer
+from app.services.scheduler import Scheduler
+
+from .conftest import Env
+from .test_api import new_family, new_task, sql, tick, webhook
+from .test_telegram import msg
+
+MP4 = b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 300
+
+
+def mailer(env: Env) -> LogMailer:
+    m: Any = env.app
+    assert isinstance(m.state.mailer, LogMailer)
+    return m.state.mailer
+
+
+def last_code(env: Env) -> str:
+    text = mailer(env).sent[-1][2]
+    return text.split(":", 1)[1].strip()[:6]
+
+
+@pytest.mark.db
+class TestEmailLogin:
+    async def test_new_email_links_through_family_code_then_logs_in(self, env: Env) -> None:
+        fam = await new_family(env)
+        r = await env.client.post("/api/auth/email/start", json={"email": "Aigul@Example.com"})
+        assert r.status_code == 204
+        to, subject, _ = mailer(env).sent[-1]
+        assert to == "aigul@example.com" and "код" in subject
+        r = await env.client.post("/api/auth/email/verify", json={"email": "aigul@example.com", "code": "000000"
+                                  if last_code(env) != "000000" else "111111"})
+        assert r.status_code == 401 and r.json()["error"]["code"] == "bad_email_code"
+        r = await env.client.post("/api/auth/email/verify", json={"email": "aigul@example.com",
+                                                                  "code": last_code(env)})
+        body = r.json()
+        assert body["need_code"] is True and body["email_ticket"]
+        who = (await env.client.post("/api/auth/code", json={"code": fam["code"]})).json()
+        r = await env.client.post("/api/auth/code", json={"code": fam["code"], "relative_id": who["relatives"][0]["id"],
+                                                           "email_ticket": body["email_ticket"]})
+        assert r.status_code == 200
+        # почта привязана: следующий вход — сразу токен
+        await env.client.post("/api/auth/email/start", json={"email": "aigul@example.com", "ui_language": "kk"})
+        assert "кіру" in mailer(env).sent[-1][1]
+        r = await env.client.post("/api/auth/email/verify", json={"email": "AIGUL@example.com",
+                                                                  "code": last_code(env)})
+        h = {"Authorization": f"Bearer {r.json()['token']}"}
+        assert (await env.client.get("/api/family", headers=h)).json()["me"]["email"] == "aigul@example.com"
+
+    async def test_bad_ticket_and_bad_email(self, env: Env) -> None:
+        fam = await new_family(env)
+        r = await env.client.post("/api/auth/code", json={"code": fam["code"], "name": "X", "email_ticket": "junk"})
+        assert r.status_code == 401
+        r = await env.client.post("/api/auth/email/start", json={"email": "not-an-email"})
+        assert r.status_code == 422
+
+    async def test_my_email_in_family_settings(self, env: Env) -> None:
+        a, b = await new_family(env), await new_family(env, "Басқа")
+        r = await env.client.patch("/api/family", json={"email": "me@example.com"}, headers=a["h"])
+        assert r.json()["me"]["email"] == "me@example.com"
+        r = await env.client.patch("/api/family", json={"email": "ME@example.com"}, headers=b["h"])
+        assert r.status_code == 409 and r.json()["error"]["code"] == "email_taken"
+        r = await env.client.patch("/api/family", json={"email": ""}, headers=a["h"])
+        assert r.json()["me"]["email"] is None
+
+    async def test_email_not_configured_in_production_like_setup(self, env: Env) -> None:
+        app: Any = env.app
+        saved, app.state.mailer = app.state.mailer, None
+        try:
+            r = await env.client.post("/api/auth/email/start", json={"email": "a@example.com"})
+            assert r.status_code == 503 and r.json()["error"]["code"] == "email_not_configured"
+        finally:
+            app.state.mailer = saved
+
+
+def test_otp_windows_and_ticket() -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from app.core.config import Settings
+    from app.core.errors import UnauthorizedError
+
+    st = Settings(_env_file=None)  # type: ignore[call-arg]
+    now = datetime(2026, 12, 5, 10, 0, tzinfo=UTC)
+    code = email_auth.code_for(st, "a@b.kz", now)
+    assert email_auth.check_code(st, "A@B.kz ", code, now + timedelta(minutes=12))
+    assert not email_auth.check_code(st, "a@b.kz", code, now + timedelta(minutes=25))
+    t = email_auth.ticket(st, "a@b.kz", now)
+    assert email_auth.read_ticket(st, t, now) == "a@b.kz"
+    with pytest.raises(UnauthorizedError):
+        email_auth.read_ticket(st, t, now + timedelta(hours=2))
+    with pytest.raises(UnauthorizedError):
+        email_auth.read_ticket(st, t[:-2] + "AA", now)
+
+
+async def test_resend_mailer_posts_and_raises() -> None:
+    import httpx
+
+    from app.services.mailer import MailError
+
+    seen: list[httpx.Request] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        seen.append(req)
+        return httpx.Response(200 if b"ok@" in req.content else 422, json={})
+
+    m = ResendMailer("re_test", "Umutpa <a@b.kz>", transport=httpx.MockTransport(handler))
+    await m.send("ok@b.kz", "S", "T")
+    assert seen[0].headers["authorization"] == "Bearer re_test"
+    with pytest.raises(MailError):
+        await m.send("bad@b.kz", "S", "T")
+    await m.aclose()
+
+
+def test_make_mailer_by_environment() -> None:
+    from app.core.config import Settings
+
+    assert isinstance(make_mailer(Settings(_env_file=None)), LogMailer)  # type: ignore[call-arg]
+
+
+@pytest.mark.db
+class TestCalendarFeed:
+    async def test_ics_subscription(self, env: Env) -> None:
+        fam = await new_family(env)
+        await new_task(env, fam, time="09:00", hint="Ақ қорап, ас үйде")
+        await new_task(env, fam, type="meeting", icon="doctor", title="Дәрігер", time="15:00",
+                       repeat={"type": "weekly", "days": [1, 3]}, urgent=False)
+        await new_task(env, fam, type="task", icon="walk", title="Серуен", time="18:00",
+                       repeat={"type": "once", "date": "2026-12-09"}, urgent=False)
+        url = (await env.client.get("/api/family", headers=fam["h"])).json()["calendar_url"]
+        assert url.startswith("/api/calendar/") and url.endswith(".ics")
+        r = await env.client.get(url)
+        assert r.status_code == 200 and r.headers["content-type"].startswith("text/calendar")
+        ics = r.text
+        assert "BEGIN:VCALENDAR" in ics and "RRULE:FREQ=DAILY" in ics and "RRULE:FREQ=WEEKLY;BYDAY=MO,WE" in ics
+        assert "DTSTART;TZID=Asia/Almaty:20261209T180000" in ics and "BEGIN:VALARM" in ics
+        assert "Ақ қорап\\, ас үйде" in ics
+        assert (await env.client.get(url.replace(".ics", "0.ics"))).status_code in (404, 422)
+        # новая ссылка экрана пожилого меняет и ссылку календаря
+        await env.client.post("/api/family/elder-link/rotate", headers=fam["h"])
+        assert (await env.client.get(url)).status_code == 404
+
+
+def test_ics_folds_long_lines() -> None:
+    line = "SUMMARY:" + "ә" * 100
+    folded = calendar_feed._fold(line)
+    assert all(len(part.encode()) <= 75 for part in folded.split("\r\n"))
+    assert folded.replace("\r\n ", "") == line
+
+
+@pytest.mark.db
+class TestEmailNotifications:
+    async def test_missed_goes_to_email_when_no_telegram(self, env: Env) -> None:
+        fam = await new_family(env)
+        await env.client.patch("/api/family", json={"email": "aigul@example.com", "demo_mode": True},
+                               headers=fam["h"])
+        task = await new_task(env, fam)
+        await env.client.post(f"/api/tasks/{task['id']}/remind-now", headers=fam["h"])
+        await tick(env)  # без почтового канала письмо ждёт в очереди
+        env.clock.now += timedelta(minutes=2)
+        app: Any = env.app
+        await Scheduler(app.state.settings, app.state.db, None, env.clock, app.state.mailer).run_once()
+        rows = await sql("SELECT kind, channel, status FROM notifications WHERE channel = 'email'")
+        assert rows and rows[0][2] == "sent"
+        to, subject, text = mailer(env).sent[-1]
+        assert to == "aigul@example.com" and "/app" in text and "Umutpa" in subject
+
+    async def test_sos_reaches_email_only_relative(self, env: Env) -> None:
+        fam = await new_family(env)
+        await env.client.patch("/api/family", json={"email": "sos@example.com"}, headers=fam["h"])
+        r = await env.client.post(f"/api/elder/{fam['elder_token']}/sos")
+        assert r.status_code in (200, 204)
+        rows = await sql("SELECT kind, channel FROM notifications WHERE kind = 'sos'")
+        assert rows == [("sos", "email")]
+
+
+@pytest.mark.db
+class TestCardVideo:
+    async def test_upload_replace_and_delete_video(self, env: Env) -> None:
+        fam = await new_family(env)
+        card = (await env.client.post("/api/cards", json={"name": "Дана"}, headers=fam["h"])).json()
+        r = await env.client.post(f"/api/cards/{card['id']}/video", files={"video": ("v.mp4", MP4, "video/mp4")},
+                                  headers=fam["h"])
+        assert r.status_code == 200 and r.json()["video_url"]
+        first = r.json()["video_url"]
+        r = await env.client.post(f"/api/cards/{card['id']}/video", files={"video": ("v.mp4", MP4, "video/mp4")},
+                                  headers=fam["h"])
+        assert r.json()["video_url"] != first
+        elder = (await env.client.get(f"/api/elder/{fam['elder_token']}/cards")).json()
+        assert elder[0]["video_url"]
+        r = await env.client.post(f"/api/cards/{card['id']}/video", files={"video": ("v.jpg", b"\xff\xd8\xff" + b"0" * 50,
+                                                                                    "image/jpeg")}, headers=fam["h"])
+        assert r.status_code == 415
+        r = await env.client.delete(f"/api/cards/{card['id']}/video", headers=fam["h"])
+        assert r.json()["video_url"] is None
+
+    async def test_bot_video_note_asks_whose_card(self, env: Env) -> None:
+        fam = await new_family(env)
+        await webhook(env, msg(1, 81, text=f"/start {fam['code']}"))
+        await webhook(env, msg(2, 81, video_note={"file_id": "vn", "duration": 9}))
+        assert "карточк" in env.tg.sent()[-1]["text"].lower()  # нет карточек: сначала создать
+        card = (await env.client.post("/api/cards", json={"name": "Дана"}, headers=fam["h"])).json()
+        env.tg.files["vn"] = MP4
+        await webhook(env, msg(3, 81, video_note={"file_id": "vn", "duration": 40}))
+        assert "15" in env.tg.sent()[-1]["text"]
+        await webhook(env, msg(4, 81, video_note={"file_id": "vn", "duration": 9}))
+        ask = env.tg.sent()[-1]
+        data = ask["reply_markup"]["inline_keyboard"][0][0]["callback_data"]
+        assert data == f"v:{card['id']}"
+        await webhook(env, {"update_id": 5, "callback_query": {"id": "c5", "from": {"id": 81}, "data": data,
+                                                               "message": {"message_id": 77, "chat": {"id": 81}}}})
+        assert "Дана" in env.tg.sent("editMessageText")[-1]["text"]
+        cards = (await env.client.get("/api/cards", headers=fam["h"])).json()
+        assert cards[0]["video_url"]
+        # повторное нажатие: кружок уже сохранён
+        await webhook(env, {"update_id": 6, "callback_query": {"id": "c6", "from": {"id": 81}, "data": data,
+                                                               "message": {"message_id": 77, "chat": {"id": 81}}}})
+        assert env.tg.sent("answerCallbackQuery")[-1].get("text")
+
+    async def test_bot_video_with_caption_goes_straight_to_card(self, env: Env) -> None:
+        fam = await new_family(env)
+        await webhook(env, msg(1, 82, text=f"/start {fam['code']}"))
+        await env.client.post("/api/cards", json={"name": "Ерлан"}, headers=fam["h"])
+        env.tg.files["v2"] = MP4
+        await webhook(env, msg(2, 82, video={"file_id": "v2", "duration": 5}, caption="ерлан"))
+        assert "Ерлан" in env.tg.sent()[-1]["text"]
+        cards = (await env.client.get("/api/cards", headers=fam["h"])).json()
+        assert cards[0]["video_url"]

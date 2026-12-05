@@ -65,6 +65,7 @@ RULES: dict[str, Rule] = {
     "auth": Rule(10, 60),              # вход по коду и initData: перебор кода семьи
     "auth_code_fail": Rule(20, 3600),  # неудачные коды с одного IP за час
     "families": Rule(5, 3600),         # создание семей
+    "email": Rule(5, 900),             # письма с кодом: на одну почту с одного IP
     "drafts": Rule(20, 60),            # вызовы модели — это деньги
     "voice": Rule(20, 60),
     "uploads": Rule(30, 60),

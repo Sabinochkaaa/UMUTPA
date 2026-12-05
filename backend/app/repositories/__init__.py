@@ -46,6 +46,13 @@ class Repo:
         q = select(m.Relative).where(m.Relative.id == relative_id, m.Relative.family_id == family_id)
         return (await self.s.execute(q)).scalar_one_or_none()
 
+    async def relative_by_email_hash(self, email_hash: str) -> m.Relative | None:
+        q = select(m.Relative).where(m.Relative.email_hash == email_hash)
+        return (await self.s.execute(q)).scalar_one_or_none()
+
+    async def relative_by_id(self, relative_id: int) -> m.Relative | None:
+        return await self.s.get(m.Relative, relative_id)
+
     async def relative_by_telegram(self, telegram_id: int) -> m.Relative | None:
         q = select(m.Relative).where(m.Relative.telegram_id == telegram_id)
         return (await self.s.execute(q)).scalar_one_or_none()
@@ -126,11 +133,11 @@ class Repo:
         q = select(m.PhoneOutage).where(m.PhoneOutage.family_id == family_id, m.PhoneOutage.started_at >= since)
         return list((await self.s.execute(q)).scalars())
 
-    async def enqueue(self, *, family_id: int, dedupe_key: str, chat_id: int, kind: str, text: str,
+    async def enqueue(self, *, family_id: int, dedupe_key: str, chat_id: int | None, kind: str, text: str,
                       relative_id: int | None = None, event_id: int | None = None,
-                      buttons: list[dict[str, Any]] | None = None) -> bool:
+                      buttons: list[dict[str, Any]] | None = None, channel: str = "tg") -> bool:
         stmt = (insert(m.Notification)
-                .values(family_id=family_id, dedupe_key=dedupe_key[:120], chat_id=chat_id, kind=kind,
+                .values(family_id=family_id, dedupe_key=dedupe_key[:120], chat_id=chat_id, kind=kind, channel=channel,
                         text=text, relative_id=relative_id,
                         event_id=event_id, buttons=buttons or [], status="pending", attempts=0)
                 .on_conflict_do_nothing(index_elements=["dedupe_key"]).returning(m.Notification.id))
@@ -230,5 +237,5 @@ class Repo:
         for t in await self.tasks(family_id):
             keys += [t.photo_key, t.audio_key, t.repeat_audio_key]
         for c in await self.cards(family_id):
-            keys += [c.photo_key, c.audio_key]
+            keys += [c.photo_key, c.audio_key, c.video_key]
         return [k for k in keys if k]

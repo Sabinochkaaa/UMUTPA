@@ -3,16 +3,19 @@ GDPR — выгрузка и удаление данных семьи."""
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 from datetime import timedelta
 from typing import Any
 
 from sqlalchemy.exc import IntegrityError
 
 from app import schemas as s
+from app.core.config import Settings
 from app.core.errors import AppError, ConflictError, NotFoundError, UnauthorizedError
 from app.core.logging import get_logger
 from app.db import models as m
-from app.services import telegram_auth, tokens
+from app.services import email_auth, telegram_auth, tokens
 from app.services.context import Ctx, FamilyCtx
 from app.services.media import key_from_url
 
@@ -79,15 +82,57 @@ async def create(ctx: Ctx, body: s.NewFamilyIn, *, bot_telegram_id: int | None =
     return f, me
 
 
-async def login_code(ctx: Ctx, code: str) -> tuple[m.Family, m.Relative]:
-    """Вход на сайте по коду семьи: от имени первого родственника в цепочке оповещений."""
+async def find_by_code(ctx: Ctx, code: str) -> m.Family:
     norm = tokens.normalize_family_code(code)
     f = await ctx.repo.family_by_code(norm) if norm else None
     if f is None or not f.relatives:
         raise NotFoundError("Код не найден", code="code_not_found")
-    me = min(f.relatives, key=lambda r: (r.notify_order, r.id))
-    await ctx.repo.audit(action="auth.code", actor_type="relative", actor_id=me.id, family_id=f.id)
-    return f, me
+    return f
+
+
+def who(f: m.Family) -> s.WhoOut:
+    rels = sorted(f.relatives, key=lambda r: (r.notify_order, r.id))
+    return s.WhoOut(elder_name=f.elder_name,
+                    relatives=[s.WhoRelativeOut(id=r.id, name=r.name, relation=r.relation) for r in rels])
+
+
+async def login_code(ctx: Ctx, body: s.AuthCodeIn) -> m.Relative | s.WhoOut:
+    """Вход на сайте по коду семьи: «Кто вы?» — выбрать себя из участников или войти новым.
+    С билетом почты выбранному участнику привязывается подтверждённая почта."""
+    f = await find_by_code(ctx, body.code)
+    email = email_auth.read_ticket(ctx.settings, body.email_ticket, ctx.now) if body.email_ticket else None
+    if body.relative_id is not None:
+        me = next((r for r in f.relatives if r.id == body.relative_id), None)
+        if me is None:
+            raise NotFoundError("Участник не найден", code="relative_not_found")
+    elif body.name:
+        order = max((r.notify_order for r in f.relatives), default=0) + 1
+        me = m.Relative(family_id=f.id, name=body.name, relation=body.relation, telegram_id=None,
+                        language=body.ui_language or "ru", notify_order=order)
+        ctx.session.add(me)
+        await ctx.session.flush()
+        await ctx.repo.audit(action="relative.join", actor_type="relative", actor_id=me.id, family_id=f.id)
+    else:
+        return who(f)
+    if email:
+        await email_auth.attach(ctx.repo, me, email)
+    await ctx.repo.audit(action="auth.code", actor_type="relative", actor_id=me.id, family_id=f.id,
+                         meta={"email": bool(email)})
+    return me
+
+
+async def login_email(ctx: Ctx, email: str) -> m.Relative | None:
+    rel = await ctx.repo.relative_by_email_hash(email_auth.email_hash(email))
+    if rel is not None:
+        await ctx.repo.audit(action="auth.email", actor_type="relative", actor_id=rel.id, family_id=rel.family_id)
+    return rel
+
+
+def calendar_token(settings: Settings, f: m.Family) -> str:
+    """Секрет ленты календаря. Новая ссылка экрана пожилого меняет и его."""
+    sec = settings.jwt_secret.get_secret_value() if settings.jwt_secret else "dev-calendar-secret"
+    mac = hmac.new(sec.encode(), f"cal|{f.id}|{f.elder_token_hash}".encode(), hashlib.sha256).hexdigest()[:24]
+    return f"{f.id}-{mac}"
 
 
 async def login_telegram(ctx: Ctx, init_data: str) -> m.Relative | None:
@@ -140,7 +185,9 @@ async def attach_relative(ctx: Ctx, code: str, *, telegram_id: int, name: str, r
 
 
 async def view(ctx: FamilyCtx) -> s.FamilyOut:
-    return await ctx.views.family(ctx.family, ctx.relative, elder_token_of(ctx.family), ctx.now)
+    out = await ctx.views.family(ctx.family, ctx.relative, elder_token_of(ctx.family), ctx.now)
+    out.calendar_url = f"/api/calendar/{calendar_token(ctx.settings, ctx.family)}.ics"
+    return out
 
 
 async def patch(ctx: FamilyCtx, body: s.FamilyPatchIn) -> s.FamilyOut:
@@ -155,6 +202,8 @@ async def patch(ctx: FamilyCtx, body: s.FamilyPatchIn) -> s.FamilyOut:
         me.language = data.pop("ui_language")
     if "phone" in data:
         me.phone = data.pop("phone") or None
+    if "email" in data:
+        await email_auth.attach(ctx.repo, me, data.pop("email") or None)
     if data.get("voice") and data["voice"] != f.voice:
         f.voice = data.pop("voice")
         await drop_audio(ctx)

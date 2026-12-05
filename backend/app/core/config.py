@@ -134,6 +134,9 @@ class Settings(BaseSettings):
     )
     supabase_storage_bucket: str = "media"
 
+    resend_api_key: SecretStr | None = None  # письма: код входа и оповещения без Telegram
+    email_from: str = "Umutpa <onboarding@resend.dev>"
+
     sentry_dsn: SecretStr | None = None
     sentry_traces_sample_rate: float = 0.0
 

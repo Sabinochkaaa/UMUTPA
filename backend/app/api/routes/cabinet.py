@@ -215,6 +215,17 @@ async def card_voice(card_id: int, ctx: CabinetCtx, audio: Annotated[UploadFile,
     return await cards.voice(ctx, card_id, audio)
 
 
+@router.post("/cards/{card_id}/video", response_model=s.CardOut, dependencies=[Depends(limit("uploads"))])
+async def card_video(card_id: int, ctx: CabinetCtx, video: Annotated[UploadFile, File()]) -> s.CardOut:
+    """Видео-кружок (до ~15 с, MP4 или WebM): пожилой увидит его в «Кто это?»."""
+    return await cards.video(ctx, card_id, video)
+
+
+@router.delete("/cards/{card_id}/video", response_model=s.CardOut)
+async def card_video_delete(card_id: int, ctx: CabinetCtx) -> s.CardOut:
+    return await cards.drop_video(ctx, card_id)
+
+
 @router.post("/uploads/photo", response_model=s.UrlOut, dependencies=[Depends(limit("uploads"))])
 async def upload_photo(ctx: CabinetCtx, file: Annotated[UploadFile, File()]) -> s.UrlOut:
     return await cards.upload_photo(ctx, file)

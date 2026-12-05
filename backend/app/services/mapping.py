@@ -17,7 +17,8 @@ def family(f: m.Family) -> at.Family:
 
 def relative(r: m.Relative) -> at.Relative:
     return at.Relative(id=r.id, name=r.name, relation=r.relation, telegram_id=r.telegram_id,
-                       language=r.language, phone=r.phone, notify_order=r.notify_order)
+                       language=r.language, phone=r.phone, notify_order=r.notify_order,
+                       email=r.email)
 
 
 def task(t: m.Task) -> at.Task:

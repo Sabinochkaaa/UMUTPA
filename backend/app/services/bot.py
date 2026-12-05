@@ -40,6 +40,7 @@ log = get_logger("bot")
 
 ALLOWED_UPDATES = ["message", "callback_query", "my_chat_member"]
 PENDING_DAY_TTL = timedelta(minutes=30)
+MAX_VIDEO_SECONDS = 16  # кружок «до 15 секунд» с запасом на округление
 
 
 def _lang(rel: m.Relative | None, user: dict[str, Any] | None = None) -> str:
@@ -62,6 +63,8 @@ class Bot:
         self._pending_day: dict[int, tuple[date, datetime]] = {}
         # Создание семьи прямо в чате: tg_id → (имя близкого или None, когда начали).
         self._onboarding: dict[int, tuple[str | None, datetime]] = {}
+        # Кружок без подписи ждёт ответа «Чья это карточка?»: tg_id → (file_id, когда прислали).
+        self._pending_video: dict[int, tuple[str, datetime]] = {}
 
     # ---------------------------------------------------------------- настройка при старте
 
@@ -203,6 +206,8 @@ class Bot:
             await self._tasks(session, chat_id, f, rel)
         elif action == "report":
             await self._report(session, chat_id, f, rel)
+        elif "video_note" in msg or "video" in msg:
+            await self._video(session, chat_id, f, rel, msg)
         elif "voice" in msg or "audio" in msg:
             await self._voice(session, chat_id, f, rel, msg)
         elif "photo" in msg:
@@ -541,6 +546,59 @@ class Bot:
                                   target_type="draft", target_id=d.id, meta={"voice": True})
         await self._show_draft(session, chat_id, f, rel, d)
 
+    async def _video(self, session: Any, chat_id: int, f: m.Family, rel: m.Relative, msg: dict[str, Any]) -> None:
+        """Видео-кружок для карточки «Кто это?». С подписью — сразу в карточку с этим именем,
+        без подписи (у кружка её не бывает) — бот спрашивает, чья это карточка."""
+        media = msg.get("video_note") or msg.get("video") or {}
+        file_id = str(media.get("file_id") or "")
+        if not file_id:
+            return
+        if int(media.get("duration") or 0) > MAX_VIDEO_SECONDS:
+            await self._send(chat_id, bt.t(rel.language, "video_too_long", elder=f.elder_name))
+            return
+        repo = Repo(session)
+        caption = (msg.get("caption") or "").strip()
+        if caption:
+            card = await repo.card_by_name(f.id, caption[:60])
+            if card is None:
+                await self._send(chat_id, bt.t(rel.language, "card_missing", caption=caption[:60]))
+                return
+            await self._save_video(session, chat_id, f, rel, card, file_id)
+            return
+        rows = await repo.cards(f.id)
+        if not rows:
+            await self._send(chat_id, bt.t(rel.language, "video_no_cards"), self._open_app(rel.language))
+            return
+        self._pending_video[rel.telegram_id or 0] = (file_id, self.clock())
+        buttons = [[Btn(c.name, callback_data=f"v:{c.id}")] for c in rows[:10]]
+        await self._send(chat_id, bt.t(rel.language, "video_whose", elder=f.elder_name), buttons)
+
+    async def _save_video(self, session: Any, chat_id: int, f: m.Family, rel: m.Relative, card: m.PeopleCard,
+                          file_id: str, message_id: int | None = None) -> None:
+        try:
+            data = await self.tg.download(file_id, self.settings.max_upload_bytes)
+            await cards.set_video(self._ctx(session, f, rel), card, data)
+        except (TelegramError, AppError):
+            await self._send(chat_id, bt.t(rel.language, "agent_down"))
+            return
+        text = bt.t(rel.language, "video_saved", name=card.name, elder=f.elder_name)
+        if message_id is not None:
+            await self._edit(chat_id, message_id, text)
+        else:
+            await self._send(chat_id, text)
+
+    async def _video_callback(self, session: Any, f: m.Family, rel: m.Relative, card_id: int,
+                              chat_id: Any, message_id: Any) -> str:
+        pending = self._pending_video.pop(rel.telegram_id or 0, None)
+        if pending is None or self.clock() - pending[1] > PENDING_DAY_TTL:
+            return bt.t(rel.language, "video_expired")
+        card = await Repo(session).card(f.id, card_id)
+        if card is None or not isinstance(chat_id, int):
+            return bt.t(rel.language, "video_expired")
+        await self._save_video(session, chat_id, f, rel, card, pending[0],
+                               message_id if isinstance(message_id, int) else None)
+        return ""
+
     async def _photo(self, session: Any, chat_id: int, f: m.Family, rel: m.Relative, msg: dict[str, Any]) -> None:
         sizes = msg.get("photo") or []
         if not sizes:
@@ -600,6 +658,8 @@ class Bot:
                         if isinstance(chat_id, int) and isinstance(message_id, int):
                             await self._edit(chat_id, message_id, self._draft_text(d, f, rel.language),
                                              self._draft_rows(d, rel.language))
+            elif len(parts) == 2 and parts[0] == "v" and parts[1].isdigit():
+                toast = await self._video_callback(session, f, rel, int(parts[1]), chat_id, message_id)
             elif parts[0] in ("c", "s", "t", "r"):
                 toast = await self._menu_callback(session, ctx, parts, chat_id, message_id)
             elif len(parts) == 3 and parts[0] == "e" and parts[1] in ("done", "ill_call", "snooze") \

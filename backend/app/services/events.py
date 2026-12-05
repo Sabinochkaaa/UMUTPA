@@ -12,7 +12,7 @@ from app.agents import watchdog as wd
 from app.core.errors import ConflictError, NotFoundError
 from app.db import models as m
 from app.repositories import Repo
-from app.services import mapping
+from app.services import mapping, notify
 
 RelativeAction = Literal["done", "snooze", "ill_call"]
 REACTION_KIND: dict[str, Literal["ill_call", "already_done", "snooze"]] = {
@@ -67,11 +67,12 @@ async def react(repo: Repo, f: m.Family, me: m.Relative, e: m.Event, action: Rel
                 now: datetime, until: datetime | None) -> None:
     fam, who = mapping.family(f), mapping.relative(me)
     for r in f.relatives:
-        if r.telegram_id is None or r.id not in (e.notified or []):
+        if (r.telegram_id is None and not r.email) or r.id not in (e.notified or []):
             continue
         line = wd.reaction_text(REACTION_KIND[action], who, fam, now, until, lang=r.language)
-        await repo.enqueue(family_id=f.id, dedupe_key=f"react:{e.id}:{action}:{me.id}:{r.id}:{int(now.timestamp())}",
-                           chat_id=r.telegram_id, kind="reaction", text=line, relative_id=r.id, event_id=e.id)
+        await notify.to_relative(repo, family_id=f.id, relative_id=r.id, telegram_id=r.telegram_id, email=r.email,
+                                 key=f"react:{e.id}:{action}:{me.id}:{r.id}:{int(now.timestamp())}",
+                                 kind="reaction", text=line, event_id=e.id)
 
 
 async def elder_done(repo: Repo, f: m.Family, e: m.Event, now: datetime, by: str) -> None:
@@ -81,9 +82,9 @@ async def elder_done(repo: Repo, f: m.Family, e: m.Event, now: datetime, by: str
     if was_missed:  # сделано после пропуска: семья узнаёт
         for n in wd.late_done(mapping.family(f), mapping.task(e.task), mapping.event(e),
                               [mapping.relative(r) for r in f.relatives], now):
-            if n.telegram_id is not None:
-                await repo.enqueue(family_id=f.id, dedupe_key=f"late:{e.id}:{n.relative_id}", chat_id=n.telegram_id,
-                                   kind="late_done", text=n.text, relative_id=n.relative_id, event_id=e.id)
+            await notify.to_relative(repo, family_id=f.id, relative_id=n.relative_id, telegram_id=n.telegram_id,
+                                     email=n.email, key=f"late:{e.id}:{n.relative_id}", kind="late_done",
+                                     text=n.text, event_id=e.id)
     await repo.audit(action="event.elder_done", actor_type="elder", family_id=f.id, target_type="event",
                      target_id=e.id, meta={"by": by})
 

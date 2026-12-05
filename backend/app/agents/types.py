@@ -47,6 +47,7 @@ class Relative:
     language: str = "ru"            # язык интерфейса и сообщений бота: kk / ru
     phone: str | None = None
     notify_order: int = 1
+    email: str | None = None        # письма вместо Telegram
 
 
 @dataclass

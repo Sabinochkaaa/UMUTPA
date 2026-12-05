@@ -22,7 +22,8 @@ def phone_status(f: m.Family, now: datetime) -> str:
 
 def relative_out(r: m.Relative) -> s.RelativeOut:
     return s.RelativeOut(id=r.id, name=r.name, relation=r.relation, telegram_linked=r.telegram_id is not None,
-                         language=r.language, phone=r.phone, notify_order=r.notify_order)  # type: ignore[arg-type]
+                         language=r.language, phone=r.phone, email=r.email,  # type: ignore[arg-type]
+                         notify_order=r.notify_order)
 
 
 class Views:
@@ -68,6 +69,7 @@ class Views:
         )
 
     async def card(self, c: m.PeopleCard) -> s.CardOut:
-        photo, audio = await asyncio.gather(self.url(c.photo_key), self.url(c.audio_key))
+        photo, audio, video = await asyncio.gather(self.url(c.photo_key), self.url(c.audio_key),
+                                                   self.url(c.video_key))
         return s.CardOut(id=c.id, name=c.name, relation=c.relation, phrase=c.phrase, photo_url=photo,
-                         audio_url=audio, voice_recorded=c.voice_recorded)
+                         audio_url=audio, voice_recorded=c.voice_recorded, video_url=video)
