@@ -150,6 +150,8 @@ export interface Card {
   voice_recorded: boolean
   /** Видео-кружок родственника (до 15 с). */
   video_url?: string | null
+  /** Своя карточка родственника: кружок он записывает сам. */
+  relative_id?: number | null
 }
 
 export interface Today {

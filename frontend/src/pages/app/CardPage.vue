@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // 4.11 Карточка «Кто это?»: фото, имя, кем приходится, фраза (агент предлагает), голос, удаление.
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Camera, Sparkles, Trash2, Video } from 'lucide-vue-next'
+import { Camera, Sparkles, Trash2 } from 'lucide-vue-next'
 import { api, ApiError } from '../../api'
 import type { Card } from '../../api/types'
 import { useSession } from '../../stores/session'
@@ -15,6 +15,7 @@ import Skeleton from '../../components/ui/Skeleton.vue'
 import BackHeader from '../../components/people/BackHeader.vue'
 import PersonPhoto from '../../components/people/PersonPhoto.vue'
 import VoiceRecorder from '../../components/people/VoiceRecorder.vue'
+import CircleRecorder from '../../components/people/CircleRecorder.vue'
 import { shrinkImage } from '../../components/people/share'
 
 const { t } = useI18n()
@@ -44,16 +45,20 @@ const voice = ref<Blob | null>(null)
 // видео-кружок: загружается сразу, отдельно от формы (как и запись через бота)
 const videoBusy = ref(false)
 const videoError = ref<string | null>(null)
-const videoInput = ref<HTMLInputElement | null>(null)
-async function onVideo(e: Event) {
-  const file = (e.target as HTMLInputElement).files?.[0]
-  ;(e.target as HTMLInputElement).value = ''
-  if (!file || !card.value) return
+const videoSaved = ref(false)
+const circle = ref<InstanceType<typeof CircleRecorder> | null>(null)
+const circleSection = ref<HTMLElement | null>(null)
+const mine = computed(() => !!card.value?.relative_id && card.value.relative_id === session.family?.me.id)
+async function onVideo(file: Blob) {
+  if (!card.value) return
   if (file.size > 10_000_000) { videoError.value = t('card.video_bad'); haptic.error(); return }
   videoBusy.value = true
   videoError.value = null
+  videoSaved.value = false
   try {
     card.value = await api.cardVideo(card.value.id, file)
+    circle.value?.reset()
+    videoSaved.value = true
     haptic.success()
   } catch (err) {
     haptic.error()
@@ -98,6 +103,11 @@ async function load() {
     loadError.value = t('more.load_error')
   } finally {
     loading.value = false
+  }
+  // «Записать кружок» с главной: сразу к камере
+  if (route.query.rec && card.value) {
+    await nextTick()
+    circleSection.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 }
 onMounted(load)
@@ -241,21 +251,13 @@ const usesTg = useMainButton({ text: computed(() => t('common.save')), onClick: 
         <p class="mt-4 border-t border-line pt-4 text-small text-muted">{{ t('card.bot_hint', { name: name.trim() || t('card.name') }) }}</p>
       </section>
 
-      <!-- видео-кружок -->
-      <section v-if="!isNew && card" class="rounded-card bg-surface p-5">
-        <h2 class="text-body font-semibold">{{ t('card.video') }}</h2>
-        <p class="mt-1 text-small text-muted">{{ t('card.video_hint', { name: session.family?.elder_name ?? '' }) }}</p>
-        <video v-if="card.video_url" :key="card.video_url" :src="card.video_url" :poster="card.photo_url ?? undefined" controls playsinline preload="metadata"
-          class="mx-auto mt-4 aspect-square w-48 rounded-full bg-surface-2 object-cover" />
-        <input ref="videoInput" type="file" accept="video/mp4,video/webm,video/quicktime,video/*" class="sr-only" tabindex="-1" aria-hidden="true" @change="onVideo" />
-        <div class="mt-4 flex flex-wrap gap-3">
-          <Button variant="secondary" size="sm" :loading="videoBusy" @click="videoInput?.click()">
-            <Video v-if="!videoBusy" class="size-5" /> {{ card.video_url ? t('card.video_replace') : t('card.video_upload') }}
-          </Button>
-          <Button v-if="card.video_url" variant="ghost" size="sm" :disabled="videoBusy" @click="dropVideo">
-            <Trash2 class="size-5" /> {{ t('card.video_delete') }}
-          </Button>
-        </div>
+      <!-- видео-кружок: запись прямо здесь, лицо и голос родственника -->
+      <section v-if="!isNew && card" ref="circleSection" class="rounded-card bg-surface p-5" :class="route.query.rec ? 'ring-2 ring-primary' : ''">
+        <h2 class="text-body font-semibold">{{ mine ? t('circle.mine_title', { name: session.family?.elder_name ?? '' }) : t('card.video') }}</h2>
+        <p class="mt-1 mb-4 text-small text-muted">{{ mine ? t('circle.mine_text', { name: session.family?.elder_name ?? '' }) : t('card.video_hint', { name: session.family?.elder_name ?? '' }) }}</p>
+        <CircleRecorder ref="circle" :existing-url="card.video_url ?? null" :poster="card.photo_url" :phrase="phrase || card.phrase" :busy="videoBusy"
+          @save="onVideo" @remove="dropVideo" />
+        <p v-if="videoSaved" class="mt-3 text-center text-small font-medium text-lime-ink" role="status">{{ t('circle.saved', { name: session.family?.elder_name ?? '' }) }}</p>
         <ErrorText :text="videoError" />
       </section>
 

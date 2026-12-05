@@ -281,6 +281,17 @@
             "title": "Relation",
             "type": "string"
           },
+          "relative_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relative Id"
+          },
           "video_url": {
             "anyOf": [
               {
@@ -3145,6 +3156,56 @@
           }
         },
         "summary": "Create Card",
+        "tags": [
+          "cabinet"
+        ]
+      }
+    },
+    "/api/cards/me": {
+      "post": {
+        "description": "Своя карточка: открыть или создать, чтобы записать кружок для «Кто это?».",
+        "operationId": "my_card_api_cards_me_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My Card",
         "tags": [
           "cabinet"
         ]

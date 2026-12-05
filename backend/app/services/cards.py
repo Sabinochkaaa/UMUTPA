@@ -6,6 +6,7 @@ from fastapi import UploadFile
 
 from app import schemas as s
 from app.agents import reminder
+from app.agents.texts import card_phrase_template
 from app.core.errors import NotFoundError, ServiceUnavailableError
 from app.db import models as m
 from app.services import uploads
@@ -48,6 +49,35 @@ async def create(ctx: FamilyCtx, body: s.CardIn) -> s.CardOut:
     await ctx.repo.audit(action="card.create", actor_type="relative", actor_id=ctx.relative.id,
                          family_id=ctx.family.id, target_type="card", target_id=c.id)
     return await ctx.views.card(c)
+
+
+async def mine(ctx: FamilyCtx) -> m.PeopleCard:
+    """Своя карточка родственника для кружка. Нет своей — забираем карточку с тем же именем,
+    которую мог завести кто-то из семьи, иначе создаём новую с фразой по шаблону."""
+    me = ctx.relative
+    rows = await ctx.repo.cards(ctx.family.id)
+    own = next((c for c in rows if c.relative_id == me.id), None)
+    if own is not None:
+        return own
+    first = me.name.split()[0].casefold() if me.name.split() else ""
+    same = next((c for c in rows if c.relative_id is None and c.name.split()
+                 and c.name.split()[0].casefold() == first), None)
+    if same is not None:
+        same.relative_id = me.id
+        return same
+    c = m.PeopleCard(family_id=ctx.family.id, name=me.name[:60], relation=me.relation[:40], voice_recorded=False,
+                     phrase=card_phrase_template(me.name, me.relation, None, ctx.family.language)[:200],
+                     relative_id=me.id)
+    ctx.session.add(c)
+    await ctx.session.flush()
+    await speak(ctx, c)
+    await ctx.repo.audit(action="card.create", actor_type="relative", actor_id=me.id,
+                         family_id=ctx.family.id, target_type="card", target_id=c.id, meta={"own": True})
+    return c
+
+
+async def my_card(ctx: FamilyCtx) -> s.CardOut:
+    return await ctx.views.card(await mine(ctx))
 
 
 async def patch(ctx: FamilyCtx, card_id: int, body: s.CardPatchIn) -> s.CardOut:

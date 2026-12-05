@@ -3,7 +3,8 @@
 import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Mic, Plus, Volume2 } from 'lucide-vue-next'
+import { Mic, Plus, Video, Volume2 } from 'lucide-vue-next'
+import { useMyCircle } from '../../composables/useMyCircle'
 import { api } from '../../api'
 import type { Card } from '../../api/types'
 import { useSession } from '../../stores/session'
@@ -26,12 +27,17 @@ async function load() {
   }
 }
 onMounted(load)
+const myCircle = useMyCircle()
+const isMe = (c: Card) => !!c.relative_id && c.relative_id === session.family?.me.id
 const rel = (r: string) => (te(`relation.${r}`) ? t(`relation.${r}`) : te(`link.roles.${r}`) ? t(`link.roles.${r}`) : r)
 </script>
 
 <template>
   <div class="px-5 pt-8 lg:px-0 lg:pt-0">
     <PageTitle :title="t('nav.people')" :subtitle="t('people.subtitle', { name: session.family?.elder_name ?? '' })" />
+    <Button class="mb-4" variant="secondary" size="sm" :loading="myCircle.opening.value" @click="myCircle.open()">
+      <Video class="size-5" /> {{ myCircle.hasMine(cards) ? t('circle.mine') : t('circle.mine_btn') }}
+    </Button>
 
     <div v-if="error" class="rounded-card bg-surface p-5">
       <ErrorText :text="error" />
@@ -53,9 +59,16 @@ const rel = (r: string) => (te(`relation.${r}`) ? t(`relation.${r}`) : te(`link.
     <ul v-else class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
       <li v-for="c in cards" :key="c.id">
         <RouterLink :to="`/app/people/${c.id}`" class="press flex h-full flex-col rounded-card bg-surface p-3 pb-4">
-          <PersonPhoto :src="c.photo_url" :name="c.name" />
+          <div class="relative">
+            <video v-if="c.video_url && !c.photo_url" :src="c.video_url" muted loop autoplay playsinline preload="metadata"
+              class="aspect-square w-full rounded-full bg-surface-2 object-cover" aria-hidden="true" />
+            <PersonPhoto v-else :src="c.photo_url" :name="c.name" />
+            <span v-if="c.video_url" class="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-full bg-lime px-2 py-0.5 text-caption font-semibold text-lime-ink shadow-soft">
+              <Video class="size-3.5" :stroke-width="2.5" aria-hidden="true" /> {{ t('circle.has') }}
+            </span>
+          </div>
           <div class="mt-3 min-w-0 px-1">
-            <h2 class="truncate text-h3">{{ c.name }}</h2>
+            <h2 class="truncate text-h3">{{ c.name }}<span v-if="isMe(c)" class="ml-1.5 align-middle text-caption font-semibold text-primary">· {{ t('circle.you') }}</span></h2>
             <p class="truncate text-small text-muted">{{ rel(c.relation) }}</p>
             <span
               class="mt-3 inline-flex min-h-7 max-w-full items-center gap-1 rounded-full px-2.5 py-1 text-caption font-semibold"

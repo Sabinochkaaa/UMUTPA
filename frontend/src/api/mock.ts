@@ -758,6 +758,17 @@ export const mockApi: Api = {
     elderTokenOk(s, token)
     return { text: checkMed(s, now), audio_url: null }
   }, false),
+  myCard: () => run((s) => {
+    const me = s.relatives.find((r) => r.id === s.me)
+    if (!me) throw notFound()
+    let c = s.cards.find((x) => x.relative_id === me.id)
+      ?? s.cards.find((x) => !x.relative_id && x.name.split(' ')[0].toLowerCase() === me.name.split(' ')[0].toLowerCase())
+    if (c) { c.relative_id = me.id; return c }
+    c = { id: Math.max(0, ...s.cards.map((x) => x.id)) + 1, name: me.name, relation: me.relation, phrase: `${me.name}, сіздің ${me.relation === 'daughter' ? 'қызыңыз' : 'туысыңыз'}.`,
+      photo_url: null, audio_url: null, voice_recorded: false, video_url: null, relative_id: me.id }
+    s.cards.push(c)
+    return c
+  }),
   cardVideo: async (id, video) => {
     const url = await blobToDataUrl(video)
     return run((s) => {

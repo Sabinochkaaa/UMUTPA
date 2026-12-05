@@ -199,6 +199,12 @@ async def create_card(body: s.CardIn, ctx: CabinetCtx) -> s.CardOut:
     return await cards.create(ctx, body)
 
 
+@router.post("/cards/me", response_model=s.CardOut)
+async def my_card(ctx: CabinetCtx) -> s.CardOut:
+    """Своя карточка: открыть или создать, чтобы записать кружок для «Кто это?»."""
+    return await cards.my_card(ctx)
+
+
 @router.patch("/cards/{card_id}", response_model=s.CardOut)
 async def patch_card(card_id: int, body: s.CardPatchIn, ctx: CabinetCtx) -> s.CardOut:
     return await cards.patch(ctx, card_id, body)

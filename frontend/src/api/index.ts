@@ -61,6 +61,7 @@ export interface Api {
   patchCard(id: number, body: Partial<CardInput>): Promise<Card>
   deleteCard(id: number): Promise<void>
   cardVoice(id: number, audio: Blob): Promise<Card>
+  myCard(): Promise<Card>
   cardVideo(id: number, video: Blob): Promise<Card>
   deleteCardVideo(id: number): Promise<Card>
   suggestCardPhrase(body: { name: string; relation: string; about: string }): Promise<{ phrase: string }>
@@ -148,6 +149,7 @@ const httpApi: Api = {
   patchCard: (id, body) => http('PATCH', `/api/cards/${id}`, body),
   deleteCard: (id) => http('DELETE', `/api/cards/${id}`),
   cardVoice: (id, audio) => http('POST', `/api/cards/${id}/voice`, form('audio', audio, `voice.${ext(audio)}`)),
+  myCard: () => http('POST', '/api/cards/me'),
   cardVideo: (id, video) => http('POST', `/api/cards/${id}/video`, form('video', video, video.type.includes('webm') ? 'video.webm' : 'video.mp4')),
   deleteCardVideo: (id) => http('DELETE', `/api/cards/${id}/video`),
   suggestCardPhrase: (body) => http('POST', '/api/cards/suggest-phrase', body),

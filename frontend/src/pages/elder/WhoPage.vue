@@ -34,7 +34,12 @@ const failed = ref(false)
 const i = ref(0)
 async function load() {
   try {
-    cards.value = await api.elderCards(elder.token.value)
+    const list = await api.elderCards(elder.token.value)
+    // с главного экрана («Таныйсыз ба?») открываемся сразу на нужном человеке
+    const want = Number(route.query.c)
+    const at = list.findIndex((c) => c.id === want)
+    if (cards.value === null && at >= 0) i.value = at
+    cards.value = list
     failed.value = false
   } catch (e) {
     if (e instanceof ApiError && e.status === 404) elder.badToken.value = true
@@ -58,15 +63,28 @@ function listen() {
   if (!c) return
   if (c.video_url && videoEl.value) {
     audio.stop()
-    videoEl.value.currentTime = 0
-    videoEl.value.muted = false
+    const v = videoEl.value
+    v.loop = false
+    v.currentTime = 0
+    v.muted = false
     playing.value = true
-    videoEl.value.play().catch(() => { playing.value = false })
+    v.play().catch(() => { playing.value = false })
     return
   }
   void audio.play({ url: c.audio_url, text: c.phrase, lang: speechLang.value, chime: false })
 }
-watch(card, () => { videoEl.value?.pause(); playing.value = false })
+// Кружок «живой» без звука по кругу: лицо двигается, его легче узнать; звук — по «Послушать»
+function preview() {
+  const v = videoEl.value
+  if (!v) return
+  playing.value = false
+  v.muted = true
+  v.loop = true
+  v.play().catch(() => {})
+}
+function ended() { preview() }
+watch(card, () => { playing.value = false; requestAnimationFrame(preview) })
+watch(videoEl, (v) => { if (v) preview() })
 
 const photoEl = ref<HTMLElement | null>(null)
 const { direction } = useSwipe(photoEl, {
@@ -103,8 +121,8 @@ onBeforeUnmount(() => { audio.stop(); videoEl.value?.pause() })
     <div v-else-if="card" :key="card.id" class="flex flex-col items-center rounded-card bg-surface p-5 text-center shadow-soft animate-pop">
       <div ref="photoEl" class="relative aspect-square w-full max-w-[min(260px,calc(100dvh-38rem))] min-w-40 touch-pan-y">
         <!-- видео-кружок родственника: круг как в Telegram, звук по кнопке «Послушать» -->
-        <video v-if="card.video_url" ref="videoEl" :src="card.video_url" :poster="card.photo_url ?? undefined" playsinline preload="metadata"
-          class="relative size-full rounded-full bg-surface-2 object-cover" :aria-label="card.name" @ended="playing = false" @pause="playing = false" />
+        <video v-if="card.video_url" ref="videoEl" :src="card.video_url" :poster="card.photo_url ?? undefined" playsinline muted loop autoplay preload="auto"
+          class="relative size-full rounded-full bg-surface-2 object-cover ring-4 ring-lime transition-shadow" :class="playing ? 'ring-8' : ''" :aria-label="card.name" @ended="ended" />
         <template v-else-if="card.photo_url">
           <img :src="card.photo_url" alt="" class="absolute inset-0 size-full scale-105 rounded-[40px] object-cover opacity-40 blur-2xl" aria-hidden="true" draggable="false" />
           <img :src="card.photo_url" :alt="card.name" class="relative size-full rounded-[40px] object-cover" draggable="false" />

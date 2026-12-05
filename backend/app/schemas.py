@@ -419,6 +419,7 @@ class CardOut(Out):
     audio_url: str | None
     voice_recorded: bool
     video_url: str | None = None  # видео-кружок родственника
+    relative_id: int | None = None  # чья это своя карточка (кружок записывает он сам)
 
 
 class UrlOut(Out):

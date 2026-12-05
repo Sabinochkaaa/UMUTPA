@@ -2,14 +2,16 @@
 // 3.2 Ожидание: часы, день недели и часть дня словами, что дальше, что уже сделано.
 import { computed } from 'vue'
 import { useClock } from '../../composables/elder/useClock'
-import { Check, Clock, Phone, Pill, Users } from 'lucide-vue-next'
+import { Check, ChevronRight, Clock, Phone, Pill, Users } from 'lucide-vue-next'
+import type { Card } from '../../api/types'
 import { useElder } from '../../composables/elder/useElder'
 import { localParts } from '../../lib/time'
 import ElderLayout from './ElderLayout.vue'
 import ElderButton from './ElderButton.vue'
 
-defineEmits<{ check: []; who: []; sos: [] }>()
-const { poll, tz, t, dateLine, hm } = useElder()
+defineProps<{ face?: Card | null }>()
+defineEmits<{ check: []; who: [id?: number]; sos: [] }>()
+const { poll, tz, t, dateLine, hm, relationWord } = useElder()
 const now = useClock(5_000)
 const clock = computed(() => localParts(now.value, tz.value).time)
 
@@ -47,7 +49,20 @@ const rows = computed(() => {
       <h2 v-else class="text-elder-phrase font-bold">{{ t('elder.all_done') }}</h2>
     </section>
 
-    <section v-if="rows.length" class="mt-5">
+    <!-- «Таныйсыз ба?»: лицо родственника дня — кружок без звука, тап открывает «Кто это?» -->
+    <button v-if="face" type="button" class="press mt-4 flex w-full items-center gap-4 rounded-card bg-surface p-3 pr-4 text-left shadow-soft" @click="$emit('who', face.id)">
+      <video v-if="face.video_url" :src="face.video_url" :poster="face.photo_url ?? undefined" muted loop autoplay playsinline preload="auto"
+        class="size-20 shrink-0 rounded-full bg-surface-2 object-cover ring-4 ring-lime" aria-hidden="true" />
+      <img v-else-if="face.photo_url" :src="face.photo_url" alt="" class="size-20 shrink-0 rounded-full object-cover ring-4 ring-lime" />
+      <span class="min-w-0 flex-1">
+        <span class="block text-elder-body text-muted">{{ t('elder.face_of_day') }}</span>
+        <span class="block truncate text-elder-title font-bold tracking-[-0.02em]">{{ face.name }}</span>
+        <span v-if="relationWord(face.relation)" class="block truncate text-elder-body text-muted">{{ relationWord(face.relation) }}</span>
+      </span>
+      <ChevronRight class="size-8 shrink-0 text-muted" aria-hidden="true" />
+    </button>
+
+    <section v-if="rows.length" class="mt-5" :class="face ? '[@media(max-height:900px)]:hidden' : ''">
       <h3 class="text-elder-body text-muted">{{ t('elder.done_today') }}</h3>
       <ul class="mt-1 flex flex-col gap-1">
         <li v-for="(r, i) in rows" :key="i" class="flex items-start gap-3 text-elder-body" :class="rows.length > 2 && i === 0 ? '[@media(max-height:820px)]:hidden' : ''">

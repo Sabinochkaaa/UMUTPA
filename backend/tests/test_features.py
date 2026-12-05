@@ -205,15 +205,15 @@ class TestCardVideo:
     async def test_bot_video_note_asks_whose_card(self, env: Env) -> None:
         fam = await new_family(env)
         await webhook(env, msg(1, 81, text=f"/start {fam['code']}"))
-        await webhook(env, msg(2, 81, video_note={"file_id": "vn", "duration": 9}))
-        assert "карточк" in env.tg.sent()[-1]["text"].lower()  # нет карточек: сначала создать
         card = (await env.client.post("/api/cards", json={"name": "Дана"}, headers=fam["h"])).json()
         env.tg.files["vn"] = MP4
         await webhook(env, msg(3, 81, video_note={"file_id": "vn", "duration": 40}))
         assert "15" in env.tg.sent()[-1]["text"]
         await webhook(env, msg(4, 81, video_note={"file_id": "vn", "duration": 9}))
         ask = env.tg.sent()[-1]
-        data = ask["reply_markup"]["inline_keyboard"][0][0]["callback_data"]
+        kb = ask["reply_markup"]["inline_keyboard"]
+        assert kb[0][0]["callback_data"] == "v:me"  # «Это я» — первой кнопкой
+        data = kb[1][0]["callback_data"]
         assert data == f"v:{card['id']}"
         await webhook(env, {"update_id": 5, "callback_query": {"id": "c5", "from": {"id": 81}, "data": data,
                                                                "message": {"message_id": 77, "chat": {"id": 81}}}})
@@ -224,6 +224,35 @@ class TestCardVideo:
         await webhook(env, {"update_id": 6, "callback_query": {"id": "c6", "from": {"id": 81}, "data": data,
                                                                "message": {"message_id": 77, "chat": {"id": 81}}}})
         assert env.tg.sent("answerCallbackQuery")[-1].get("text")
+
+    async def test_bot_video_note_this_is_me_creates_own_card(self, env: Env) -> None:
+        fam = await new_family(env)
+        await webhook(env, msg(1, 83, text=f"/start {fam['code']}"))
+        env.tg.files["vm"] = MP4
+        await webhook(env, msg(2, 83, video_note={"file_id": "vm", "duration": 7}))
+        await webhook(env, {"update_id": 3, "callback_query": {"id": "c3", "from": {"id": 83}, "data": "v:me",
+                                                               "message": {"message_id": 70, "chat": {"id": 83}}}})
+        cards = (await env.client.get("/api/cards", headers=fam["h"])).json()
+        assert len(cards) == 1 and cards[0]["video_url"] and cards[0]["relative_id"] is not None
+
+    async def test_my_card_created_once_and_claims_same_name(self, env: Env) -> None:
+        fam = await new_family(env)
+        me = (await env.client.get("/api/family", headers=fam["h"])).json()["me"]
+        # карточку с моим именем уже завёл кто-то из семьи — она становится моей
+        made = (await env.client.post("/api/cards", json={"name": me["name"]}, headers=fam["h"])).json()
+        r = await env.client.post("/api/cards/me", headers=fam["h"])
+        assert r.status_code == 200 and r.json()["id"] == made["id"] and r.json()["relative_id"] == me["id"]
+        again = (await env.client.post("/api/cards/me", headers=fam["h"])).json()
+        assert again["id"] == made["id"]
+        assert len((await env.client.get("/api/cards", headers=fam["h"])).json()) == 1
+
+    async def test_my_card_new_with_phrase(self, env: Env) -> None:
+        fam = await new_family(env)
+        await env.client.post("/api/cards", json={"name": "Другой"}, headers=fam["h"])
+        r = (await env.client.post("/api/cards/me", headers=fam["h"])).json()
+        assert r["relative_id"] and r["phrase"] and r["name"] != "Другой"
+        elder = (await env.client.get(f"/api/elder/{fam['elder_token']}/cards")).json()
+        assert len(elder) == 2
 
     async def test_bot_video_with_caption_goes_straight_to_card(self, env: Env) -> None:
         fam = await new_family(env)

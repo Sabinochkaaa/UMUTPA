@@ -72,4 +72,5 @@ class Views:
         photo, audio, video = await asyncio.gather(self.url(c.photo_key), self.url(c.audio_key),
                                                    self.url(c.video_key))
         return s.CardOut(id=c.id, name=c.name, relation=c.relation, phrase=c.phrase, photo_url=photo,
-                         audio_url=audio, voice_recorded=c.voice_recorded, video_url=video)
+                         audio_url=audio, voice_recorded=c.voice_recorded, video_url=video,
+                         relative_id=c.relative_id)

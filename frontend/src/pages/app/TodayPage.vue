@@ -4,9 +4,10 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRouter } from 'vue-router'
-import { Settings, TriangleAlert, Plus, RotateCw, BellRing, Camera, PenLine, Sparkles } from 'lucide-vue-next'
+import { Settings, TriangleAlert, Plus, RotateCw, BellRing, Camera, PenLine, Sparkles, Video } from 'lucide-vue-next'
 import { api } from '../../api'
-import type { TaskType, Today } from '../../api/types'
+import type { Card, TaskType, Today } from '../../api/types'
+import { useMyCircle } from '../../composables/useMyCircle'
 import { useSession } from '../../stores/session'
 import { useFormat } from '../../composables/useFormat'
 import { usePolling } from '../../composables/usePolling'
@@ -113,6 +114,12 @@ async function remindNow() {
     busy.value = null
   }
 }
+
+// «Ваш кружок»: пока своего кружка нет — мягкое приглашение записать
+const myCircle = useMyCircle()
+const peopleCards = ref<Card[] | null>(null)
+void api.cards().then((c) => { peopleCards.value = c }).catch(() => {})
+const askCircle = computed(() => peopleCards.value !== null && !myCircle.hasMine(peopleCards.value))
 </script>
 
 <template>
@@ -214,6 +221,16 @@ async function remindNow() {
           <div class="mt-4 grid grid-cols-1 gap-2 min-[400px]:grid-cols-2">
             <button type="button" class="press flex min-h-12 items-center justify-center rounded-full bg-primary px-4 text-small font-semibold text-on-primary disabled:opacity-50" :disabled="!!busy" @click="onMissed('ill_call')">{{ t('action.ill_call') }}</button>
             <button type="button" class="press flex min-h-12 items-center justify-center rounded-full bg-indigo-soft px-4 text-small font-semibold text-primary disabled:opacity-50" :disabled="!!busy" @click="onMissed('done')">{{ t('action.already_done') }}</button>
+          </div>
+        </div>
+
+        <!-- свой кружок для «Кто это?» -->
+        <div v-if="askCircle" class="mb-5 flex items-center gap-3.5 rounded-card bg-surface p-4 shadow-soft">
+          <span class="grid size-14 shrink-0 place-items-center rounded-full bg-lime text-lime-ink"><Video class="size-6" aria-hidden="true" /></span>
+          <div class="min-w-0 flex-1">
+            <p class="text-h3">{{ t('circle.mine_title', { name: session.family?.elder_name ?? '' }) }}</p>
+            <p class="mt-0.5 text-small text-muted">{{ t('circle.mine_text', { name: session.family?.elder_name ?? '' }) }}</p>
+            <Button class="mt-3" size="sm" :loading="myCircle.opening.value" @click="myCircle.open()">{{ t('circle.mine_btn') }}</Button>
           </div>
         </div>
 

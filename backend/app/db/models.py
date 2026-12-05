@@ -177,7 +177,10 @@ class Event(Base):
 
 class PeopleCard(TimestampMixin, Base):
     __tablename__ = "people_cards"
-    __table_args__ = (Index("ix_people_cards_family_id", "family_id"),)
+    __table_args__ = (
+        Index("ix_people_cards_family_id", "family_id"),
+        UniqueConstraint("relative_id", name="uq_people_cards_relative_id"),
+    )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     family_id: Mapped[int] = mapped_column(ForeignKey("families.id", ondelete="CASCADE"))
@@ -188,6 +191,8 @@ class PeopleCard(TimestampMixin, Base):
     audio_key: Mapped[str | None] = mapped_column(Text)
     voice_recorded: Mapped[bool] = mapped_column(Boolean, default=False)
     video_key: Mapped[str | None] = mapped_column(Text)  # видео-кружок родственника (Telegram video_note)
+    # Своя карточка родственника: он сам записывает кружок, чтобы пожилой узнавал его лицо
+    relative_id: Mapped[int | None] = mapped_column(ForeignKey("relatives.id", ondelete="SET NULL"))
 
 
 class Draft(TimestampMixin, Base):

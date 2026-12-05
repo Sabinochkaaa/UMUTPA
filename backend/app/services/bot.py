@@ -565,12 +565,11 @@ class Bot:
                 return
             await self._save_video(session, chat_id, f, rel, card, file_id)
             return
-        rows = await repo.cards(f.id)
-        if not rows:
-            await self._send(chat_id, bt.t(rel.language, "video_no_cards"), self._open_app(rel.language))
-            return
+        rows = [c for c in await repo.cards(f.id) if c.relative_id != rel.id]
         self._pending_video[rel.telegram_id or 0] = (file_id, self.clock())
-        buttons = [[Btn(c.name, callback_data=f"v:{c.id}")] for c in rows[:10]]
+        # Чаще всего кружок записывают о себе: «Это я» первой кнопкой, своя карточка создастся сама
+        buttons = [[Btn(bt.t(rel.language, "video_me", name=rel.name), callback_data="v:me")]]
+        buttons += [[Btn(c.name, callback_data=f"v:{c.id}")] for c in rows[:9]]
         await self._send(chat_id, bt.t(rel.language, "video_whose", elder=f.elder_name), buttons)
 
     async def _save_video(self, session: Any, chat_id: int, f: m.Family, rel: m.Relative, card: m.PeopleCard,
@@ -592,7 +591,8 @@ class Bot:
         pending = self._pending_video.pop(rel.telegram_id or 0, None)
         if pending is None or self.clock() - pending[1] > PENDING_DAY_TTL:
             return bt.t(rel.language, "video_expired")
-        card = await Repo(session).card(f.id, card_id)
+        card = (await cards.mine(self._ctx(session, f, rel)) if card_id == 0
+                else await Repo(session).card(f.id, card_id))
         if card is None or not isinstance(chat_id, int):
             return bt.t(rel.language, "video_expired")
         await self._save_video(session, chat_id, f, rel, card, pending[0],
@@ -658,8 +658,9 @@ class Bot:
                         if isinstance(chat_id, int) and isinstance(message_id, int):
                             await self._edit(chat_id, message_id, self._draft_text(d, f, rel.language),
                                              self._draft_rows(d, rel.language))
-            elif len(parts) == 2 and parts[0] == "v" and parts[1].isdigit():
-                toast = await self._video_callback(session, f, rel, int(parts[1]), chat_id, message_id)
+            elif len(parts) == 2 and parts[0] == "v" and (parts[1].isdigit() or parts[1] == "me"):
+                card_ref = 0 if parts[1] == "me" else int(parts[1])
+                toast = await self._video_callback(session, f, rel, card_ref, chat_id, message_id)
             elif parts[0] in ("c", "s", "t", "r"):
                 toast = await self._menu_callback(session, ctx, parts, chat_id, message_id)
             elif len(parts) == 3 and parts[0] == "e" and parts[1] in ("done", "ill_call", "snooze") \

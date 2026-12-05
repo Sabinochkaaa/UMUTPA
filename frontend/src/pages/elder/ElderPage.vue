@@ -6,7 +6,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Home, Phone } from 'lucide-vue-next'
 import { api } from '../../api'
-import type { ElderEvent, ElderVoiceResult } from '../../api/types'
+import type { Card, ElderEvent, ElderVoiceResult } from '../../api/types'
 import { useAudioUnlock } from '../../composables/useAudioUnlock'
 import { usePolling } from '../../composables/usePolling'
 import { useRecorder } from '../../composables/useRecorder'
@@ -224,10 +224,29 @@ async function sos() {
   }
 }
 
-function who() {
+function who(id?: number) {
   audio.stop()
-  void router.push(`/e/${elder.token.value}/who`)
+  void router.push({ path: `/e/${elder.token.value}/who`, query: id ? { c: String(id) } : {} })
 }
+
+// «Таныйсыз ба?»: каждый день — другой человек; сначала те, кто записал кружок
+const faces = ref<Card[]>([])
+async function loadFaces() {
+  try {
+    const list = await api.elderCards(elder.token.value)
+    const withVideo = list.filter((c) => c.video_url)
+    faces.value = withVideo.length ? withVideo : list.filter((c) => c.photo_url)
+  } catch { /* без лиц главный экран тот же */ }
+}
+void loadFaces()
+const faceTimer = window.setInterval(loadFaces, 10 * 60_000)
+onBeforeUnmount(() => window.clearInterval(faceTimer))
+const face = computed(() => {
+  const n = faces.value.length
+  if (!n) return null
+  const day = Math.floor((Date.now() + 6 * 3600_000) / 86_400_000)
+  return faces.value[day % n]
+})
 
 const callHref = computed(() => (poll.value?.call ? `tel:${poll.value.call.phone}` : undefined))
 
@@ -299,5 +318,5 @@ onBeforeUnmount(() => {
     </template>
   </MessageScreen>
 
-  <IdleScreen v-else @check="check" @who="who" @sos="sos" />
+  <IdleScreen v-else :face="face" @check="check" @who="who" @sos="sos" />
 </template>
