@@ -294,3 +294,18 @@ async def test_tts_prefers_elevenlabs_and_falls_back(monkeypatch):
 
     monkeypatch.setattr(tts, "_elevenlabs", down)
     assert await tts.synthesize("Сәуле апа", "kk") is None  # нет ни ElevenLabs, ни OpenAI: голос браузера
+
+
+async def test_tts_storage_failure_is_not_fatal(monkeypatch):
+    """Сбой Storage не роняет запрос: озвучки нет, экран говорит голосом браузера."""
+    from app.services import tts
+
+    async def fake_synth(*_a, **_k):
+        return b"mp3"
+
+    async def broken_sink(_data, _ext):
+        raise RuntimeError("bucket not found")
+
+    monkeypatch.setattr(tts, "synthesize", fake_synth)
+    monkeypatch.setattr(tts, "_sink", broken_sink)
+    assert await tts.synthesize_to_media("Сәлем", "kk") is None
