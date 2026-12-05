@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Как работает Umutpa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: technical explainer for a team of three, calm and exact
+   IDEA the product's own design system «Тёплый фокус»: warm canvas, black ink, lime = done, coral = missed
+   PICTURE one large system map: relative, server, elder phone, agents, OpenAI, with labelled flows
+   COLOUR canvas #F5F4F0, ink #111, lime for success, amber for waiting, coral for missed, indigo for AI
+   TYPE Inter 800 titles + Inter text
+   LAYOUT title + one-line summary, map full width, then reminder lifecycle, then three flows as step rows, status table */
+:root{color-scheme:light dark;
+--bg:light-dark(#F5F4F0,#0B0B0C);--card:light-dark(#FFFFFF,#1C1C1E);--card2:light-dark(#ECEBE6,#2C2C2E);
+--line:light-dark(#D9D6CD,#3A3A3C);--ink:light-dark(#111111,#F5F5F7);--muted:light-dark(#6B6A66,#A1A1A6);
+--lime:light-dark(#C3DD6A,#C3DD6A);--limeink:light-dark(#4F6A12,#C3DD6A);--limesoft:light-dark(#EEF5D3,#26301A);
+--indigo:light-dark(#5458E8,#8E91F7);--indsoft:light-dark(#ECECFE,#26265A);
+--amber:#FFC24B;--ambsoft:light-dark(#FFF1D1,#3A2E12);
+--coral:light-dark(#FF5A4E,#FF6B5F);--corink:light-dark(#C62E24,#FF8A80);--corsoft:light-dark(#FFE3E0,#3D1916)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;font-weight:800;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,30px);line-height:1.1;letter-spacing:-.02em;margin:0 0 8px;font-weight:800;text-wrap:balance}
+p{margin:0 0 12px;max-width:70ch}
+.lead{font-size:17px;color:var(--muted);max-width:62ch}
+.nav{display:flex;gap:8px;overflow-x:auto;padding:4px 0 2px;margin-top:20px}
+.nav a{flex:none;color:var(--ink);text-decoration:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600}
+.nav a:hover,.nav a:focus-visible{border-color:var(--ink);outline:none}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:clamp(12px,2vw,24px)}
+.scroll{overflow-x:auto}
+.map svg{display:block;width:100%;min-width:760px;height:auto}
+.life svg{display:block;width:100%;min-width:820px;height:auto}
+figure{margin:0}
+figcaption{color:var(--muted);font-size:14px;margin-top:12px;max-width:80ch}
+svg text{font-family:Inter,system-ui,sans-serif;fill:var(--ink)}
+svg .t{font-size:15px;font-weight:700}
+svg .s{font-size:12.5px;fill:var(--muted)}
+svg .l{font-size:12.5px;font-weight:600;paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round}
+svg .box{fill:var(--card);stroke:var(--line);stroke-width:1.5}
+svg .soft{fill:var(--card2);stroke:none}
+svg .ai{fill:var(--indsoft);stroke:var(--indigo);stroke-width:1.5}
+svg .ok{fill:var(--limesoft);stroke:var(--limeink);stroke-width:1.5}
+svg .wait{fill:var(--ambsoft);stroke:#C98A0B;stroke-width:1.5}
+svg .bad{fill:var(--corsoft);stroke:var(--corink);stroke-width:1.5}
+svg .ink{fill:var(--ink);stroke:none}
+svg .inkt{fill:var(--bg)}
+svg .ar{fill:none;stroke:var(--ink);stroke-width:1.6}
+svg .arai{fill:none;stroke:var(--indigo);stroke-width:1.6}
+svg .arbad{fill:none;stroke:var(--corink);stroke-width:1.6}
+svg .arok{fill:none;stroke:var(--limeink);stroke-width:1.6}
+svg .dash{stroke-dasharray:5 4}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font-size:14px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.sw{width:14px;height:14px;border-radius:4px;border:1.5px solid}
+.flows{display:grid;gap:20px}
+.flow h3{font-size:19px;margin:0 0 4px;letter-spacing:-.01em}
+.flow .why{color:var(--muted);font-size:15px;margin-bottom:14px}
+.steps{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;list-style:none;margin:0;padding:0}
+.steps li{display:flex;align-items:center;gap:8px}
+.steps li+li::before{content:"→";color:var(--muted);font-weight:700}
+.st{background:var(--card2);border-radius:14px;padding:10px 14px;font-size:14.5px;line-height:1.35;max-width:240px}
+.st b{display:block;font-size:15px}
+.st small{color:var(--muted);font-size:13px}
+.st.ai{background:var(--indsoft);box-shadow:inset 0 0 0 1.5px var(--indigo)}
+.st.ok{background:var(--limesoft);box-shadow:inset 0 0 0 1.5px var(--limeink)}
+.st.bad{background:var(--corsoft);box-shadow:inset 0 0 0 1.5px var(--corink)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+td code{white-space:nowrap}
+code{font-family:ui-monospace,"SF Mono",Consolas,monospace;font-size:.9em;background:var(--card2);padding:1px 6px;border-radius:6px;overflow-wrap:anywhere}
+.chip{display:inline-block;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700;white-space:nowrap}
+.c-ok{background:var(--lime);color:#1f2a06}
+.c-wip{background:var(--amber);color:#3a2700}
+.c-no{background:var(--corsoft);color:var(--corink)}
+ul.plain{margin:0;padding-left:20px}
+ul.plain li{margin-bottom:6px}
+.times{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:10px;margin-top:16px}
+.time{background:var(--card2);border-radius:14px;padding:12px 14px}
+.time b{display:block;font-size:22px;letter-spacing:-.02em;white-space:nowrap}
+.time span{color:var(--muted);font-size:14px}
+footer{color:var(--muted);font-size:14px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:8px 6px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--muted);font-size:12px}.st{max-width:none}}
+@media(prefers-reduced-motion:no-preference){.pulse{animation:p 2.4s ease-in-out infinite}@keyframes p{50%{opacity:.35}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section class="band">
+<div class="wrap">
+<h1>Как работает Umutpa</h1>
+<p class="lead">Родственник один раз рассказывает, что нужно делать. Сервер раз в минуту решает, кому и что напомнить. Телефон пожилого сам говорит фразу и ждёт ответа. Если ответа нет, семья узнаёт об этом в Telegram.</p>
+<nav class="nav" aria-label="Разделы">
+<a href="#map">Схема системы</a><a href="#life">Жизнь напоминания</a><a href="#flows">Потоки</a><a href="#fallback">Запасные пути</a><a href="#status">Что готово</a>
+</nav>
+</div>
+</section>
+
+<section class="band" id="map" style="padding-top:0">
+<div class="wrap">
+<figure class="panel">
+<div class="scroll map">
+<svg viewBox="0 0 1000 560" role="img" aria-label="Родственники через бот, Mini App и сайт говорят с сервером; сервер хранит всё в базе, вызывает агентов ИИ и отвечает на опрос телефона пожилого">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+</defs>
+<g style="color:var(--ink)">
+<!-- relatives -->
+<text x="20" y="48" class="t">Родственники</text>
+<rect x="20" y="70" width="200" height="64" rx="16" class="box"/><text x="38" y="98" class="t">Telegram-бот</text><text x="38" y="119" class="s">текст, голос, фото рецепта</text>
+<rect x="20" y="170" width="200" height="64" rx="16" class="box"/><text x="38" y="198" class="t">Mini App</text><text x="38" y="219" class="s">кабинет внутри Telegram</text>
+<rect x="20" y="270" width="200" height="64" rx="16" class="box"/><text x="38" y="298" class="t">Сайт /app</text><text x="38" y="319" class="s">тот же кабинет в браузере</text>
+<text x="20" y="366" class="s">Сайт и Mini App: Vue, Vercel</text>
+
+<!-- server -->
+<rect x="330" y="40" width="340" height="330" rx="22" class="soft"/>
+<text x="350" y="68" class="t">Сервер · FastAPI</text>
+<rect x="350" y="82" width="300" height="52" rx="12" class="box"/><text x="366" y="104" class="t">API</text><text x="366" y="123" class="s">вход по коду или initData, JWT</text>
+<rect x="350" y="146" width="300" height="52" rx="12" class="box"/><text x="366" y="168" class="t">Бот · aiogram</text><text x="366" y="187" class="s">черновики, пропуски, отчёт 21:30</text>
+<rect x="350" y="210" width="300" height="52" rx="12" class="box"/><text x="366" y="232" class="t">Планировщик</text><text x="366" y="251" class="s">раз в минуту, в демо каждые 5–10 с</text>
+<rect x="350" y="296" width="300" height="56" rx="12" class="ink"/><text x="366" y="320" class="t inkt">PostgreSQL</text><text x="366" y="339" class="s inkt" style="opacity:.75">семьи, задачи, события, карточки</text>
+<path d="M500 262V294" class="ar" marker-end="url(#a)"/>
+<text x="508" y="284" class="l">события</text>
+
+<!-- elder phone -->
+<rect x="780" y="40" width="190" height="300" rx="30" class="box" style="stroke-width:2.5"/>
+<rect x="845" y="52" width="60" height="6" rx="3" class="soft"/>
+<text x="800" y="94" class="t">Телефон пожилого</text>
+<text x="800" y="114" class="s">ссылка /e/&lt;токен&gt;</text>
+<rect x="800" y="134" width="150" height="62" rx="14" class="wait"/>
+<text x="814" y="160" class="t" style="font-size:14px">Дәрі ішетін</text><text x="814" y="180" class="s">уақыт келді</text>
+<rect x="800" y="208" width="150" height="48" rx="24" class="ink"/><text x="875" y="238" class="t inkt" text-anchor="middle">Дайын</text>
+<circle cx="875" cy="292" r="18" class="ai"/><text x="875" y="297" class="s" text-anchor="middle" style="fill:var(--indigo);font-weight:700">mic</text>
+<text x="875" y="326" class="s" text-anchor="middle">говорит и слушает</text>
+
+<!-- flows relatives -> server -->
+<path d="M220 102 C 280 102 290 172 350 172" class="ar" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="226" y="146" class="l">сообщения</text>
+<path d="M220 202 C 280 202 290 108 350 108" class="ar" marker-end="url(#a)"/>
+<path d="M220 302 C 290 302 290 118 350 118" class="ar" marker-end="url(#a)"/>
+<text x="236" y="248" class="l">API + JWT</text>
+
+<!-- server <-> elder -->
+<path d="M780 96H650" class="ar" marker-end="url(#a)"/>
+<text x="664" y="88" class="l">опрос раз в 10 с</text>
+<path d="M650 122H780" class="ar" marker-end="url(#a)"/>
+<text x="664" y="140" class="l">задача + аудио</text>
+<path d="M780 232 C 720 232 710 128 650 128" class="ar dash" marker-end="url(#a)"/>
+<text x="676" y="214" class="l">«Готово» или голос</text>
+
+<!-- agents -->
+<rect x="250" y="420" width="500" height="120" rx="22" class="soft"/>
+<text x="270" y="446" class="t">Агенты ИИ · backend/app/agents</text>
+<rect x="262" y="460" width="110" height="64" rx="12" class="ai"/><text x="317" y="488" class="t" text-anchor="middle" style="font-size:14px">Приёмщик</text><text x="317" y="507" class="s" text-anchor="middle">модель</text>
+<rect x="384" y="460" width="110" height="64" rx="12" class="ai"/><text x="439" y="488" class="t" text-anchor="middle" style="font-size:14px">Напоминатель</text><text x="439" y="507" class="s" text-anchor="middle">модель, шаблон</text>
+<rect x="506" y="460" width="110" height="64" rx="12" class="box"/><text x="561" y="488" class="t" text-anchor="middle" style="font-size:14px">Дежурный</text><text x="561" y="507" class="s" text-anchor="middle">только правила</text>
+<rect x="628" y="460" width="110" height="64" rx="12" class="ai"/><text x="683" y="488" class="t" text-anchor="middle" style="font-size:14px">Отчётчик</text><text x="683" y="507" class="s" text-anchor="middle">модель, списки</text>
+<path d="M500 370V420" class="ar" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="510" y="400" class="l">данные → решения, база не трогается</text>
+
+<!-- openai -->
+<rect x="800" y="450" width="170" height="80" rx="16" class="ai"/>
+<text x="816" y="478" class="t">OpenAI</text>
+<text x="816" y="498" class="s">текст · озвучка TTS</text>
+<text x="816" y="516" class="s">распознавание STT</text>
+<path d="M750 490H800" class="arai" marker-end="url(#a)" style="color:var(--indigo)"/>
+</g>
+</svg>
+</div>
+<div class="legend">
+<span><i class="sw" style="background:var(--indsoft);border-color:var(--indigo)"></i>работает на модели</span>
+<span><i class="sw" style="background:var(--card);border-color:var(--line)"></i>правила и код, без модели</span>
+<span><i class="sw" style="background:var(--ink);border-color:var(--ink)"></i>единственное место, где лежат данные</span>
+</div>
+<figcaption>Сервер — центр: только он пишет в базу. Сайт, Mini App и телефон пожилого ходят к нему по HTTPS, бот работает внутри него. Агенты получают простые объекты и возвращают решение, а сохраняет результат сервер. Ни один агент не вызывает другого.</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="band" id="life" style="padding-top:0">
+<div class="wrap">
+<h2>Одно напоминание: от расписания до звонка дочери</h2>
+<p class="lead">Каждое напоминание — строка в таблице <code>events</code>. Дежурный по правилам двигает её статус. Модель здесь не нужна: оповещение семьи не должно зависеть от внешнего сервиса.</p>
+<figure class="panel">
+<div class="scroll life">
+<svg viewBox="0 0 1070 330" role="img" aria-label="Событие создаётся по расписанию, телефон напоминает; дальше сделано, отложено или пропущено; при пропуске сообщение уходит первому родственнику, потом второму">
+<defs>
+<marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+</defs>
+<g style="color:var(--ink)">
+<rect x="10" y="136" width="150" height="70" rx="16" class="box"/><text x="26" y="164" class="t">По расписанию</text><text x="26" y="186" class="s">событие создано</text>
+<rect x="210" y="136" width="160" height="70" rx="16" class="wait"/><text x="226" y="164" class="t">Напомнили</text><text x="226" y="186" class="s">звучит фраза ≤ 12 слов</text>
+<path d="M160 171H210" class="ar" marker-end="url(#b)"/>
+<path d="M250 136 C 250 86 330 86 330 134" class="ar" marker-end="url(#b)"/>
+<text x="232" y="80" class="l">повтор на половине срока</text>
+
+<rect x="560" y="24" width="160" height="62" rx="16" class="ok"/><text x="576" y="50" class="t">Сделано</text><text x="576" y="71" class="s">время записано</text>
+<rect x="560" y="140" width="160" height="62" rx="16" class="wait"/><text x="576" y="166" class="t">Отложено</text><text x="576" y="187" class="s">на 15 минут, до 2 раз</text>
+<rect x="560" y="256" width="160" height="62" rx="16" class="bad"/><text x="576" y="282" class="t">Пропущено</text><text x="576" y="303" class="s">нет ответа в срок</text>
+
+<path d="M370 156 C 460 156 470 55 560 55" class="arok" marker-end="url(#b)" style="color:var(--limeink)"/>
+<text x="396" y="98" class="l">«Дайын» или «иә, іштім»</text>
+<path d="M370 171H560" class="ar" marker-end="url(#b)"/>
+<text x="420" y="164" class="l">«Кейінірек»</text>
+<path d="M600 202 C 600 236 400 236 330 208" class="ar dash" marker-end="url(#b)"/>
+<text x="420" y="244" class="l">снова через 15 мин</text>
+<path d="M370 190 C 440 190 470 287 560 287" class="arbad" marker-end="url(#b)" style="color:var(--corink)"/>
+<text x="384" y="296" class="l">15 / 30 мин, в демо 20 с</text>
+
+<rect x="770" y="256" width="130" height="62" rx="16" class="box"/><text x="784" y="282" class="t" style="font-size:14px">Родственник 1</text><text x="784" y="303" class="s">Telegram</text>
+<rect x="925" y="256" width="135" height="62" rx="16" class="box"/><text x="939" y="282" class="t" style="font-size:14px">Родственник 2</text><text x="939" y="303" class="s">по цепочке</text>
+<path d="M720 287H770" class="arbad" marker-end="url(#b)" style="color:var(--corink)"/>
+<path d="M900 287H925" class="ar" marker-end="url(#b)"/>
+<text x="850" y="240" class="l">тишина 10–15 мин</text>
+<path d="M825 256 C 825 150 780 70 722 58" class="arok dash" marker-end="url(#b)" style="color:var(--limeink)"/>
+<text x="760" y="132" class="l">«Уже сделано»</text>
+</g>
+</svg>
+</div>
+<figcaption>Под сообщением о пропуске три кнопки: «Я позвоню», «Уже сделано», «Отложить». Кто бы ни нажал, остальным родственникам дописывается строка вроде «Айгуль позвонит», чтобы мама не получила три звонка сразу.</figcaption>
+</figure>
+<div class="times">
+<div class="time"><b>1 повтор</b><span>обычная задача, на половине срока</span></div>
+<div class="time"><b>2 повтора</b><span>срочная, на трети и двух третях</span></div>
+<div class="time"><b>15 / 30 мин</b><span>до пропуска: срочная / обычная</span></div>
+<div class="time"><b>20 с</b><span>до пропуска в демо-режиме</span></div>
+<div class="time"><b>5 мин</b><span>без опроса — «телефон не на связи»</span></div>
+</div>
+</div>
+</section>
+
+<section class="band" id="flows" style="padding-top:0">
+<div class="wrap flows">
+<h2>Остальные потоки</h2>
+
+<div class="panel flow">
+<h3>Родственник добавляет задачи</h3>
+<p class="why">Свободный текст на любом из четырёх языков превращается в расписание. Человек всегда подтверждает сам.</p>
+<ol class="steps">
+<li><div class="st"><b>Пишет боту</b><small>«Маме утром в 9 таблетку, в среду в 15 врач» — текст, голос или фото</small></div></li>
+<li><div class="st ai"><b>Приёмщик</b><small>задачи, время, срочность, иконка, фраза на казахском</small></div></li>
+<li><div class="st"><b>Черновик</b><small>если время неясно, вопрос с кнопками 18:00–21:00</small></div></li>
+<li><div class="st"><b>Подтвердить</b><small>в боте или кнопкой Telegram внизу Mini App</small></div></li>
+<li><div class="st ai"><b>Напоминатель</b><small>готовит фразу и аудио заранее</small></div></li>
+<li><div class="st ok"><b>Через минуту</b><small>задача видна на телефоне пожилого</small></div></li>
+</ol>
+</div>
+
+<div class="two">
+<div class="panel flow">
+<h3>Пожилой отвечает голосом</h3>
+<p class="why">Одна большая кнопка или фраза. Вопрос «я пила таблетку?» не даёт выпить дважды.</p>
+<ol class="steps">
+<li><div class="st"><b>Говорит</b><small>«Иә, іштім» / «Кейінірек» / «Мен дәрі іштім бе?»</small></div></li>
+<li><div class="st ai"><b>Распознавание</b><small>STT с подсказкой слов</small></div></li>
+<li><div class="st ai"><b>Намерение</b><small>сделано, позже, вопрос, нет, непонятно</small></div></li>
+<li><div class="st ok"><b>Ответ вслух</b><small>«Иә, 9:05-те іштіңіз»</small></div></li>
+</ol>
+</div>
+
+<div class="panel flow">
+<h3>Семья видит итог</h3>
+<p class="why">Списки считает код, а вывод словами пишет модель: «Вечерние таблетки пропущены три дня подряд».</p>
+<ol class="steps">
+<li><div class="st"><b>События за день или неделю</b><small>из базы</small></div></li>
+<li><div class="st"><b>Отчётчик: списки</b><small>сделано, пропущено, без связи</small></div></li>
+<li><div class="st ai"><b>Вывод и закономерности</b><small>1–2 предложения</small></div></li>
+<li><div class="st ok"><b>Бот в 21:30</b><small>и экран «Отчёт» в кабинете</small></div></li>
+</ol>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="fallback" style="padding-top:0">
+<div class="wrap two">
+<div class="panel">
+<h2>Запасные пути</h2>
+<ul class="plain">
+<li><b>Модель недоступна.</b> Напоминание звучит по шаблону, пропуск доходит до семьи, отчёт приходит списком без вывода. Не работает только разбор свободного текста — бот честно говорит, что агент недоступен.</li>
+<li><b>Озвучка не успела.</b> Экран берёт голос браузера, на экране всё равно крупный текст.</li>
+<li><b>Телефон пропал из сети.</b> Нет опроса 5 минут — «телефон не на связи», потом «снова на связи». В отчёте: «45 минут без связи».</li>
+<li><b>Повторный запуск проверки.</b> Пара «задача + время» в <code>events</code> уникальна, второго напоминания не будет.</li>
+</ul>
+</div>
+<div class="panel">
+<h2>Что где лежит</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Таблица</th><th>Главное</th></tr></thead>
+<tbody>
+<tr><td><code>families</code></td><td>код семьи, токен экрана пожилого, язык, часовой пояс, последний сигнал телефона</td></tr>
+<tr><td><code>relatives</code></td><td>имя, кем приходится, Telegram ID, язык, порядок оповещения</td></tr>
+<tr><td><code>tasks</code></td><td>что, когда, повтор, срочность, фраза и аудио</td></tr>
+<tr><td><code>events</code></td><td>одно напоминание: статус, сколько раз напомнили, кому сообщили</td></tr>
+<tr><td><code>people_cards</code></td><td>«Кто это?»: фото, имя, фраза, голос родственника</td></tr>
+<tr><td><code>drafts</code></td><td>черновики от приёмщика до подтверждения</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="status" style="padding-top:0">
+<div class="wrap panel">
+<h2>Что готово на 5 декабря</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Часть</th><th>Где</th><th>Статус</th></tr></thead>
+<tbody>
+<tr><td>Сайт, кабинет, экран пожилого, Mini App на клиенте</td><td><code>frontend/</code>, umutpa-site.vercel.app</td><td><span class="chip c-ok">готово</span> работает на демо-данных</td></tr>
+<tr><td>Агенты, озвучка, распознавание, тексты бота</td><td><code>backend/app/agents</code>, <code>services</code></td><td><span class="chip c-ok">готово</span> 35 тестов</td></tr>
+<tr><td>API, база, планировщик, бот</td><td><code>backend/</code></td><td><span class="chip c-wip">делается</span></td></tr>
+<tr><td>Сайт на настоящем сервере</td><td><code>VITE_API_MOCK=0</code></td><td><span class="chip c-no">после сервера</span></td></tr>
+<tr><td>Хостинг сервера</td><td>Railway или VPS с Docker</td><td><span class="chip c-no">не выбран</span></td></tr>
+<tr><td>Бот и Mini App в BotFather</td><td>имя бота, короткое имя</td><td><span class="chip c-no">создать</span></td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<footer class="band" style="padding-top:0"><div class="wrap">Источник: ТЗ v4 и код репозитория. Подробно: <code>docs/AI_BACKEND.md</code>, <code>docs/FRONTEND.md</code>.</div></footer>
+</body>
+</html>
