@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
 
 from app import schemas as s
 from app.api.context import ElderCtx
 from app.core.ratelimit import limit
-from app.services import elder, geo
+from app.services import companion, elder, geo
 
 router = APIRouter(prefix="/api/elder/{token}", tags=["elder"])
 
@@ -33,6 +33,16 @@ async def snooze(event_id: int, ctx: ElderCtx) -> s.ElderSnoozeOut:
 async def voice(ctx: ElderCtx, audio: Annotated[UploadFile, File()],
                 event_id: Annotated[int | None, Form()] = None) -> s.ElderVoiceOut:
     return await elder.voice(ctx, event_id, audio)
+
+
+@router.post("/companion", response_model=s.CompanionOut, dependencies=[Depends(limit("voice"))])
+async def companion_reply(ctx: ElderCtx, mode: Annotated[Literal["ask", "talk"], Form()],
+                          audio: Annotated[UploadFile | None, File()] = None,
+                          text: Annotated[str | None, Form(max_length=400)] = None,
+                          history: Annotated[str | None, Form(max_length=4000)] = None,
+                          memory_id: Annotated[int | None, Form()] = None) -> s.CompanionOut:
+    """Агент-собеседник: вопрос близкого («какой сегодня день?») или разговор по воспоминаниям."""
+    return await companion.respond(ctx, mode=mode, audio=audio, text=text, history=history, memory_id=memory_id)
 
 
 @router.get("/check", response_model=s.ElderCheckOut, dependencies=[Depends(limit("elder"))])

@@ -234,6 +234,24 @@ class Memory(TimestampMixin, Base):
     audio_key: Mapped[str | None] = mapped_column(Text)  # озвучка заметки голосом семьи
 
 
+class ElderTalk(Base):
+    """Вопрос близкого или реплика разговора и ответ агента-собеседника. Текст зашифрован.
+    По ним семья видит, о чём спрашивали, а «Ранние признаки» — сколько раз за день."""
+
+    __tablename__ = "elder_talks"
+    __table_args__ = (Index("ix_elder_talks_family_at", "family_id", "at"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    family_id: Mapped[int] = mapped_column(ForeignKey("families.id", ondelete="CASCADE"))
+    at: Mapped[datetime] = mapped_column(TZ)
+    mode: Mapped[str] = mapped_column(String(10))  # ask | talk
+    said: Mapped[str] = mapped_column(EncryptedText, default="")
+    answer: Mapped[str] = mapped_column(EncryptedText, default="")
+    topic: Mapped[str] = mapped_column(String(20), default="other")
+    known: Mapped[bool] = mapped_column(Boolean, default=True)
+    distress: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
 class Draft(TimestampMixin, Base):
     __tablename__ = "drafts"
     __table_args__ = (

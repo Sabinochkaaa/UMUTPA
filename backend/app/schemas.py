@@ -593,6 +593,81 @@ class ElderCheckOut(Out):
     audio_url: str | None
 
 
+class CompanionMemory(Out):
+    id: int
+    title: str
+    year: int | None
+    photo_url: str | None
+
+
+class CompanionOut(Out):
+    """Агент-собеседник: что услышали, ответ голосом, о чём шла речь."""
+    heard: str | None
+    answer: str
+    audio_url: str | None
+    known: bool
+    topic: str
+    distress: bool  # семье ушло сообщение о тревоге
+    memory: CompanionMemory | None
+
+
+class InsightTask(Out):
+    title: str
+    total: int
+    done: int
+    late: int
+    missed: int
+    rate: int
+
+
+class InsightWeek(Out):
+    start: str
+    total: int
+    done: int
+    missed: int
+    late: int
+    delay_min: int | None
+    questions: int
+    distress: int
+    outside: int
+
+
+class InsightSignal(Out):
+    kind: str
+    text: str
+    before: float | None
+    now: float | None
+
+
+class InsightsOut(Out):
+    """Сводка для врача за 30 дней и «Ранние признаки» (последняя неделя против трёх предыдущих)."""
+    start: str
+    end: str
+    tasks: list[InsightTask]
+    total: int
+    done: int
+    late: int
+    missed: int
+    by_relative: int
+    weeks: list[InsightWeek]
+    signals: list[InsightSignal]
+    frequent: list[dict[str, Any]]
+    summary: str
+    questions: list[str]
+    disclaimer: str
+    ai: bool
+
+
+class TalkOut(Out):
+    at: datetime
+    mode: str
+    said: str
+    answer: str
+    topic: str
+    known: bool
+    distress: bool
+
+
 class DoneItemOut(Out):
     task_id: int
     title: str
