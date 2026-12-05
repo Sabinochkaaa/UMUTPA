@@ -13,6 +13,9 @@ from __future__ import annotations
 
 import asyncio
 import sys
+from datetime import timedelta
+
+from sqlalchemy import select
 
 from app import demo_data
 from app.agents import texts
@@ -103,6 +106,63 @@ async def seed(db: Database, settings: Settings, *, reset: bool = False, allow_p
     return created
 
 
+# Демо-волонтёр с готовым сертификатом: проверена демо-поликлиникой, 30 подтверждённых дней у «Сәуле апа».
+VOLUNTEER_LOGIN = "sabina"
+VOLUNTEER_HASH = "scrypt$16384$8$1$270e3e89f2615bb590daed66376cd910$32374a55f46733d8472791b94d6d856d91ac053284374cb18ec6bc1ee19f3b13"  # gitleaks:allow - scrypt-хеш, пароль передан владельцу
+VOLUNTEER = {"name": "Идрисова Сабина", "district": "Бесагаш", "about": "Учусь в университете"}
+DEMO_CLINIC = {"name": "Городская поликлиника №12 (демо)", "city": "Алматы", "district": "Бесагаш"}
+CERT_CODE = "DEMOSABINA"
+
+
+async def seed_volunteer(db: Database, settings: Settings) -> bool:
+    """Создаёт демо-волонтёра один раз (по логину). Нужна демо-семья; без неё ничего не делает."""
+    now = utcnow()
+    created = False
+    async for session in db.session():
+        await scope_system(session)
+        repo = Repo(session)
+        fam = await repo.family_by_code(demo_data.FAMILY_CODE)
+        if fam is None or not fam.demo_mode:
+            continue
+        if (await session.execute(select(m.Staff.id).where(m.Staff.login == VOLUNTEER_LOGIN))).first():
+            continue
+        clinic = (await session.execute(select(m.Clinic).where(m.Clinic.name == DEMO_CLINIC["name"]))).scalar()
+        if clinic is None:
+            clinic = m.Clinic(**DEMO_CLINIC, address="", phone="", active=True)
+            session.add(clinic)
+            await session.flush()
+        vol = m.Staff(role="volunteer", status="active", clinic_id=clinic.id, login=VOLUNTEER_LOGIN,
+                      password_hash=VOLUNTEER_HASH, specialty="", phone="", verified_at=now, **VOLUNTEER)
+        session.add(vol)
+        await session.flush()
+        first = fam.relatives[0] if fam.relatives else None
+        req = m.HelpRequest(family_id=fam.id, district=VOLUNTEER["district"], kinds=["walk", "company"],
+                            note="по будням после обеда", status="matched", relative_id=first.id if first else None)
+        session.add(req)
+        await session.flush()
+        link = m.VolunteerLink(family_id=fam.id, volunteer_id=vol.id, request_id=req.id, status="active",
+                               message="Могу гулять и пить чай с апа по будням", consent_at=now - timedelta(days=31),
+                               consent_by=first.id if first else None)
+        session.add(link)
+        await session.flush()
+        today = now.astimezone(demo_data.family().zone).date()
+        days = [today - timedelta(days=n) for n in range(30, 0, -1)]
+        notes = ["гуляли в парке", "пили чай, смотрели альбом", "сходили за продуктами", "пели песни"]
+        for i, d in enumerate(days):
+            session.add(m.VolunteerVisit(link_id=link.id, family_id=fam.id, volunteer_id=vol.id, day=d,
+                                         note=notes[i % len(notes)], status="confirmed",
+                                         reviewed_by=first.id if first else None,
+                                         created_at=now - timedelta(days=30 - i)))
+        session.add(m.Certificate(code=CERT_CODE, volunteer_id=vol.id, clinic_id=clinic.id,
+                                  volunteer_name=vol.name, clinic_name=clinic.name, days=len(days),
+                                  period_start=days[0], period_end=days[-1], revoked=False))
+        await repo.audit(action="staff.seed_demo_volunteer", actor_type="system", target_type="staff",
+                         target_id=vol.id)
+        log.info("seed_volunteer_done", staff_id=vol.id)
+        created = True
+    return created
+
+
 async def _backfill_photos(repo: Repo, f: m.Family) -> int:
     """Демо-семья, созданная до появления фото: проставить картинки, ничего больше не трогая."""
     n = 0
@@ -125,6 +185,7 @@ async def _main() -> None:
     db = Database(settings)
     try:
         await seed(db, settings, reset="--reset" in sys.argv)
+        await seed_volunteer(db, settings)
     finally:
         await db.dispose()
 

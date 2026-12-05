@@ -113,10 +113,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             except Exception as exc:  # noqa: BLE001 — Telegram недоступен: сервис всё равно стартует, webhook уже был
                 log.error("telegram_setup_failed", error=type(exc).__name__)
         if settings.seed_demo or settings.demo_family:
-            from scripts.seed_demo import seed
+            from scripts.seed_demo import seed, seed_volunteer
 
             try:
                 await seed(app.state.db, settings, allow_production=settings.demo_family)
+                await seed_volunteer(app.state.db, settings)
             except Exception as exc:  # noqa: BLE001 — демо не должно мешать запуску сервиса
                 log.error("demo_seed_failed", error=type(exc).__name__)
         app.state.mailer = app.state.mailer_override or make_mailer(settings)
