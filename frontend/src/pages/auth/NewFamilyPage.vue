@@ -5,7 +5,8 @@ import { useRouter, RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { Check, Copy, UserPlus } from 'lucide-vue-next'
 import { api, auth, ApiError } from '../../api'
-import type { Lang, UiLang } from '../../api/types'
+import type { Lang } from '../../api/types'
+import { serverLang } from '../../i18n'
 import { useSession } from '../../stores/session'
 import { haptic, inviteLink, tg, useMainButton } from '../../composables/useTelegram'
 import Button from '../../components/ui/Button.vue'
@@ -26,7 +27,7 @@ const langs: { v: Lang; label: string }[] = [
 ]
 
 const elderName = ref('')
-const language = ref<Lang>((locale.value as UiLang) ?? 'kk')
+const language = ref<Lang>(locale.value as Lang)
 const myName = ref(tg?.initDataUnsafe.user?.first_name ?? '')
 const role = ref('')
 const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Almaty'
@@ -47,7 +48,7 @@ async function create() {
   try {
     const r = await api.createFamily({
       elder_name: elderName.value.trim(), language: language.value, relative_name: myName.value.trim(), relation: role.value,
-      tz, ui_language: locale.value as UiLang, init_data: tg?.initData || undefined,
+      tz, ui_language: serverLang(), init_data: tg?.initData || undefined,
     })
     auth.set(r.token)
     await session.loadFamily().catch(() => undefined)

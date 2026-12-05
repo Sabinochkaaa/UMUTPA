@@ -247,17 +247,49 @@ def main() -> None:
         (target / f"{lang}.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", "utf-8")
         print(lang, len(flat), "ключей →", target / f"{lang}.json")
 
-    # экран близкого на турецком и английском: только его строки, остальное — запасной русский
+    # английский и турецкий: весь сайт из scripts/i18n_world/*.tsv (ключ, en, tr),
+    # экран близкого — из i18n_elder_tr_en (его фразы выверены отдельно и важнее)
     from scripts.i18n_elder_tr_en import ELDER
 
+    ru_flat = {k: v[0] for k, v in {**D, **extras()}.items()}
+    world = world_strings()
+    missing = [k for k in ru_flat if k not in world and k not in ELDER]
+    assert not missing, f"нет перевода en/tr: {missing[:20]}"
     for i, lang in enumerate(("tr", "en")):
-        data = nest({k: v[i] for k, v in ELDER.items()})
+        flat = {k: (world[k][1] if lang == "tr" else world[k][0]) for k in ru_flat if k in world}
+        flat.update({k: v[i] for k, v in ELDER.items()})
+        for k, v in flat.items():
+            assert "|" not in v and "@" not in v, (lang, k)
+            if k in ru_flat:
+                assert _params(v) == _params(ru_flat[k]), f"{lang}: параметры {k}: {v!r} ≠ {ru_flat[k]!r}"
+        data = nest(flat)
         data["weekday"] = {str(n + 1): w for n, w in enumerate(texts.WEEKDAY[lang])}
+        data["weekday_short"] = {str(n + 1): w for n, w in enumerate(texts.WEEKDAY_SHORT[lang])}
         data["month"] = {str(n + 1): m for n, m in enumerate(texts.MONTH[lang])}
         data["part"] = {k: v for k, v in texts.PART_OF_DAY[lang].items()}
         (target / f"{lang}.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", "utf-8")
-        print(lang, len(ELDER), "ключей экрана близкого →", target / f"{lang}.json")
+        print(lang, len(flat), "ключей →", target / f"{lang}.json")
 
+
+def _params(text: str) -> set[str]:
+    import re
+
+    return set(re.findall(r"\{(\w+)\}", text))
+
+
+def world_strings() -> dict[str, tuple[str, str]]:
+    """scripts/i18n_world/*.tsv: ключ<TAB>английский<TAB>турецкий."""
+    out: dict[str, tuple[str, str]] = {}
+    for f in sorted((Path(__file__).parent / "i18n_world").glob("*.tsv")):
+        for n, line in enumerate(f.read_text("utf-8").splitlines(), 1):
+            if not line.strip():
+                continue
+            parts = line.split("\t")
+            assert len(parts) == 3, f"{f.name}:{n}: нужно 3 колонки"
+            key, en, tr = parts
+            assert key not in out, f"повтор {key} в {f.name}"
+            out[key] = (en, tr)
+    return out
 
 if __name__ == "__main__":
     main()

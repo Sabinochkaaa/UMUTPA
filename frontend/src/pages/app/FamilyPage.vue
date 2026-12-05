@@ -6,9 +6,9 @@ import { RouterLink, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { CalendarPlus, HandHeart, Stethoscope, Check, ChevronDown, Copy, Download, LogOut, Mail, RefreshCw, Send, Trash2, UserMinus, UserPlus } from 'lucide-vue-next'
 import { api, ApiError } from '../../api'
-import type { Family, Lang, UiLang, Voice, VoiceId } from '../../api/types'
+import type { Family, Lang, Voice, VoiceId } from '../../api/types'
 import { useSession } from '../../stores/session'
-import { setUiLang } from '../../i18n'
+import { SITE_LANGS, serverLang, setUiLang, type SiteLang } from '../../i18n'
 import { confirmDialog, haptic, inviteLink, useMainButton } from '../../composables/useTelegram'
 import Button from '../../components/ui/Button.vue'
 import Chip from '../../components/ui/Chip.vue'
@@ -27,7 +27,6 @@ const session = useSession()
 const LANGS: { v: Lang; label: string }[] = [
   { v: 'kk', label: 'Қазақша' }, { v: 'ru', label: 'Русский' }, { v: 'tr', label: 'Türkçe' }, { v: 'en', label: 'English' },
 ]
-const UI_LANGS: { v: UiLang; label: string }[] = [{ v: 'kk', label: 'Қазақша' }, { v: 'ru', label: 'Русский' }]
 const MINUTES = [5, 10, 15, 20, 30, 45, 60]
 
 type Form = Pick<Family, 'elder_name' | 'language' | 'notes' | 'miss_minutes_urgent' | 'miss_minutes_normal' | 'offline_minutes' | 'tz' | 'demo_mode'> & { phone: string; email: string; elder_email: string }
@@ -100,11 +99,12 @@ async function save() {
 }
 
 // язык интерфейса сохраняется сразу
-async function setLang(v: UiLang) {
+async function setLang(v: SiteLang) {
   if (v === locale.value) return
   setUiLang(v)
   try {
-    const f = await api.patchFamily({ ui_language: v })
+    // сервер хранит язык оповещений (казахский или русский)
+    const f = await api.patchFamily({ ui_language: serverLang(v) })
     session.family = f
   } catch {
     saveError.value = t('error.save')
@@ -415,7 +415,7 @@ const selectCls = 'h-12 rounded-full border-[1.5px] border-transparent bg-surfac
       <section class="rounded-card bg-surface p-5">
         <h2 class="mb-3 text-h3">{{ t('family.ui_lang') }}</h2>
         <div class="flex flex-wrap gap-2">
-          <Chip v-for="l in UI_LANGS" :key="l.v" :lang="l.v" :active="locale === l.v" @click="setLang(l.v)">{{ l.label }}</Chip>
+          <Chip v-for="l in SITE_LANGS" :key="l.v" :lang="l.v" :active="locale === l.v" @click="setLang(l.v)">{{ l.name }}</Chip>
         </div>
       </section>
 

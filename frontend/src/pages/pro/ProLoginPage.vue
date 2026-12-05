@@ -11,6 +11,7 @@ import { haptic, inTelegram } from '../../composables/useTelegram'
 import Button from '../../components/ui/Button.vue'
 import ErrorText from '../../components/ui/ErrorText.vue'
 import LangSwitch from '../../components/auth/LangSwitch.vue'
+import AuthShell from '../../components/auth/AuthShell.vue'
 import { field, label } from '../../components/pro/ui'
 
 const { t } = useI18n()
@@ -54,9 +55,8 @@ async function submit() {
 </script>
 
 <template>
-  <div class="app-h relative flex flex-col overflow-x-hidden bg-canvas">
-    <div class="blob-bg pointer-events-none absolute inset-x-0 top-0 h-[50%] opacity-90" aria-hidden="true" />
-    <div class="safe-t relative mx-auto flex w-full max-w-md flex-1 flex-col px-5 pt-8 pb-8">
+  <AuthShell variant="pro">
+    <div class="safe-t relative mx-auto flex w-full max-w-md flex-1 flex-col px-5 pt-8 pb-8 lg:flex-none">
       <div class="flex items-center justify-between">
         <RouterLink to="/" class="flex items-center gap-2 text-h3 font-bold"><img src="/app-icon-192.png" alt="" class="size-9 rounded-xl" /> Umutpa</RouterLink>
         <LangSwitch />
@@ -88,5 +88,5 @@ async function submit() {
       </RouterLink>
       <RouterLink to="/login" class="mt-6 text-center text-small font-semibold text-primary">{{ t('pro.family_login') }}</RouterLink>
     </div>
-  </div>
+  </AuthShell>
 </template>

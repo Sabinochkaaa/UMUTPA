@@ -134,7 +134,7 @@ const statusTone = (st: string) => (st === 'online' ? 'bg-lime text-lime-ink' : 
       <div class="sm:col-span-2"><label :class="label" for="p-dx">{{ t('pro.diagnosis') }}</label><input id="p-dx" v-model="form.diagnosis" :class="field" :placeholder="t('pro.diagnosis_ph')" maxlength="500" /></div>
       <div>
         <label :class="label" for="p-lang">{{ t('pro.patient_lang') }}</label>
-        <select id="p-lang" v-model="form.language" :class="field"><option value="kk">Қазақша</option><option value="ru">Русский</option></select>
+        <select id="p-lang" v-model="form.language" :class="field"><option value="kk">Қазақша</option><option value="ru">Русский</option><option value="tr">Türkçe</option><option value="en">English</option></select>
       </div>
       <div v-if="!isDoctor && doctors.length">
         <label :class="label" for="p-doc">{{ t('pro.attending') }}</label>
@@ -174,7 +174,7 @@ const statusTone = (st: string) => (st === 'online' ? 'bg-lime text-lime-ink' : 
       <Button type="submit" :loading="saving">{{ t('pro.attach') }}</Button>
     </form>
 
-    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+    <div class="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
       <section :class="card">
         <div class="mb-4 flex flex-wrap items-center gap-2">
           <label class="relative min-w-48 flex-1">
@@ -197,7 +197,7 @@ const statusTone = (st: string) => (st === 'online' ? 'bg-lime text-lime-ink' : 
                 <span class="block truncate text-caption text-muted">{{ [x.diagnosis, x.doctor_name, isAdmin ? x.clinic_name : null].filter(Boolean).join(' · ') || '—' }}</span>
               </span>
               <span v-if="x.missed_week" :class="[pill, 'bg-coral text-coral-ink']">{{ t('pro.missed_n', { n: x.missed_week }) }}</span>
-              <span :class="[pill, statusTone(x.phone_status)]" class="hidden sm:inline-flex">{{ t(`pro.phone_state.${x.phone_status}`) }}</span>
+              <span :class="[pill, statusTone(x.phone_status)]" class="max-sm:hidden">{{ t(`pro.phone_state.${x.phone_status}`) }}</span>
             </RouterLink>
           </li>
         </ul>

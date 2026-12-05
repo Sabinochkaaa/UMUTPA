@@ -1,0 +1,150 @@
+card.voice	Record the phrase in your own voice	Cümleyi kendi sesinizle kaydedin
+card.bot_hint	Or send the bot a voice message captioned “{name}”	Ya da bota “{name}” başlıklı bir sesli mesaj gönderin
+relation.daughter	Daughter	Kızı
+relation.son	Son	Oğlu
+relation.granddaughter	Granddaughter	Kız torunu
+relation.grandson	Grandson	Erkek torunu
+relation.husband	Husband	Eşi
+relation.wife	Wife	Eşi
+relation.sister	Sister	Kız kardeşi
+relation.brother	Brother	Erkek kardeşi
+relation.neighbor	Neighbor	Komşusu
+relation.friend	Friend	Arkadaşı
+relation.doctor	Doctor	Doktoru
+relation.other	Other	Diğer
+report.ring	{m} / {n} · done	{m} / {n} · yapıldı
+report.summary	Assistant's summary	Asistanın özeti
+report.disclaimer	This is an observation, not medical advice.	Bu bir gözlemdir, tıbbi tavsiye değildir.
+report.by.button	by button	düğmeyle
+report.by.voice	by voice	sesle
+report.by.relative	marked by a relative	bir akraba işaretledi
+report.notified	notified: {names}	haber verildi: {names}
+report.send	Send to the family chat	Aile sohbetine gönder
+report.agent_down	The summary will appear when the assistant is available.	Asistan kullanılabilir olduğunda özet görünecek.
+family.elder	Loved one	Yakın
+family.name	Name	Ad
+family.lang	Reminder language	Hatırlatma dili
+family.notes	Notes	Notlar
+family.notes_examples	hard of hearing · speak slowly · we call her “apa”	az duyuyor · yavaş konuşun · ona “apa” deriz
+family.phone_link	Link for the phone	Telefon bağlantısı
+family.qr	QR code	QR kod
+family.howto	1. Open the link on their phone. 2. Add it to the Home screen. 3. Every morning tap “Start the day”.	1. Bağlantıyı onun telefonunda açın. 2. Ana ekrana ekleyin. 3. Her sabah “Güne başla”ya dokunun.
+family.relatives	Relatives	Akrabalar
+family.order	Notification order	Bildirim sırası
+family.tg_on	Telegram connected	Telegram bağlı
+family.ui_lang	Interface language	Arayüz dili
+family.advanced	Advanced	Gelişmiş
+family.miss_med	Time limit for medicines	İlaçlar için süre
+family.miss_other	Time limit for other tasks	Diğer işler için süre
+family.offline_after	“Offline” after	“Bağlantı yok” sonrası
+family.tz	Time zone	Saat dilimi
+family.demo	Demo mode: missed after 20 seconds	Demo modu: 20 saniye sonra kaçırıldı
+family.logout	Sign out	Çıkış yap
+family.minutes	{n} min	{n} dk
+landing.lang_switch	Kaz · Rus · Eng · Tür	Kaz · Rus · Eng · Tür
+about.link	Albums and notes	Albümler ve notlar
+about.cabinet_title	Life of {name}	{name}'in hayatı
+about.cabinet_sub	Photos and life stories. {name} browses them in “About me”: it helps to remember.	Fotoğraflar ve hayat hikâyeleri. {name} bunlara “Hakkımda” bölümünde bakar: hatırlamaya yardımcı olur.
+about.add	Add	Ekle
+about.add_title	New entry	Yeni kayıt
+about.edit_title	Entry	Kayıt
+about.album	Album	Albüm
+about.album_ph	Your own album, e.g. Summer house	Kendi albümünüz, örn. Yazlık
+about.title	Title	Başlık
+about.title_ph	E.g. Wedding	Örn. Düğün
+about.year	Year	Yıl
+about.text	Story	Hikâye
+about.text_ph	Write as you would say it to them: “This is you and Dad in Almaty, 1978.”	Ona söyleyeceğiniz gibi yazın: “Bu siz ve babam, Almatı, 1978.”
+about.photo_add	Add photo	Fotoğraf ekle
+about.photo_delete	Remove photo	Fotoğrafı kaldır
+about.photo_change	Another photo	Başka fotoğraf
+about.empty	Empty for now. Add the first photo or story: family, work, home, favorite places.	Şimdilik boş. İlk fotoğrafı veya hikâyeyi ekleyin: aile, iş, ev, sevilen yerler.
+about.need	Add a photo or text	Fotoğraf veya metin ekleyin
+about.added_by	Added by {name}	Ekleyen: {name}
+about.delete	Delete entry	Kaydı sil
+about.delete_confirm	Delete this entry?	Bu kayıt silinsin mi?
+about.count	{n} items	{n} adet
+today.no_channel_title	Nobody will learn about misses or SOS right now	Kaçırmalardan ve SOS'tan şu anda kimse haberdar olmayacak
+today.no_channel_text	No one in the family has Telegram or email connected. Connect at least one, otherwise the alarm button will not work.	Ailede kimsenin Telegram'ı veya e-postası bağlı değil. En az birini bağlayın, yoksa acil durum düğmesi çalışmaz.
+today.no_channel_btn	Connect	Bağla
+auth.who_title	Who are you?	Siz kimsiniz?
+auth.who_sub	The “{name}” family. Choose yourself or join as a new member.	“{name}” ailesi. Kendinizi seçin veya yeni üye olarak katılın.
+auth.new_member	I am a new member	Yeni üyeyim
+auth.new_title	New member	Yeni üye
+auth.new_sub	You will appear in the family and in the notification chain after the others.	Ailede ve bildirim zincirinde diğerlerinden sonra yer alacaksınız.
+auth.role_custom	How are you related? E.g. neighbor	Yakınlığınız nedir? Örn. komşu
+auth.join	Join the family	Aileye katıl
+auth.back	Back	Geri
+auth.by_email	Sign in with email	E-posta ile giriş
+auth.by_code	Sign in with family code	Aile koduyla giriş
+auth.email_title	Sign in with email	E-posta ile giriş
+auth.email_sub	We will send 6 digits to your email. No password needed.	E-postanıza 6 haneli kod göndereceğiz. Şifre gerekmez.
+auth.email	Email	E-posta
+auth.email_send	Get the code	Kodu al
+auth.email_sent	The code was sent to {email}. It is valid for 10 minutes.	Kod {email} adresine gönderildi. 10 dakika geçerlidir.
+auth.email_code	Code from the email	E-postadaki kod
+auth.email_check	Sign in	Giriş yap
+auth.email_bad	The code is wrong or expired	Kod yanlış veya süresi dolmuş
+auth.email_invalid	Check the email address	E-posta adresini kontrol edin
+auth.email_off	Email sign-in is not set up yet. Use the family code.	E-posta ile giriş henüz ayarlanmadı. Aile koduyla giriş yapın.
+auth.email_resend	Send again	Tekrar gönder
+auth.email_linked	Email confirmed. Enter the family code once — after that you will sign in by email.	E-posta doğrulandı. Aile kodunu bir kez girin — sonra e-postayla giriş yapacaksınız.
+family.email	My email	E-postam
+family.email_hint	Sign in without the family code and get alerts about misses if you do not use Telegram.	Telegram kullanmıyorsanız aile kodu olmadan giriş ve kaçırma bildirimleri.
+family.email_taken	This email already belongs to another member	Bu e-posta başka bir üyeye ait
+family.email_saved	Email saved	E-posta kaydedildi
+family.elder_email	Email: {name}	E-posta: {name}
+family.elder_email_hint	We will send the schedule to the phone's calendar — each task arrives with a sound on time. Plus a reminder email with a “Done” button.	Programı telefon takvimine göndeririz — her iş zamanında sesle gelir. Ayrıca “Bitti” düğmeli hatırlatma e-postası.
+family.elder_email_sent	The schedule was sent to this email.	Program bu e-postaya gönderildi.
+family.no_channel	Add an email or connect Telegram to receive alerts.	Bildirim almak için e-posta ekleyin veya Telegram'ı bağlayın.
+cal.title	Calendar	Takvim
+cal.sub	{name}'s schedule in the phone calendar, with a reminder at the moment of each task. Updates itself.	{name}'in programı telefon takviminde, her işin zamanında hatırlatmayla. Kendiliğinden güncellenir.
+cal.google	Google Calendar	Google Takvim
+cal.apple	iPhone / Outlook	iPhone / Outlook
+cal.copy	Copy link	Bağlantıyı kopyala
+card.video	Video circle	Video daire
+card.video_hint	A short video up to 15 seconds: {name} will see you in “Who is this?”. The easiest way is to record a video circle in the Telegram bot; the bot will ask whose card it is.	15 saniyeye kadar kısa video: {name} sizi “Bu kim?” bölümünde görecek. En kolayı Telegram botunda video daire kaydetmek; bot kimin kartı olduğunu sorar.
+card.video_upload	Upload video	Video yükle
+card.video_replace	Replace video	Videoyu değiştir
+card.video_delete	Delete video	Videoyu sil
+card.video_bad	An MP4 or WebM video up to 10 MB is needed	10 MB'a kadar MP4 veya WebM video gerekli
+circle.start	Turn on camera	Kamerayı aç
+circle.record	Record	Kaydet
+circle.stop	Stop	Dur
+circle.retake	Retake	Yeniden çek
+circle.save	Save video circle	Video daireyi kaydet
+circle.say	Say to the camera:	Kameraya söyleyin:
+circle.tips	Hold the phone at face level, look at the camera, smile and say your name. Up to 15 seconds.	Telefonu yüz hizasında tutun, kameraya bakın, gülümseyin ve adınızı söyleyin. En fazla 15 saniye.
+circle.no_camera	The camera is unavailable. Allow camera access in the browser or upload a video file.	Kamera kullanılamıyor. Tarayıcıda kamera izni verin veya video dosyası yükleyin.
+circle.file	Upload file	Dosya yükle
+circle.too_short	Too short: record at least 3 seconds.	Çok kısa: en az 3 saniye kaydedin.
+circle.saved	Video circle saved. {name} will see it in “Who is this?” and on the home screen.	Video daire kaydedildi. {name} bunu “Bu kim?” bölümünde ve ana ekranda görecek.
+circle.mine_title	Your video circle for {name}	{name} için video daireniz
+circle.mine_text	15 seconds: your face and voice. {name} will see you in “Who is this?” and on the home screen — it makes recognizing family easier.	15 saniye: yüzünüz ve sesiniz. {name} sizi “Bu kim?” bölümünde ve ana ekranda görecek — akrabaları tanımak kolaylaşır.
+circle.mine_btn	Record a video circle	Video daire kaydet
+circle.mine	My video circle	Video dairem
+circle.you	You	Siz
+circle.has	Video circle	Video daire
+circle.recording	Recording	Kayıt yapılıyor
+circle.uploading	Saving…	Kaydediliyor…
+core.load_error	Could not load. Check the internet and try again.	Yüklenemedi. İnterneti kontrol edip tekrar deneyin.
+core.not_found	Not found. Perhaps it was already deleted.	Bulunamadı. Belki zaten silinmiştir.
+core.send	Send	Gönder
+core.date	Date	Tarih
+core.remind_sent	Reminder sent	Hatırlatma gönderildi
+core.notified	Notified: {names}	Haber verildi: {names}
+core.photo_attached	Prescription photo attached	Reçete fotoğrafı eklendi
+core.voice_note	You can send a voice message to the bot in Telegram.	Telegram'da bota sesli mesaj gönderebilirsiniz.
+core.tpl_med	Every day at 9:00 — medicine	Her gün 9:00'da — ilaç
+core.tpl_doctor	Wednesday at 15:00 — doctor visit	Çarşamba 15:00'te — doktor ziyareti
+core.tpl_walk	Every day at 17:00 — walk	Her gün 17:00'de — yürüyüş
+core.draft_empty	The assistant found no tasks. Rephrase or fill in manually.	Asistan görev bulamadı. Farklı yazın veya elle doldurun.
+core.draft_closed	This draft has already been confirmed or canceled.	Bu taslak zaten onaylandı veya iptal edildi.
+core.params	Time and repeat	Saat ve tekrar
+core.need_time	Set a time for each task.	Her görev için saat belirtin.
+core.prev_week	Previous week	Önceki hafta
+core.next_week	Next week	Sonraki hafta
+core.task_new	New task	Yeni görev
+core.task	Task	Görev
+core.title_ph	E.g. blood pressure pill	Örn. tansiyon hapı
+core.hint_ph	E.g. white box in the kitchen	Örn. mutfaktaki beyaz kutu

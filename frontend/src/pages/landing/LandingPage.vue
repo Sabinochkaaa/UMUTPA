@@ -11,10 +11,12 @@ import LangSwitch from '../../components/auth/LangSwitch.vue'
 import PhoneMockup from '../../components/landing/PhoneMockup.vue'
 import AgentsDiagram from '../../components/landing/AgentsDiagram.vue'
 
-// без явного выбора лендинг открывается по-русски (выбор не запоминаем)
+// без явного выбора лендинг открывается по-русски, а браузеру на английском или турецком — на его языке
 if (!localStorage.getItem('umutpa.lang')) {
-  i18n.global.locale.value = 'ru'
-  document.documentElement.lang = 'ru'
+  const nav = (navigator.language || '').slice(0, 2).toLowerCase()
+  const lang = nav === 'en' || nav === 'tr' ? nav : 'ru'
+  i18n.global.locale.value = lang
+  document.documentElement.lang = lang
 }
 
 const { t } = useI18n()
@@ -50,7 +52,7 @@ const team = [
         <img src="/app-icon-192.png" alt="" width="36" height="36" class="size-9 rounded-xl" /> Umutpa
       </span>
       <div class="flex items-center gap-2">
-        <LangSwitch />
+        <LangSwitch compact />
 <RouterLink to="/pro/login" class="press inline-flex size-12 items-center justify-center gap-2 rounded-full border-[1.5px] border-line bg-surface text-small font-semibold hover:bg-surface-2 sm:w-auto sm:px-4" :aria-label="t('pro.staff_enter')" data-testid="staff-login">
           <Stethoscope class="size-5" aria-hidden="true" /><span class="hidden sm:inline">{{ t('pro.staff_enter') }}</span>
         </RouterLink>
@@ -93,11 +95,11 @@ const team = [
           <h2 class="max-w-2xl text-h1">{{ t('landing.problem_title') }}</h2>
           <div class="mt-8 grid gap-6 sm:grid-cols-3">
             <div>
-              <p class="tabular text-[3rem] leading-none font-bold tracking-tight text-white">57 млн</p>
+              <p class="tabular text-[3rem] leading-none font-bold tracking-tight text-white">{{ t('landing.stat1_n') }}</p>
               <p class="mt-2 text-body opacity-80">{{ t('landing.stat1') }}</p>
             </div>
             <div>
-              <p class="tabular text-[3rem] leading-none font-bold tracking-tight text-white">≈10 млн</p>
+              <p class="tabular text-[3rem] leading-none font-bold tracking-tight text-white">{{ t('landing.stat2_n') }}</p>
               <p class="mt-2 text-body opacity-80">{{ t('landing.stat2') }}</p>
             </div>
             <div class="rounded-tile border border-dashed border-current/40 p-4">

@@ -37,6 +37,15 @@ describe('словари', () => {
     expect(t.filter((k) => !e.includes(k))).toEqual([])
     expect(t.filter((k) => !kkKeys.includes(k))).toEqual([])
   })
+  it('английский и турецкий переводят весь сайт, подстановки как в русском', () => {
+    const b = placeholders(ru as Dict)
+    for (const d of [en as Dict, tr as Dict]) {
+      const k = keys(d)
+      expect(ruKeys.filter((x) => !k.includes(x))).toEqual([])
+      const p = placeholders(d)
+      expect([...b].filter(([x, v]) => p.get(x) !== v).map(([x]) => x)).toEqual([])
+    }
+  })
   it('в значениях нет символов, ломающих vue-i18n', () => {
     const bad = (d: Dict) => keys(d).filter((k) => {
       const v = k.split('.').reduce<string | Dict>((x, p) => (x as Dict)[p], d) as string
