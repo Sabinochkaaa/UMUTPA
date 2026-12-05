@@ -21,9 +21,9 @@ frontend/src/i18n/kk.json, ru.json   собираются: python -m scripts.bui
 
 ```bash
 cd backend
-python -m venv ../.venv && ../.venv/bin/pip install -r requirements.txt
-../.venv/bin/pytest -q                          # 35 тестов, без ключа и без сети
-OPENAI_API_KEY=... ../.venv/bin/python -m scripts.ai_check   # сценарий демо на настоящих моделях
+uv sync                                          # зависимости из uv.lock (requirements.txt больше нет)
+uv run pytest -q tests/test_agents.py            # тесты агентов, без ключа и без сети
+OPENAI_API_KEY=... uv run python -m scripts.ai_check   # сценарий демо на настоящих моделях
 ```
 
 Переменные: `OPENAI_API_KEY`, `MEDIA_DIR` (по умолчанию `media`, раздаётся как `/media`), необязательные `OPENAI_TEXT_MODEL` (`gpt-6.1-terra`), `OPENAI_TTS_MODEL` (`gpt-4o-mini-tts`), `OPENAI_TTS_VOICE` (`marin`), `OPENAI_STT_MODEL` (`gpt-transcribe`). Без ключа всё работает на шаблонах и правилах, кроме разбора свободного текста (`AgentUnavailable`).
