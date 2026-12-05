@@ -73,3 +73,13 @@ class Database:
 
     async def dispose(self) -> None:
         await self.engine.dispose()
+
+
+async def scope_family(session: AsyncSession, family_id: int) -> None:
+    """RLS: в этой транзакции видны только строки семьи (SET LOCAL, совместимо с pooler)."""
+    await session.execute(text("SELECT set_config('app.family_id', :f, true)"), {"f": str(int(family_id))})
+
+
+async def scope_system(session: AsyncSession) -> None:
+    """RLS: системный контекст (планировщик, бот, экран пожилого после проверки токена)."""
+    await session.execute(text("SELECT set_config('app.bypass_rls', 'on', true)"))

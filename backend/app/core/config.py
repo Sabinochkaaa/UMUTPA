@@ -7,6 +7,7 @@ production все секреты обязательны, `PUBLIC_BASE_URL` то�
 
 from __future__ import annotations
 
+import re
 from enum import StrEnum
 from functools import lru_cache
 from typing import Annotated, Self
@@ -82,6 +83,9 @@ class Settings(BaseSettings):
     # Предыдущий ключ: токены, подписанные им, принимаются до истечения — ротация без разлогина.
     jwt_secret_previous: SecretStr | None = None
 
+    # Ключи Fernet через запятую, первый — текущий. Сгенерировать: python -m app.core.crypto
+    field_encryption_keys: Annotated[list[SecretStr], NoDecode] = Field(default_factory=list)
+
     supabase_url: AnyHttpUrl | None = None
     supabase_service_key: SecretStr | None = None
     supabase_storage_bucket: str = "media"
@@ -93,6 +97,11 @@ class Settings(BaseSettings):
     demo_miss_seconds: int = 20
     seed_demo: bool = False
     scheduler_enabled: bool = True
+    scheduler_interval_seconds: int = Field(default=15, ge=5, le=60)
+    # Регистрировать webhook, команды и кнопку меню Mini App при старте (идемпотентно).
+    telegram_setup_on_start: bool | None = None  # None → да в staging/production
+    # Bearer-токен для /metrics; без него /metrics закрыт в staging/production.
+    metrics_token: SecretStr | None = None
     rate_limit_enabled: bool = True
 
     @field_validator("cors_origins", mode="before")
@@ -100,6 +109,13 @@ class Settings(BaseSettings):
     def _split_origins(cls, v: object) -> object:
         if isinstance(v, str):
             return [o.strip() for o in v.split(",") if o.strip()]
+        return v
+
+    @field_validator("field_encryption_keys", mode="before")
+    @classmethod
+    def _split_keys(cls, v: object) -> object:
+        if isinstance(v, str):
+            return [k.strip() for k in v.split(",") if k.strip()]
         return v
 
     @field_validator("cors_origins")
@@ -126,6 +142,19 @@ class Settings(BaseSettings):
         return self.db_ssl_required if self.db_ssl_required is not None else self.is_deployed
 
     @property
+    def encryption_keys(self) -> list[str]:
+        if self.field_encryption_keys:
+            return [k.get_secret_value() for k in self.field_encryption_keys]
+        # Только для разработки и тестов: фиксированный ключ (в staging/production запрещено валидатором).
+        return ["ZGV2LW9ubHkta2V5LWRvLW5vdC11c2UtaW4tcHJvZCE="]
+
+    @property
+    def telegram_setup(self) -> bool:
+        if self.telegram_setup_on_start is not None:
+            return self.telegram_setup_on_start
+        return self.is_deployed and self.telegram_bot_token is not None
+
+    @property
     def migrations_database_url(self) -> str:
         return str(self.direct_database_url or self.database_url)
 
@@ -144,6 +173,8 @@ class Settings(BaseSettings):
             "DIRECT_DATABASE_URL": self.direct_database_url,
         }
         problems += [f"{name} не задан" for name, value in required.items() if not value]
+        if not self.field_encryption_keys:
+            problems.append("FIELD_ENCRYPTION_KEYS не задан")
         if not self.bot_username:
             problems.append("BOT_USERNAME не задан")
         if self.public_base_url.scheme != "https":
@@ -152,6 +183,9 @@ class Settings(BaseSettings):
         for name, secret in secrets_to_check:
             if secret is not None and len(secret.get_secret_value()) < MIN_SECRET_LEN:
                 problems.append(f"{name} короче {MIN_SECRET_LEN} символов")
+        hook = self.telegram_webhook_secret
+        if hook is not None and not re.fullmatch(r"[A-Za-z0-9_-]{1,256}", hook.get_secret_value()):
+            problems.append("TELEGRAM_WEBHOOK_SECRET: только A-Z, a-z, 0-9, _ и - (требование Telegram)")
         if self.seed_demo and self.is_production:
             problems.append("SEED_DEMO запрещён в production")
         if problems:

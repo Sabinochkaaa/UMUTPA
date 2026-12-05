@@ -15,11 +15,11 @@ dependencies = [
     "sentry-sdk>=3.0",
     "openai>=3.65",
     "tzdata",
-    "aiogram>=3.15",
     "pyjwt>=2.10",
     "apscheduler>=3.11,<4",
     "httpx>=0.28",
     "python-multipart>=0.0.20",
+    "cryptography>=44",
 ]
 
 [dependency-groups]
@@ -32,6 +32,7 @@ dev = [
     "mypy>=1.13",
     "pre-commit>=4.0",
     "pip-audit>=2.7",
+    "aiogram>=3.15",
 ]
 
 [tool.uv]
@@ -41,12 +42,14 @@ package = false
 pythonpath = ["."]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+markers = ["db: интеграционные тесты с PostgreSQL (TEST_DATABASE_URL)"]
 asyncio_default_fixture_loop_scope = "function"
 filterwarnings = ["error::RuntimeWarning"]
 
 [tool.coverage.run]
 source = ["app"]
 branch = true
+concurrency = ["greenlet", "thread"]
 
 [tool.ruff]
 target-version = "py312"
@@ -66,7 +69,8 @@ ignore = [
 "app/bot/**" = ["E501", "RUF", "TID252"]
 "app/services/{openai_client,stt,tts}.py" = ["BLE001", "TID252", "ASYNC109", "E501"]
 "app/demo_data.py" = ["E501", "DTZ"]
-"scripts/**" = ["E501", "S", "BLE001", "DTZ", "T20"]
+"alembic/versions/**" = ["E501", "W291", "S608", "UP031"]
+"scripts/**" = ["E501", "S", "BLE001", "DTZ", "T20", "PT018", "UP017"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -82,3 +86,7 @@ disallow_untyped_defs = false
 disallow_any_generics = false
 warn_return_any = false
 check_untyped_defs = true
+
+[[tool.mypy.overrides]]
+module = ["apscheduler.*"]
+ignore_missing_imports = true

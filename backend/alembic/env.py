@@ -8,20 +8,17 @@ from __future__ import annotations
 
 import asyncio
 
-from alembic import context
 from sqlalchemy import pool, text
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
+from alembic import context
 from app.core.config import get_settings
+from app.db import models  # noqa: F401 — регистрирует таблицы в metadata
+from app.db.base import Base
 from app.db.session import connect_args
 
-try:
-    from app.db.base import Base
-
-    target_metadata = Base.metadata
-except ImportError:  # модели появятся на этапе 5
-    target_metadata = None
+target_metadata = Base.metadata
 
 MIGRATION_LOCK_ID = 727_001  # произвольная константа проекта
 
