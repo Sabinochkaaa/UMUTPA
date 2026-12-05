@@ -38,13 +38,24 @@ class Storage(Protocol):
     async def aclose(self) -> None: ...
 
 
+def auth_headers(key: str) -> dict[str, str]:
+    """Заголовки для Storage API.
+
+    Новые ключи Supabase (`sb_secret_...`) не JWT: их передают только в `apikey`,
+    не в `Authorization: Bearer`. Старый service_role (JWT) — в обоих заголовках.
+    """
+    if key.startswith("sb_"):
+        return {"apikey": key}
+    return {"apikey": key, "Authorization": f"Bearer {key}"}
+
+
 class SupabaseStorage:
     def __init__(self, base_url: str, service_key: str, bucket: str, *, timeout: float = 15.0) -> None:
         self._base = base_url.rstrip("/") + "/storage/v1"
         self._bucket = bucket
         self._client = httpx.AsyncClient(
             timeout=httpx.Timeout(timeout, connect=5.0),
-            headers={"apikey": service_key, "Authorization": f"Bearer {service_key}"},
+            headers=auth_headers(service_key),
         )
 
     def _path(self, key: str) -> str:

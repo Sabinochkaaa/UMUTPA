@@ -18,7 +18,7 @@ from app.main import create_app
 from app.services import uploads
 from app.services.openai_client import data_field
 from app.services.resilience import CircuitBreaker, CircuitOpenError, retry_async
-from app.services.storage import MemoryStorage, SupabaseStorage, object_key
+from app.services.storage import MemoryStorage, SupabaseStorage, auth_headers, object_key
 from app.services.telegram_auth import InitDataError, sign, verify_init_data
 from app.services.tokens import (
     JwtService,
@@ -257,6 +257,10 @@ class TestStorage:
         assert json.loads(seen[1].content) == {"expiresIn": 60}
         assert seen[2].method == "DELETE" and json.loads(seen[2].content) == {"prefixes": ["1/a.mp3"]}
         await s.aclose()
+
+    def test_auth_headers_new_and_legacy_keys(self) -> None:
+        assert auth_headers("sb_secret_abc") == {"apikey": "sb_secret_abc"}
+        assert auth_headers("eyJ.legacy.jwt") == {"apikey": "eyJ.legacy.jwt", "Authorization": "Bearer eyJ.legacy.jwt"}
 
 
 def secured_app(**over: object):  # type: ignore[no-untyped-def]

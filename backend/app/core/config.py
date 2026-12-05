@@ -12,7 +12,7 @@ from enum import StrEnum
 from functools import lru_cache
 from typing import Annotated, Self
 
-from pydantic import AnyHttpUrl, Field, PostgresDsn, SecretStr, field_validator, model_validator
+from pydantic import AliasChoices, AnyHttpUrl, Field, PostgresDsn, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -32,6 +32,7 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
         case_sensitive=False,
+        populate_by_name=True,
     )
 
     # --- окружение
@@ -87,7 +88,9 @@ class Settings(BaseSettings):
     field_encryption_keys: Annotated[list[SecretStr], NoDecode] = Field(default_factory=list)
 
     supabase_url: AnyHttpUrl | None = None
-    supabase_service_key: SecretStr | None = None
+    # SUPABASE_SECRET_KEY — имя нового секретного ключа Supabase (sb_secret_...); оба имени равноправны.
+    supabase_service_key: SecretStr | None = Field(
+        default=None, validation_alias=AliasChoices("SUPABASE_SERVICE_KEY", "SUPABASE_SECRET_KEY"))
     supabase_storage_bucket: str = "media"
 
     sentry_dsn: SecretStr | None = None
