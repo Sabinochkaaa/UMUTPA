@@ -5,6 +5,10 @@
       "destination": "https://umutpa-production.up.railway.app/api/:path*"
     },
     {
+      "source": "/media/:path*",
+      "destination": "https://umutpa-production.up.railway.app/media/:path*"
+    },
+    {
       "source": "/((?!assets/|icons/|demo/|.*\\.).*)",
       "destination": "/index.html"
     }
