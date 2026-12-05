@@ -41,7 +41,8 @@ async def ready(db: DatabaseDep, settings: SettingsDep, response: Response) -> d
     ok = all(v == "ok" for v in checks.values())
     if not ok:
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
-    return {"status": "ok" if ok else "fail", "checks": checks, "version": settings.app_version[:12]}
+    return {"status": "ok" if ok else "fail", "checks": checks, "rls": "on" if db.rls_active else "off",
+            "version": settings.app_version[:12]}
 
 
 @router.get("/scheduler")

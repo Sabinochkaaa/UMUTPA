@@ -93,6 +93,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.db = Database(settings)
+        try:
+            await app.state.db.init_role()
+        except Exception as exc:  # noqa: BLE001 — база недоступна на старте: /health/ready покажет
+            log.error("db_init_role_failed", error=type(exc).__name__)
         app.state.storage = _make_storage(settings)
         app.state.media = Media(app.state.storage)
         set_media_sink(app.state.media.tts_sink())

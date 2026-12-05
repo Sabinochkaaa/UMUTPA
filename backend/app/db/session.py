@@ -18,6 +18,9 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 
 from app.core.config import Settings
+from app.core.logging import get_logger
+
+log = get_logger("db")
 
 
 def _ssl_arg(settings: Settings) -> ssl.SSLContext | str | None:
@@ -61,6 +64,29 @@ class Database:
     def __init__(self, settings: Settings) -> None:
         self.engine = create_engine(settings)
         self.sessionmaker = async_sessionmaker(self.engine, expire_on_commit=False, autoflush=False)
+        self.app_role = settings.db_set_role  # проверено регулярным выражением в настройках
+        self.rls_active = False  # True — запросы идут ролью с RLS (через SET LOCAL ROLE или напрямую)
+        self._switch_role = False
+
+    async def init_role(self) -> bool:
+        """Проверить, что запросы пойдут ролью с RLS. Ошибка не роняет сервис: видна в логах и /health/ready."""
+        if not self.app_role:
+            return False
+        try:
+            async with self.engine.connect() as conn, conn.begin():
+                user = (await conn.execute(text("SELECT current_user"))).scalar()
+                if user != self.app_role:
+                    await conn.execute(text(f'SET LOCAL ROLE "{self.app_role}"'))
+                    self._switch_role = True
+                bypass = (await conn.execute(text(
+                    "SELECT rolbypassrls OR rolsuper FROM pg_roles WHERE rolname = current_user"))).scalar()
+        except Exception as exc:  # noqa: BLE001
+            log.error("db_app_role_unavailable", role=self.app_role, error=type(exc).__name__)
+            self._switch_role = False
+            return False
+        self.rls_active = not bypass
+        log.info("db_app_role", role=self.app_role, switched=self._switch_role, rls=self.rls_active)
+        return self.rls_active
 
     async def ping(self) -> None:
         async with self.engine.connect() as conn:
@@ -69,6 +95,8 @@ class Database:
     async def session(self) -> AsyncIterator[AsyncSession]:
         """Unit of work: одна транзакция на запрос, commit при успехе, rollback при ошибке."""
         async with self.sessionmaker() as session, session.begin():
+            if self._switch_role:
+                await session.execute(text(f'SET LOCAL ROLE "{self.app_role}"'))
             yield session
 
     async def dispose(self) -> None:
