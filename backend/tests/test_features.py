@@ -144,6 +144,22 @@ class TestSoon:
         assert (await env.client.get(poll)).json()["soon"] is None
 
 
+class TestElderSchedule:
+    async def test_schedule_for_phone_notifications(self, env: Env) -> None:
+        fam = await new_family(env)  # 09:00 в Алматы, понедельник
+        await new_task(env, fam, title="Таңғы дәрі", time="09:20")
+        await new_task(env, fam, type="task", icon="walk", title="Серуен", time="08:00", urgent=False,
+                       repeat={"type": "once", "date": "2026-12-07"})  # уже прошло — не нужно
+        r = (await env.client.get(f"/api/elder/{fam['elder_token']}/schedule")).json()
+        assert r["tz"] == "Asia/Almaty" and r["elder_name"] == "Сәуле апа"
+        slots = r["slots"]
+        assert [x["title"] for x in slots] == ["Таңғы дәрі"] * 4  # сегодня и ещё три дня
+        assert slots[0]["at"].startswith("2026-12-07T04:20")
+        assert slots[0]["soon_10"] == "Сәуле апа, 10 минуттан кейін: Таңғы дәрі."
+        assert "5 минуттан" in slots[0]["soon_5"] and slots[0]["now"]
+        assert (await env.client.get("/api/elder/bad-token-xxxxxxxxxxxxxxxx/schedule")).status_code == 404
+
+
 class TestCalendarFeed:
     async def test_ics_subscription(self, env: Env) -> None:
         fam = await new_family(env)

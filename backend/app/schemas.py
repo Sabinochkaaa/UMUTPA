@@ -567,6 +567,24 @@ class ElderSoonOut(Out):
     audio_url: str | None
 
 
+class ElderSlotOut(Out):
+    """Одно дело в ближайшие дни: приложение на телефоне ставит по нему три уведомления."""
+    task_id: int
+    title: str
+    type: str
+    at: datetime
+    soon_10: str  # «Сәуле апа, 10 минуттан кейін: …»
+    soon_5: str
+    now: str      # фраза самого напоминания
+
+
+class ElderScheduleOut(Out):
+    elder_name: str
+    language: Lang
+    tz: str
+    slots: list[ElderSlotOut]
+
+
 class ElderPollOut(Out):
     elder_name: str
     language: Lang
