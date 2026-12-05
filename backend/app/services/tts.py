@@ -10,6 +10,7 @@ import asyncio
 import logging
 import os
 import uuid
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 
 from .openai_client import Models, ai_enabled, breaker, client
@@ -70,8 +71,22 @@ def delete_media(url: str | None) -> None:
     (MEDIA_DIR / rel).unlink(missing_ok=True)
 
 
+# Куда сохранять готовое аудио. Сервер подставляет Supabase Storage (app.services.media);
+# без него — локальная папка (только разработка: на Railway файловая система эфемерна).
+MediaSink = Callable[[bytes, str], Awaitable[str]]
+_sink: MediaSink | None = None
+
+
+def set_media_sink(sink: MediaSink | None) -> None:
+    global _sink
+    _sink = sink
+
+
 async def synthesize_to_media(text: str, lang: str, timeout: float = 25.0) -> str | None:
+    """Ключ/адрес сохранённого mp3 или None (нет ключа, сбой модели, открыт circuit breaker)."""
     data = await synthesize(text, lang, timeout)
     if data is None:
         return None
+    if _sink is not None:
+        return await _sink(data, "mp3")
     return await asyncio.to_thread(save_media, data, "mp3")

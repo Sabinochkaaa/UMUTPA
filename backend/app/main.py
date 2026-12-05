@@ -16,7 +16,9 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api import health
+from app.api.routes import auth, cabinet, elder, ops
 from app.core.config import Settings, get_settings
+from app.core.crypto import configure_cipher
 from app.core.errors import error_body, register_error_handlers
 from app.core.http_security import BodySizeLimitMiddleware, SecurityHeadersMiddleware
 from app.core.logging import configure_logging, get_logger
@@ -24,8 +26,14 @@ from app.core.middleware import RequestContextMiddleware
 from app.core.ratelimit import SlidingWindowLimiter
 from app.core.sentry import init_sentry
 from app.db.session import Database
+from app.services.bot import Bot
+from app.services.context import utcnow
+from app.services.media import Media
+from app.services.scheduler import Scheduler
 from app.services.storage import MemoryStorage, Storage, SupabaseStorage
+from app.services.telegram import BotApi, Telegram
 from app.services.tokens import JwtService
+from app.services.tts import set_media_sink
 
 log = get_logger("app")
 
@@ -69,20 +77,52 @@ def _make_jwt(settings: Settings) -> JwtService | None:
                       ttl=timedelta(seconds=settings.jwt_ttl_seconds), previous_secret=previous)
 
 
+def _make_telegram(settings: Settings) -> Telegram | None:
+    if settings.telegram_bot_token is None:
+        return None
+    return BotApi(settings.telegram_bot_token.get_secret_value())
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level, json=settings.log_json)
     init_sentry(settings)
 
+    configure_cipher(settings.encryption_keys)
+
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.db = Database(settings)
         app.state.storage = _make_storage(settings)
+        app.state.media = Media(app.state.storage)
+        set_media_sink(app.state.media.tts_sink())
+        telegram: Telegram | None = app.state.telegram_override or _make_telegram(settings)
+        app.state.telegram = telegram
+        app.state.bot = (Bot(settings, app.state.db, app.state.media, telegram, app.state.rate_limiter,
+                             app.state.clock) if telegram is not None else None)
+        if app.state.bot is not None and settings.telegram_setup:
+            try:
+                await app.state.bot.setup()
+            except Exception as exc:  # noqa: BLE001 — Telegram недоступен: сервис всё равно стартует, webhook уже был
+                log.error("telegram_setup_failed", error=type(exc).__name__)
+        if settings.seed_demo:
+            from scripts.seed_demo import seed
+
+            await seed(app.state.db, settings)
+        scheduler = Scheduler(settings, app.state.db, telegram, app.state.clock) if settings.scheduler_enabled else None
+        if scheduler is not None:
+            scheduler.start()
+        app.state.scheduler = scheduler
         log.info("startup", env=settings.env.value, version=settings.app_version[:12])
         try:
             yield
         finally:
             # Graceful shutdown: uvicorn уже перестал принимать запросы и дождался текущих.
+            if scheduler is not None:
+                await scheduler.stop()
+            set_media_sink(None)
+            if telegram is not None:
+                await telegram.aclose()
             await app.state.storage.aclose()
             await app.state.db.dispose()
             log.info("shutdown_complete")
@@ -98,6 +138,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.rate_limiter = SlidingWindowLimiter()
     app.state.jwt = _make_jwt(settings)
+    app.state.clock = utcnow
+    app.state.telegram_override = None  # тесты подставляют FakeTelegram
 
     register_error_handlers(app)
     # Порядок: последний добавленный — внешний. Request-id → заголовки → лимит тела → приложение.
@@ -106,6 +148,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(SecurityHeadersMiddleware, settings=settings)
     app.add_middleware(RequestContextMiddleware)
     app.include_router(health.router)
+    app.include_router(auth.router)
+    app.include_router(cabinet.router)
+    app.include_router(elder.router)
+    app.include_router(ops.router)
 
     _mount_frontend(app, Path(settings.frontend_dist_dir))
     return app

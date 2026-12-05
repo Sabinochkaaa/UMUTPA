@@ -1,0 +1,86 @@
+"""Карточки «Кто это?»: фото, фраза, голос родственника."""
+
+from __future__ import annotations
+
+from fastapi import UploadFile
+
+from app import schemas as s
+from app.agents import reminder
+from app.core.errors import NotFoundError, ServiceUnavailableError
+from app.db import models as m
+from app.services import uploads
+from app.services.context import FamilyCtx
+from app.services.media import key_from_url
+
+
+async def get(ctx: FamilyCtx, card_id: int) -> m.PeopleCard:
+    c = await ctx.repo.card(ctx.family.id, card_id)
+    if c is None:
+        raise NotFoundError("Карточка не найдена")
+    return c
+
+
+async def list_(ctx: FamilyCtx) -> list[s.CardOut]:
+    return [await ctx.views.card(c) for c in await ctx.repo.cards(ctx.family.id)]
+
+
+async def create(ctx: FamilyCtx, body: s.CardIn) -> s.CardOut:
+    c = m.PeopleCard(family_id=ctx.family.id, name=body.name, relation=body.relation, phrase=body.phrase,
+                     photo_key=key_from_url(body.photo_url, ctx.family.id), voice_recorded=False)
+    ctx.session.add(c)
+    await ctx.session.flush()
+    await ctx.repo.audit(action="card.create", actor_type="relative", actor_id=ctx.relative.id,
+                         family_id=ctx.family.id, target_type="card", target_id=c.id)
+    return await ctx.views.card(c)
+
+
+async def patch(ctx: FamilyCtx, card_id: int, body: s.CardPatchIn) -> s.CardOut:
+    c = await get(ctx, card_id)
+    data = body.model_dump(exclude_unset=True)
+    if "photo_url" in data:
+        new_key = key_from_url(data.pop("photo_url"), ctx.family.id)
+        if new_key != c.photo_key:
+            old, c.photo_key = c.photo_key, new_key
+            await ctx.media.delete(old)
+    for k, v in data.items():
+        if v is not None:
+            setattr(c, k, v)
+    return await ctx.views.card(c)
+
+
+async def delete(ctx: FamilyCtx, card_id: int) -> None:
+    c = await get(ctx, card_id)
+    keys = (c.photo_key, c.audio_key)
+    await ctx.session.delete(c)
+    await ctx.media.delete(*keys)
+    await ctx.repo.audit(action="card.delete", actor_type="relative", actor_id=ctx.relative.id,
+                         family_id=ctx.family.id, target_type="card", target_id=card_id)
+
+
+async def set_voice(ctx: FamilyCtx, c: m.PeopleCard, data: bytes) -> s.CardOut:
+    found = uploads.validate(data, kind=uploads.Kind.audio, max_bytes=ctx.settings.max_upload_bytes)
+    old = c.audio_key
+    c.audio_key = await ctx.media.put(ctx.family.id, "voice", data, found.mime, found.ext)
+    c.voice_recorded = True
+    await ctx.media.delete(old)
+    return await ctx.views.card(c)
+
+
+async def voice(ctx: FamilyCtx, card_id: int, audio: UploadFile) -> s.CardOut:
+    c = await get(ctx, card_id)
+    return await set_voice(ctx, c, await audio.read(ctx.settings.max_upload_bytes + 1))
+
+
+async def suggest(ctx: FamilyCtx, body: s.SuggestPhraseIn) -> s.PhraseOut:
+    phrase = await reminder.suggest_card_phrase(body.name, body.relation, body.about or None, ctx.family.language)
+    return s.PhraseOut(phrase=phrase)
+
+
+async def upload_photo(ctx: FamilyCtx, file: UploadFile) -> s.UrlOut:
+    data = await file.read(ctx.settings.max_upload_bytes + 1)
+    found = uploads.validate(data, kind=uploads.Kind.image, max_bytes=ctx.settings.max_upload_bytes)
+    key = await ctx.media.put(ctx.family.id, "photo", data, found.mime, found.ext)
+    url = await ctx.media.url(key)
+    if url is None:
+        raise ServiceUnavailableError("Хранилище файлов недоступно")
+    return s.UrlOut(url=url)

@@ -1,0 +1,51 @@
+"""Экран пожилого: /api/elder/{token}/... Токен в пути маскируется в логах."""
+
+from __future__ import annotations
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
+
+from app import schemas as s
+from app.api.context import ElderCtx
+from app.core.ratelimit import limit
+from app.services import elder
+
+router = APIRouter(prefix="/api/elder/{token}", tags=["elder"])
+
+
+@router.get("/poll", response_model=s.ElderPollOut, dependencies=[Depends(limit("poll"))])
+async def poll(ctx: ElderCtx) -> s.ElderPollOut:
+    return await elder.poll(ctx)
+
+
+@router.post("/events/{event_id}/ack", response_model=s.ElderAckOut, dependencies=[Depends(limit("elder"))])
+async def ack(event_id: int, ctx: ElderCtx) -> s.ElderAckOut:
+    return await elder.ack(ctx, event_id)
+
+
+@router.post("/events/{event_id}/snooze", response_model=s.ElderSnoozeOut, dependencies=[Depends(limit("elder"))])
+async def snooze(event_id: int, ctx: ElderCtx) -> s.ElderSnoozeOut:
+    return await elder.snooze(ctx, event_id)
+
+
+@router.post("/voice", response_model=s.ElderVoiceOut, dependencies=[Depends(limit("voice"))])
+async def voice(ctx: ElderCtx, audio: Annotated[UploadFile, File()],
+                event_id: Annotated[int | None, Form()] = None) -> s.ElderVoiceOut:
+    return await elder.voice(ctx, event_id, audio)
+
+
+@router.get("/check", response_model=s.ElderCheckOut, dependencies=[Depends(limit("elder"))])
+async def check(ctx: ElderCtx, type: Annotated[str, Query(max_length=10)] = "med") -> s.ElderCheckOut:
+    return await elder.check(ctx)
+
+
+@router.get("/cards", response_model=list[s.CardOut], dependencies=[Depends(limit("elder"))])
+async def cards(ctx: ElderCtx) -> list[s.CardOut]:
+    return await elder.cards(ctx)
+
+
+@router.post("/sos", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(limit("elder"))])
+async def sos(ctx: ElderCtx) -> Response:
+    await elder.sos(ctx)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

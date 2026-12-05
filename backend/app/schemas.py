@@ -1,0 +1,461 @@
+"""Pydantic-схемы API строго по контракту фронтенда (frontend/src/api/types.ts).
+
+Входные схемы запрещают лишние поля (extra="forbid") и ограничивают длину строк:
+валидация всех входов — первая линия защиты от инъекций и мусора.
+"""
+
+from __future__ import annotations
+
+import re
+from datetime import date, datetime
+from typing import Annotated, Any, Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+Lang = Literal["kk", "ru", "tr", "en"]
+UiLang = Literal["kk", "ru"]
+TaskType = Literal["med", "meeting", "task"]
+TaskIcon = Literal["pill", "doctor", "walk", "food", "water", "call", "sleep", "other"]
+EventStatus = Literal["pending", "reminded", "done", "snoozed", "missed"]
+ConfirmedBy = Literal["voice", "button", "relative"]
+Uncertain = Literal["title", "time", "repeat", "date", "hint"]
+
+HHMM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+PHONE = re.compile(r"^\+?[0-9 ()-]{6,20}$")
+
+Short = Annotated[str, Field(max_length=60)]
+Text120 = Annotated[str, Field(max_length=120)]
+Text200 = Annotated[str, Field(max_length=200)]
+
+
+class In(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+
+class Out(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+# ---------------------------------------------------------------- повтор
+
+class Repeat(In):
+    type: Literal["daily", "weekly", "once"]
+    days: list[Annotated[int, Field(ge=1, le=7)]] | None = None
+    date: str | None = None
+
+    @model_validator(mode="after")
+    def _check(self) -> Repeat:
+        if self.type == "weekly" and not self.days:
+            raise ValueError("weekly repeat needs days")
+        if self.type == "once":
+            if not self.date:
+                raise ValueError("once repeat needs date")
+            date.fromisoformat(self.date)
+        return self
+
+    def as_json(self) -> dict[str, Any]:
+        if self.type == "weekly":
+            return {"type": "weekly", "days": sorted(set(self.days or []))}
+        if self.type == "once":
+            return {"type": "once", "date": self.date}
+        return {"type": "daily"}
+
+
+def _hhmm(v: str) -> str:
+    if not HHMM.match(v):
+        raise ValueError("time must be HH:MM")
+    return v
+
+
+def _tz(v: str) -> str:
+    try:
+        ZoneInfo(v)
+    except (ZoneInfoNotFoundError, ValueError) as exc:
+        raise ValueError("unknown time zone") from exc
+    return v
+
+
+# ---------------------------------------------------------------- вход
+
+class AuthCodeIn(In):
+    code: Annotated[str, Field(min_length=4, max_length=12)]
+
+
+class AuthTelegramIn(In):
+    init_data: Annotated[str, Field(min_length=10, max_length=8192)]
+
+
+class LinkTelegramIn(AuthTelegramIn):
+    code: Annotated[str, Field(min_length=4, max_length=12)]
+    relation: Annotated[str, Field(max_length=40)] = ""
+
+
+class NewFamilyIn(In):
+    elder_name: Annotated[str, Field(min_length=1, max_length=80)]
+    language: Lang = "kk"
+    relative_name: Annotated[str, Field(min_length=1, max_length=60)]
+    relation: Annotated[str, Field(max_length=40)] = ""
+    tz: Annotated[str, Field(max_length=64)] = "Asia/Almaty"
+    ui_language: UiLang = "ru"
+    init_data: Annotated[str, Field(max_length=8192)] | None = None
+    consent: bool = True  # фронтенд показывает согласие на экране создания семьи
+
+    _tz = field_validator("tz")(_tz)
+
+
+class FamilyPatchIn(In):
+    elder_name: Annotated[str, Field(min_length=1, max_length=80)] | None = None
+    elder_photo_url: Annotated[str, Field(max_length=2048)] | None = None
+    language: Lang | None = None
+    tz: Annotated[str, Field(max_length=64)] | None = None
+    notes: Annotated[str, Field(max_length=500)] | None = None
+    miss_minutes_urgent: Annotated[int, Field(ge=1, le=240)] | None = None
+    miss_minutes_normal: Annotated[int, Field(ge=1, le=240)] | None = None
+    offline_minutes: Annotated[int, Field(ge=1, le=240)] | None = None
+    demo_mode: bool | None = None
+    ui_language: UiLang | None = None
+    phone: Annotated[str, Field(max_length=20)] | None = None
+
+    @field_validator("tz")
+    @classmethod
+    def _check_tz(cls, v: str | None) -> str | None:
+        return _tz(v) if v is not None else None
+
+    @field_validator("phone")
+    @classmethod
+    def _check_phone(cls, v: str | None) -> str | None:
+        if v and not PHONE.match(v):
+            raise ValueError("invalid phone")
+        return v
+
+
+class TaskIn(In):
+    type: TaskType
+    icon: TaskIcon = "other"
+    title: Annotated[str, Field(min_length=1, max_length=60)]
+    hint: Text120 = ""
+    photo_url: Annotated[str, Field(max_length=2048)] | None = None
+    time: str
+    repeat: Repeat
+    urgent: bool = False
+    active: bool = True
+    phrase: Text200 | None = None
+
+    _time = field_validator("time")(_hhmm)
+
+
+class TaskPatchIn(In):
+    type: TaskType | None = None
+    icon: TaskIcon | None = None
+    title: Annotated[str, Field(min_length=1, max_length=60)] | None = None
+    hint: Text120 | None = None
+    photo_url: Annotated[str, Field(max_length=2048)] | None = None
+    time: str | None = None
+    repeat: Repeat | None = None
+    urgent: bool | None = None
+    active: bool | None = None
+    phrase: Text200 | None = None
+    regenerate_phrase: bool = False
+
+    @field_validator("time")
+    @classmethod
+    def _check_time(cls, v: str | None) -> str | None:
+        return _hhmm(v) if v is not None else None
+
+
+class DraftCreateIn(In):
+    text: Annotated[str, Field(max_length=4000)] | None = None
+    # data:image/...;base64 — только для совместимости с контрактом; проверяется по содержимому.
+    image_data_url: Annotated[str, Field(max_length=14_000_000)] | None = None
+
+    @model_validator(mode="after")
+    def _one(self) -> DraftCreateIn:
+        if not (self.text or self.image_data_url):
+            raise ValueError("text or image required")
+        return self
+
+
+class DraftTaskIn(In):
+    type: TaskType
+    icon: TaskIcon = "other"
+    title: Annotated[str, Field(max_length=60)]
+    title_relative: Annotated[str, Field(max_length=60)] = ""
+    hint: Text120 = ""
+    time: Annotated[str, Field(max_length=5)] = ""
+    repeat: Repeat
+    urgent: bool = False
+    phrase: Text200 = ""
+    repeat_phrase: Text200 = ""
+    uncertain: list[Uncertain] = Field(default_factory=list, max_length=5)
+
+    @field_validator("time")
+    @classmethod
+    def _check_time(cls, v: str) -> str:
+        return _hhmm(v) if v else v
+
+
+class DraftPatchIn(In):
+    tasks: list[DraftTaskIn] | None = Field(default=None, max_length=12)
+    answer: Annotated[str, Field(max_length=200)] | None = None
+
+
+class EventPatchIn(In):
+    action: Literal["done", "snooze", "ill_call"]
+
+
+class CardIn(In):
+    name: Annotated[str, Field(min_length=1, max_length=60)]
+    relation: Annotated[str, Field(max_length=40)] = ""
+    phrase: Text200 = ""
+    photo_url: Annotated[str, Field(max_length=2048)] | None = None
+
+
+class CardPatchIn(In):
+    name: Annotated[str, Field(min_length=1, max_length=60)] | None = None
+    relation: Annotated[str, Field(max_length=40)] | None = None
+    phrase: Text200 | None = None
+    photo_url: Annotated[str, Field(max_length=2048)] | None = None
+
+
+class SuggestPhraseIn(In):
+    name: Annotated[str, Field(min_length=1, max_length=60)]
+    relation: Annotated[str, Field(max_length=40)] = ""
+    about: Annotated[str, Field(max_length=200)] = ""
+
+
+class PreviewIn(In):
+    text: Annotated[str, Field(min_length=1, max_length=200)]
+
+
+# ---------------------------------------------------------------- выход
+
+class AuthOut(Out):
+    token: str
+    need_code: Literal[False] = False
+
+
+class NeedCodeOut(Out):
+    need_code: Literal[True] = True
+
+
+class NewFamilyOut(AuthOut):
+    code: str
+    elder_token: str
+
+
+class RelativeOut(Out):
+    id: int
+    name: str
+    relation: str
+    telegram_linked: bool
+    language: UiLang
+    phone: str | None
+    notify_order: int
+
+
+class FamilyOut(Out):
+    id: int
+    code: str
+    elder_name: str
+    elder_photo_url: str | None
+    language: Lang
+    tz: str
+    notes: str
+    elder_token: str
+    last_seen_at: datetime | None
+    phone_status: Literal["online", "offline", "never"]
+    miss_minutes_urgent: int
+    miss_minutes_normal: int
+    offline_minutes: int
+    demo_mode: bool
+    relatives: list[RelativeOut]
+    me: RelativeOut
+
+
+class TaskOut(Out):
+    id: int
+    type: TaskType
+    icon: TaskIcon
+    title: str
+    hint: str
+    photo_url: str | None
+    time: str
+    repeat: dict[str, Any]
+    urgent: bool
+    active: bool
+    phrase: str
+    repeat_phrase: str
+    audio_url: str | None
+
+
+class HistoryItem(Out):
+    date: str
+    status: EventStatus | None
+
+
+class TaskDetailOut(TaskOut):
+    history: list[HistoryItem]
+
+
+class EventOut(Out):
+    id: int
+    task_id: int
+    scheduled_at: datetime
+    status: EventStatus
+    confirmed_at: datetime | None
+    confirmed_by: ConfirmedBy | None
+    confirmed_by_name: str | None
+    reminded_count: int
+    snoozed_until: datetime | None
+    notified_names: list[str]
+    claimed_by_name: str | None
+    task: TaskOut
+
+
+class ScheduleItemOut(Out):
+    task: TaskOut
+    scheduled_at: datetime
+    event: EventOut | None
+
+
+class TodayOut(Out):
+    items: list[ScheduleItemOut]
+    missed: list[EventOut]
+    next: ScheduleItemOut | None
+    days_without_misses: int
+    missed_week: int
+
+
+class DraftOut(Out):
+    id: int
+    status: Literal["pending", "accepted", "rejected"]
+    source_text: str
+    tasks: list[dict[str, Any]]
+    question: str
+    options: list[str]
+    reply: str
+    reply_lang: Lang
+    first_reminder: str | None = None
+
+
+class CardOut(Out):
+    id: int
+    name: str
+    relation: str
+    phrase: str
+    photo_url: str | None
+    audio_url: str | None
+    voice_recorded: bool
+
+
+class UrlOut(Out):
+    url: str
+
+
+class AudioUrlOut(Out):
+    audio_url: str | None
+
+
+class PhraseOut(Out):
+    phrase: str
+
+
+class ElderEventOut(Out):
+    id: int
+    task_id: int
+    type: TaskType
+    icon: TaskIcon
+    title: str
+    phrase: str
+    hint: str
+    photo_url: str | None
+    audio_url: str | None
+    scheduled_at: datetime
+    status: EventStatus
+    play: bool
+    repeat: bool
+    can_snooze: bool
+
+
+class ElderPollOut(Out):
+    elder_name: str
+    language: Lang
+    tz: str
+    now: datetime
+    event: ElderEventOut | None
+    next: dict[str, str] | None
+    done_today: list[dict[str, str]]
+    snoozed: list[dict[str, str]]
+    has_meds: bool
+    call: dict[str, str] | None
+
+
+class ElderAckOut(Out):
+    time: str
+
+
+class ElderSnoozeOut(Out):
+    until: datetime
+    minutes: int
+
+
+class ElderVoiceOut(Out):
+    heard: str | None
+    intent: Literal["done", "later", "ask_status", "no", "unclear"]
+    screen: Literal["done", "snoozed", "reminder", "check", "idle"]
+    answer: str
+    answer_audio_url: str | None
+
+
+class ElderCheckOut(Out):
+    text: str
+    audio_url: str | None
+
+
+class DoneItemOut(Out):
+    task_id: int
+    title: str
+    scheduled: str
+    confirmed: str
+    by: ConfirmedBy | None
+    by_name: str | None
+    date: str
+
+
+class MissedItemOut(Out):
+    task_id: int
+    title: str
+    scheduled: str
+    notified: list[str]
+    date: str
+
+
+class DayBarOut(Out):
+    date: str
+    done: int
+    missed: int
+
+
+class PatternOut(Out):
+    kind: Literal["missed_streak", "no_misses", "late", "offline"]
+    task_id: int | None
+    title: str | None
+    count: int
+    detail: str
+
+
+class ReportOut(Out):
+    period: Literal["day", "week"]
+    start: str
+    end: str
+    total: int
+    done: list[DoneItemOut]
+    missed: list[MissedItemOut]
+    pending: int
+    bars: list[DayBarOut]
+    days_without_misses: int
+    missed_week: int
+    patterns: list[PatternOut]
+    summary: str | None
+    disclaimer: str

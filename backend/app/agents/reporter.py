@@ -233,6 +233,8 @@ async def summarize(family: Family, report: Report, lang: str, now: datetime) ->
     text, ai = await with_fallback("summary", run, lambda: "")
     if not ai or not text:
         return None
+    if len(_cache) > 500:  # кеш на процесс: не растёт без границ
+        _cache.clear()
     _cache[key] = text
     return text
 
