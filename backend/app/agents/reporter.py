@@ -245,8 +245,13 @@ def render_evening(family: Family, report: Report, lang: str, now: datetime) -> 
     """Вечерний отчёт в семейный чат (21:30). Кнопка «Подробнее»: startapp=report_day."""
     ui = "kk" if lang == "kk" else "ru"
     local = now.astimezone(family.zone)
-    head = bt.t(ui, "report_head", date=texts.date_line(local, ui, with_part=False).lower(),
-                elder=family.elder_name)
+    if report.period == "week":
+        first = local - timedelta(days=6)
+        head = bt.t(ui, "report_week_head", start=f"{first.day} {texts.MONTH[ui][first.month - 1]}",
+                    end=f"{local.day} {texts.MONTH[ui][local.month - 1]}", elder=family.elder_name)
+    else:
+        head = bt.t(ui, "report_head", date=texts.date_line(local, ui, with_part=False).lower(),
+                    elder=family.elder_name)
     lines = [head, "", bt.t(ui, "report_done", done=len(report.done), total=report.total)]
     if report.missed:
         items = ", ".join(f"{m.title} · {m.scheduled}" for m in report.missed)
