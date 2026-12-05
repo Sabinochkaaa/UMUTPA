@@ -5,13 +5,16 @@
 (токен случайный и в логи не пишется).
 
     SEED_DEMO=1 python -m scripts.seed_demo
+    SEED_DEMO=1 python -m scripts.seed_demo --reset   # удалить демо-семью и создать заново (перед репетицией)
 """
 
 from __future__ import annotations
 
 import asyncio
+import sys
 
 from app import demo_data
+from app.agents import texts
 from app.core.config import Settings, get_settings
 from app.core.crypto import configure_cipher
 from app.core.logging import configure_logging, get_logger
@@ -24,35 +27,49 @@ from app.services.tokens import hash_token, new_elder_token
 log = get_logger("seed")
 
 
-async def seed(db: Database, settings: Settings) -> bool:
+ICONS = {"Су ішу": "water", "Түскі ас": "food", "Серуен": "walk"}
+
+
+async def seed(db: Database, settings: Settings, *, reset: bool = False) -> bool:
     if settings.is_production:
         raise RuntimeError("seed_demo запрещён в production")
     now = utcnow()
     async for session in db.session():
         await scope_system(session)
         repo = Repo(session)
-        if await repo.family_by_code(demo_data.FAMILY_CODE) is not None:
+        existing = await repo.family_by_code(demo_data.FAMILY_CODE)
+        if existing is not None and not reset:
             log.info("seed_skipped_exists")
             return False
+        keep_token, keep_chat, keep_tg = None, None, {}
+        if existing is not None:
+            # Сброс не должен ломать уже настроенное: ссылка на телефоне мамы и привязки Telegram остаются.
+            keep_token, keep_chat = existing.elder_token_enc, existing.chat_id
+            keep_tg = {r.notify_order: r.telegram_id for r in existing.relatives if r.telegram_id}
+            await repo.delete_family(existing.id)
+            await session.flush()
+            log.info("seed_reset", family_id=existing.id)
         df = demo_data.family()
-        token = new_elder_token()
+        token = keep_token or new_elder_token()
         f = m.Family(code=demo_data.FAMILY_CODE, elder_token_hash=hash_token(token), elder_token_enc=token,
                      elder_name=df.elder_name, language=df.language, tz=df.tz, notes=df.notes, demo_mode=True,
                      demo_miss_seconds=settings.demo_miss_seconds, consent_at=now, phone_alerted=False,
-                     miss_minutes_urgent=15, miss_minutes_normal=30, offline_minutes=5)
+                     miss_minutes_urgent=15, miss_minutes_normal=30, offline_minutes=5, chat_id=keep_chat)
         f.relatives = [m.Relative(name=r.name, relation=r.relation, language=r.language, phone=r.phone,
-                                  notify_order=r.notify_order) for r in demo_data.relatives()]
+                                  notify_order=r.notify_order, telegram_id=keep_tg.get(r.notify_order))
+                       for r in demo_data.relatives()]
         session.add(f)
         await session.flush()
         rel_ids = {i + 1: r.id for i, r in enumerate(f.relatives)}
         today = now.astimezone(df.zone).date()
         task_ids: dict[int, int] = {}
         for t in demo_data.tasks(today):
-            row = m.Task(family_id=f.id, type=t.type, icon="pill" if t.type == "med" else
-                         "doctor" if t.type == "meeting" else "other", title=t.title, hint=t.hint, time=t.time,
+            icon = "pill" if t.type == "med" else "doctor" if t.type == "meeting" else ICONS.get(t.title, "other")
+            # Шаблон напоминателя («…, уақыт болды. Ақ қорап асүйде.»); mp3 сервер создаст при первом показе.
+            row = m.Task(family_id=f.id, type=t.type, icon=icon, title=t.title, hint=t.hint, time=t.time,
                          repeat=t.repeat, urgent=t.urgent, active=True,
-                         phrase=f"{df.elder_name}, {t.title.lower()} уақыты болды.",
-                         repeat_phrase=f"{df.elder_name}, {t.title.lower()} күтіп тұр.")
+                         phrase=texts.template_phrase(df.language, df.elder_name, t.title, t.hint),
+                         repeat_phrase=texts.template_phrase(df.language, df.elder_name, t.title, repeat=True))
             session.add(row)
             await session.flush()
             task_ids[t.id] = row.id
@@ -80,7 +97,7 @@ async def _main() -> None:
     configure_cipher(settings.encryption_keys)
     db = Database(settings)
     try:
-        await seed(db, settings)
+        await seed(db, settings, reset="--reset" in sys.argv)
     finally:
         await db.dispose()
 

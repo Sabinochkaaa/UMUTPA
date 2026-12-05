@@ -122,6 +122,16 @@ class TestFamilyAndAuth:
                                                                     "code": other["code"]})
         assert r.status_code == 409
 
+    async def test_link_claims_relative_with_same_name(self, env: Env) -> None:
+        """Айгүл завела семью на сайте, потом открыла бота: это она же, а не второй родственник."""
+        fam = await new_family(env)
+        await link(env, fam, 777, "Айгүл")
+        rows = await sql("SELECT name, telegram_id, notify_order FROM relatives ORDER BY notify_order")
+        assert [(r.name, r.telegram_id, r.notify_order) for r in rows] == [("Айгүл", 777, 1)]
+        await link(env, fam, 888, "Ерлан")
+        rows = await sql("SELECT name, telegram_id FROM relatives ORDER BY notify_order")
+        assert [(r.name, r.telegram_id) for r in rows] == [("Айгүл", 777), ("Ерлан", 888)]
+
     async def test_forged_init_data_rejected(self, env: Env) -> None:
         bad = init_data(env, 1).replace("hash=", "hash=0")
         r = await env.client.post("/api/auth/telegram", json={"init_data": bad})

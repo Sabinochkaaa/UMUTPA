@@ -119,6 +119,17 @@ async def attach_relative(ctx: Ctx, code: str, *, telegram_id: int, name: str, r
         if existing.family_id != f.id:
             raise ConflictError("Этот Telegram уже привязан к другой семье", code="telegram_already_linked")
         return existing
+    # Родственник, которого уже завели в кабинете (или демо-родственник), занимает своё место в цепочке
+    # оповещения: по совпадению имени, а в демо-семье — первый ещё не привязанный по порядку.
+    free = [r for r in sorted(f.relatives, key=lambda r: (r.notify_order, r.id)) if r.telegram_id is None]
+    claim = next((r for r in free if r.name.strip().casefold() == name.strip().casefold()), None)
+    if claim is None and f.demo_mode and free:
+        claim = free[0]
+    if claim is not None:
+        claim.telegram_id = telegram_id
+        await ctx.session.flush()
+        await ctx.repo.audit(action="relative.link", actor_type="relative", actor_id=claim.id, family_id=f.id)
+        return claim
     order = max((r.notify_order for r in f.relatives), default=0) + 1
     rel = m.Relative(family_id=f.id, name=name[:60], relation=relation[:40], telegram_id=telegram_id,
                      language="kk" if lang == "kk" else "ru", notify_order=order)
