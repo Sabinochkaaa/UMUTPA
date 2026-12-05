@@ -2,7 +2,7 @@
 // 3.2 Ожидание: часы, день недели и часть дня словами, что дальше, что уже сделано.
 import { computed } from 'vue'
 import { useClock } from '../../composables/elder/useClock'
-import { Check, ChevronRight, Clock, Phone, Pill, Users } from 'lucide-vue-next'
+import { BookHeart, Check, ChevronRight, Clock, Phone, Pill, Users } from 'lucide-vue-next'
 import type { Card } from '../../api/types'
 import { useElder } from '../../composables/elder/useElder'
 import { localParts } from '../../lib/time'
@@ -10,7 +10,7 @@ import ElderLayout from './ElderLayout.vue'
 import ElderButton from './ElderButton.vue'
 
 defineProps<{ face?: Card | null }>()
-defineEmits<{ check: []; who: [id?: number]; sos: [] }>()
+defineEmits<{ check: []; who: [id?: number]; about: []; sos: [] }>()
 const { poll, tz, t, dateLine, hm, relationWord } = useElder()
 const now = useClock(5_000)
 const clock = computed(() => localParts(now.value, tz.value).time)
@@ -80,10 +80,11 @@ const rows = computed(() => {
 
     <template #actions>
       <ElderButton v-if="poll?.has_meds" :icon="Pill" @click="$emit('check')">{{ t('elder.check_med') }}</ElderButton>
-      <div class="grid gap-4" :class="poll?.call ? 'grid-cols-2' : 'grid-cols-1'">
+      <div class="grid grid-cols-2 gap-4">
         <ElderButton :icon="Users" stack @click="$emit('who')">{{ t('elder.who') }}</ElderButton>
-        <ElderButton v-if="poll?.call" :icon="Phone" stack :href="`tel:${poll.call.phone}`">{{ t('elder.call', { name: poll.call.name }) }}</ElderButton>
+        <ElderButton :icon="BookHeart" stack @click="$emit('about')">{{ t('elder.about') }}</ElderButton>
       </div>
+      <ElderButton v-if="poll?.call" :icon="Phone" :href="`tel:${poll.call.phone}`">{{ t('elder.call', { name: poll.call.name }) }}</ElderButton>
     </template>
   </ElderLayout>
 </template>

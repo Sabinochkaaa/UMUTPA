@@ -14,6 +14,7 @@ const app: RouteRecordRaw[] = [
   { path: 'people', component: () => import('./pages/app/PeoplePage.vue') },
   { path: 'people/new', component: () => import('./pages/app/CardPage.vue'), meta: { nested: true } },
   { path: 'people/:id', component: () => import('./pages/app/CardPage.vue'), meta: { nested: true } },
+  { path: 'memories', component: () => import('./pages/app/MemoriesPage.vue'), meta: { nested: true } },
   { path: 'report', component: () => import('./pages/app/ReportPage.vue') },
   { path: 'family', component: () => import('./pages/app/FamilyPage.vue'), meta: { nested: true } },
 ]
@@ -27,6 +28,7 @@ const routes: RouteRecordRaw[] = [
   // экран пожилого: без входа, по секретному токену, всегда светлый
   { path: '/e/:token', component: () => import('./pages/elder/ElderPage.vue') },
   { path: '/e/:token/who', component: () => import('./pages/elder/WhoPage.vue') },
+  { path: '/e/:token/me', component: () => import('./pages/elder/AboutPage.vue') },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
 

@@ -210,3 +210,24 @@ export interface WhoResult { need_who: true; elder_name: string; relatives: { id
 /** Почта подтверждена, но ещё не привязана к семье. */
 export interface EmailTicket { need_code: true; email_ticket: string }
 export interface CodeLogin { code: string; relative_id?: number; name?: string; relation?: string; ui_language?: UiLang; email_ticket?: string }
+
+/** «О себе»: фото и заметки о жизни близкого. */
+export interface Memory {
+  id: number
+  album: string
+  title: string
+  text: string
+  year: number | null
+  photo_url: string | null
+  audio_url: string | null
+  author: string | null
+  relative_id: number | null
+  created_at: string
+}
+export interface MemoryInput {
+  album?: string
+  title?: string
+  text?: string
+  year?: number | null
+  photo_url?: string | null
+}

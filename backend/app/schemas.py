@@ -255,6 +255,41 @@ class CardPatchIn(In):
     photo_url: Annotated[str, Field(max_length=2048)] | None = None
 
 
+class MemoryIn(In):
+    album: Annotated[str, Field(max_length=40)] = ""
+    title: Annotated[str, Field(max_length=80)] = ""
+    text: Annotated[str, Field(max_length=1000)] = ""
+    year: Annotated[int, Field(ge=1900, le=2100)] | None = None
+    photo_url: Annotated[str, Field(max_length=2048)] | None = None
+
+    @model_validator(mode="after")
+    def _not_empty(self) -> MemoryIn:
+        if not (self.photo_url or self.text or self.title):
+            raise ValueError("нужно фото или текст")
+        return self
+
+
+class MemoryPatchIn(In):
+    album: Annotated[str, Field(max_length=40)] | None = None
+    title: Annotated[str, Field(max_length=80)] | None = None
+    text: Annotated[str, Field(max_length=1000)] | None = None
+    year: Annotated[int, Field(ge=1900, le=2100)] | None = None
+    photo_url: Annotated[str, Field(max_length=2048)] | None = None
+
+
+class MemoryOut(Out):
+    id: int
+    album: str
+    title: str
+    text: str
+    year: int | None
+    photo_url: str | None
+    audio_url: str | None
+    author: str | None  # кто из родных добавил
+    relative_id: int | None
+    created_at: datetime
+
+
 class SuggestPhraseIn(In):
     name: Annotated[str, Field(min_length=1, max_length=60)]
     relation: Annotated[str, Field(max_length=40)] = ""

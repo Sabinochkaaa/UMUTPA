@@ -195,6 +195,23 @@ class PeopleCard(TimestampMixin, Base):
     relative_id: Mapped[int | None] = mapped_column(ForeignKey("relatives.id", ondelete="SET NULL"))
 
 
+class Memory(TimestampMixin, Base):
+    """«О себе»: фото и заметки о жизни близкого. Добавляют родственники, близкий листает альбомы."""
+
+    __tablename__ = "memories"
+    __table_args__ = (Index("ix_memories_family_id", "family_id"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    family_id: Mapped[int] = mapped_column(ForeignKey("families.id", ondelete="CASCADE"))
+    relative_id: Mapped[int | None] = mapped_column(ForeignKey("relatives.id", ondelete="SET NULL"))
+    album: Mapped[str] = mapped_column(EncryptedText, default="")
+    title: Mapped[str] = mapped_column(EncryptedText, default="")
+    text: Mapped[str] = mapped_column(EncryptedText, default="")
+    year: Mapped[int | None] = mapped_column(SmallInteger)
+    photo_key: Mapped[str | None] = mapped_column(Text)
+    audio_key: Mapped[str | None] = mapped_column(Text)  # озвучка заметки голосом семьи
+
+
 class Draft(TimestampMixin, Base):
     __tablename__ = "drafts"
     __table_args__ = (

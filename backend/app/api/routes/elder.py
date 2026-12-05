@@ -45,6 +45,12 @@ async def cards(ctx: ElderCtx) -> list[s.CardOut]:
     return await elder.cards(ctx)
 
 
+@router.get("/memories", response_model=list[s.MemoryOut], dependencies=[Depends(limit("elder"))])
+async def memories(ctx: ElderCtx) -> list[s.MemoryOut]:
+    """«Мен туралы / О себе»: альбомы и заметки, которые добавили родные."""
+    return await elder.memories(ctx)
+
+
 @router.post("/sos", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(limit("elder"))])
 async def sos(ctx: ElderCtx) -> Response:
     await elder.sos(ctx)

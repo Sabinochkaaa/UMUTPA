@@ -68,6 +68,11 @@ class Views:
             task=await self.task(e.task),
         )
 
+    async def memory(self, x: m.Memory, author: str | None) -> s.MemoryOut:
+        photo, audio = await asyncio.gather(self.url(x.photo_key), self.url(x.audio_key))
+        return s.MemoryOut(id=x.id, album=x.album, title=x.title, text=x.text, year=x.year, photo_url=photo,
+                           audio_url=audio, author=author, relative_id=x.relative_id, created_at=x.created_at)
+
     async def card(self, c: m.PeopleCard) -> s.CardOut:
         photo, audio, video = await asyncio.gather(self.url(c.photo_key), self.url(c.audio_key),
                                                    self.url(c.video_key))

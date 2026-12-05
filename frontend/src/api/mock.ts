@@ -6,7 +6,7 @@
 import type { Api } from './index'
 import { ApiError } from './errors'
 import type {
-  Card, Draft, DraftTask, Family, Relative, Report, ScheduleItem, Task, TaskEvent, TaskIcon,
+  Card, Draft, DraftTask, Memory, Family, Relative, Report, ScheduleItem, Task, TaskEvent, TaskIcon,
   TaskType, Today, ElderEvent, Pattern, Voice,
 } from './types'
 import { addDays, dateKey, localParts, zonedToUtc, weekdayIso } from '../lib/time'
@@ -30,6 +30,7 @@ interface State {
   tasks: Task[]
   events: MEvent[]
   cards: Card[]
+  memories?: Memory[]
   drafts: Draft[]
   seq: number
 }
@@ -122,6 +123,12 @@ function seed(): State {
       { id: 2, name: 'Ерлан', relation: 'son', phrase: 'Ерлан, сіздің ұлыңыз. Алматыда тұрады.', photo_url: '/demo/erlan.webp', audio_url: null, voice_recorded: false },
       { id: 3, name: 'Дана', relation: 'granddaughter', phrase: 'Дана, сіздің немереңіз. Мектепте оқиды.', photo_url: '/demo/dana.webp', audio_url: null, voice_recorded: false },
       { id: 4, name: 'Гүлнар', relation: 'neighbor', phrase: 'Гүлнар, сіздің көршіңіз. Қарсы пәтерде тұрады.', photo_url: '/demo/gulnar.webp', audio_url: null, voice_recorded: false },
+    ],
+    memories: [
+      { id: 1, album: 'Отбасы', title: 'Үйлену тойы', text: 'Бұл сіз бен Мұрат ата, Шымкент. Сол күні жаңбыр жауды, бірақ бәрі көңілді болды.', year: 1972,
+        photo_url: '/demo/aigul.webp', audio_url: null, author: 'Айгүл', relative_id: 1, created_at: new Date().toISOString() },
+      { id: 2, album: 'Жұмыс', title: 'Мұғалім', text: 'Сіз 30 жыл мектепте орыс тілінен сабақ бердіңіз. Шәкірттеріңіз әлі хабарласады.', year: 1980,
+        photo_url: null, audio_url: null, author: 'Ерлан', relative_id: 2, created_at: new Date().toISOString() },
     ],
     drafts: [],
     seq,
@@ -510,7 +517,7 @@ export const mockApi: Api = {
   createFamily: (body) => run((s) => {
     resetMock()
     const fresh = seed()
-    Object.assign(s, fresh, { tasks: [], events: [], cards: [] })
+    Object.assign(s, fresh, { tasks: [], events: [], cards: [], memories: [] })
     s.family.elder_name = body.elder_name
     s.family.language = body.language
     s.family.tz = body.tz || 'Asia/Almaty'
@@ -680,6 +687,23 @@ export const mockApi: Api = {
     return c
   }),
   deleteCard: (id) => run((s) => { s.cards = s.cards.filter((c) => c.id !== id) }),
+  memories: () => run((s) => s.memories ?? [], false),
+  elderMemories: (token) => run((s) => { elderTokenOk(s, token); return s.memories ?? [] }, false),
+  createMemory: (body) => run((s) => {
+    if (!body.photo_url && !body.text?.trim() && !body.title?.trim()) throw new ApiError(422, 'empty')
+    const me = s.relatives.find((r) => r.id === s.me)
+    const x: Memory = { id: nid(s), album: body.album ?? '', title: body.title ?? '', text: body.text ?? '', year: body.year ?? null,
+      photo_url: body.photo_url ?? null, audio_url: null, author: me?.name ?? null, relative_id: s.me, created_at: new Date().toISOString() }
+    ;(s.memories ??= []).push(x)
+    return x
+  }),
+  patchMemory: (id, body) => run((s) => {
+    const x = (s.memories ?? []).find((m) => m.id === id)
+    if (!x) throw notFound()
+    Object.assign(x, Object.fromEntries(Object.entries(body).filter(([, v]) => v !== undefined)))
+    return x
+  }),
+  deleteMemory: (id) => run((s) => { s.memories = (s.memories ?? []).filter((m) => m.id !== id) }),
   cardVoice: async (id, audio) => {
     const url = await blobToDataUrl(audio)
     return run((s) => {

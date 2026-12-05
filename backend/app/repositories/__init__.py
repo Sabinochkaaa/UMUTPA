@@ -112,6 +112,14 @@ class Repo:
         q = select(m.PeopleCard).where(m.PeopleCard.family_id == family_id).order_by(m.PeopleCard.id)
         return list((await self.s.execute(q)).scalars())
 
+    async def memories(self, family_id: int) -> list[m.Memory]:
+        q = select(m.Memory).where(m.Memory.family_id == family_id).order_by(m.Memory.id)
+        return list((await self.s.execute(q)).scalars())
+
+    async def memory(self, family_id: int, memory_id: int) -> m.Memory | None:
+        q = select(m.Memory).where(m.Memory.id == memory_id, m.Memory.family_id == family_id)
+        return (await self.s.execute(q)).scalar_one_or_none()
+
     async def card(self, family_id: int, card_id: int) -> m.PeopleCard | None:
         q = select(m.PeopleCard).where(m.PeopleCard.id == card_id, m.PeopleCard.family_id == family_id)
         return (await self.s.execute(q)).scalar_one_or_none()
@@ -238,4 +246,6 @@ class Repo:
             keys += [t.photo_key, t.audio_key, t.repeat_audio_key]
         for c in await self.cards(family_id):
             keys += [c.photo_key, c.audio_key, c.video_key]
+        for x in await self.memories(family_id):
+            keys += [x.photo_key, x.audio_key]
         return [k for k in keys if k]

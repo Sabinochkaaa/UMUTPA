@@ -17,6 +17,7 @@ from app.db import models as m
 from app.services import cards as cards_svc
 from app.services import events as ev
 from app.services import mapping, notify, uploads
+from app.services import memories as memories_svc
 from app.services import tasks as tasks_svc
 from app.services.context import FamilyCtx
 from app.services.media import media_family_id
@@ -130,6 +131,14 @@ async def cards(ctx: FamilyCtx) -> list[s.CardOut]:
     rows = await ctx.repo.cards(ctx.family.id)
     await asyncio.gather(*(cards_svc.speak(ctx, c) for c in rows if c.audio_key is None))
     return [await ctx.views.card(c) for c in rows]
+
+
+async def memories(ctx: FamilyCtx) -> list[s.MemoryOut]:
+    rows = await ctx.repo.memories(ctx.family.id)
+    # озвучка могла не получиться при сохранении (ИИ недоступен) — доделываем при открытии
+    await asyncio.gather(*(memories_svc.speak(ctx, x) for x in rows if x.audio_key is None and memories_svc.spoken(x)))
+    names = {r.id: r.name for r in await ctx.repo.relatives(ctx.family.id)}
+    return [await ctx.views.memory(x, names.get(x.relative_id) if x.relative_id else None) for x in rows]
 
 
 async def sos(ctx: FamilyCtx) -> None:

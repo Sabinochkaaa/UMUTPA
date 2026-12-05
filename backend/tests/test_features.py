@@ -312,3 +312,36 @@ class TestElderEmail:
         await m.send("x@b.kz", "S", "T", [("a.ics", b"ICS")])
         assert bodies[0]["attachments"] == [{"filename": "a.ics", "content": base64.b64encode(b"ICS").decode()}]
         await m.aclose()
+
+
+@pytest.mark.db
+class TestMemories:
+    async def test_add_list_patch_delete_and_elder_sees(self, env: Env) -> None:
+        fam = await new_family(env)
+        r = await env.client.post("/api/memories", json={"album": "Жұмыс", "title": "Мұғалім",
+                                                         "text": "Шымкентте 30 жыл мұғалім болды", "year": 1975},
+                                  headers=fam["h"])
+        assert r.status_code == 200, r.text
+        x = r.json()
+        assert x["album"] == "Жұмыс" and x["author"] == "Айгүл" and x["year"] == 1975
+        r = await env.client.post("/api/memories", json={"album": "Жұмыс"}, headers=fam["h"])
+        assert r.status_code == 422  # ни фото, ни текста
+        r = await env.client.patch(f"/api/memories/{x['id']}", json={"text": "Шымкентте мұғалім"}, headers=fam["h"])
+        assert r.json()["text"] == "Шымкентте мұғалім"
+        elder = (await env.client.get(f"/api/elder/{fam['elder_token']}/memories")).json()
+        assert [e["title"] for e in elder] == ["Мұғалім"]
+        exported = (await env.client.get("/api/family/export", headers=fam["h"])).json()
+        assert exported["memories"][0]["title"] == "Мұғалім"
+        r = await env.client.delete(f"/api/memories/{x['id']}", headers=fam["h"])
+        assert r.status_code == 204
+        assert (await env.client.get("/api/memories", headers=fam["h"])).json() == []
+        assert (await env.client.delete(f"/api/memories/{x['id']}", headers=fam["h"])).status_code == 404
+
+    async def test_other_family_cannot_touch(self, env: Env) -> None:
+        a = await new_family(env)
+        b = await new_family(env, "Басқа апа")
+        x = (await env.client.post("/api/memories", json={"text": "Құпия"}, headers=a["h"])).json()
+        assert (await env.client.get("/api/memories", headers=b["h"])).json() == []
+        r = await env.client.patch(f"/api/memories/{x['id']}", json={"text": "x"}, headers=b["h"])
+        assert r.status_code == 404
+        assert (await env.client.get(f"/api/elder/{b['elder_token']}/memories")).json() == []

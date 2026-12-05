@@ -11,7 +11,7 @@ from app import schemas as s
 from app.api.context import CabinetCtx
 from app.core.errors import ServiceUnavailableError
 from app.core.ratelimit import limit
-from app.services import cards, drafts, events, schedule, tasks
+from app.services import cards, drafts, events, memories, schedule, tasks
 from app.services import family as family_service
 from app.services import reports as report_service
 from app.services.media import media_family_id
@@ -197,6 +197,28 @@ async def suggest_phrase(body: s.SuggestPhraseIn, ctx: CabinetCtx) -> s.PhraseOu
 @router.post("/cards", response_model=s.CardOut)
 async def create_card(body: s.CardIn, ctx: CabinetCtx) -> s.CardOut:
     return await cards.create(ctx, body)
+
+
+@router.get("/memories", response_model=list[s.MemoryOut])
+async def list_memories(ctx: CabinetCtx) -> list[s.MemoryOut]:
+    """«О себе»: альбомы и заметки о жизни близкого."""
+    return await memories.list_(ctx)
+
+
+@router.post("/memories", response_model=s.MemoryOut, dependencies=[Depends(limit("uploads"))])
+async def create_memory(body: s.MemoryIn, ctx: CabinetCtx) -> s.MemoryOut:
+    return await memories.create(ctx, body)
+
+
+@router.patch("/memories/{memory_id}", response_model=s.MemoryOut)
+async def patch_memory(memory_id: int, body: s.MemoryPatchIn, ctx: CabinetCtx) -> s.MemoryOut:
+    return await memories.patch(ctx, memory_id, body)
+
+
+@router.delete("/memories/{memory_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_memory(memory_id: int, ctx: CabinetCtx) -> Response:
+    await memories.delete(ctx, memory_id)
+    return NO_CONTENT
 
 
 @router.post("/cards/me", response_model=s.CardOut)

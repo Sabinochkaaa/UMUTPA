@@ -229,6 +229,11 @@ function who(id?: number) {
   void router.push({ path: `/e/${elder.token.value}/who`, query: id ? { c: String(id) } : {} })
 }
 
+function about() {
+  audio.stop()
+  void router.push(`/e/${elder.token.value}/me`)
+}
+
 // «Таныйсыз ба?»: каждый день — другой человек; сначала те, кто записал кружок
 const faces = ref<Card[]>([])
 async function loadFaces() {
@@ -318,5 +323,5 @@ onBeforeUnmount(() => {
     </template>
   </MessageScreen>
 
-  <IdleScreen v-else :face="face" @check="check" @who="who" @sos="sos" />
+  <IdleScreen v-else :face="face" @check="check" @who="who" @about="about" @sos="sos" />
 </template>

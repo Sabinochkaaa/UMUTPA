@@ -3,7 +3,7 @@
 import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Mic, Plus, Video, Volume2 } from 'lucide-vue-next'
+import { BookHeart, Mic, Plus, Video, Volume2 } from 'lucide-vue-next'
 import { useMyCircle } from '../../composables/useMyCircle'
 import { api } from '../../api'
 import type { Card } from '../../api/types'
@@ -35,9 +35,14 @@ const rel = (r: string) => (te(`relation.${r}`) ? t(`relation.${r}`) : te(`link.
 <template>
   <div class="px-5 pt-8 lg:px-0 lg:pt-0">
     <PageTitle :title="t('nav.people')" :subtitle="t('people.subtitle', { name: session.family?.elder_name ?? '' })" />
-    <Button class="mb-4" variant="secondary" size="sm" :loading="myCircle.opening.value" @click="myCircle.open()">
-      <Video class="size-5" /> {{ myCircle.hasMine(cards) ? t('circle.mine') : t('circle.mine_btn') }}
-    </Button>
+    <div class="mb-4 flex flex-wrap gap-2">
+      <Button variant="secondary" size="sm" :loading="myCircle.opening.value" @click="myCircle.open()">
+        <Video class="size-5" /> {{ myCircle.hasMine(cards) ? t('circle.mine') : t('circle.mine_btn') }}
+      </Button>
+      <RouterLink to="/app/memories" class="press inline-flex min-h-12 items-center gap-2 rounded-full bg-lime px-5 text-small font-semibold text-lime-ink">
+        <BookHeart class="size-5" /> {{ t('about.link') }}
+      </RouterLink>
+    </div>
 
     <div v-if="error" class="rounded-card bg-surface p-5">
       <ErrorText :text="error" />

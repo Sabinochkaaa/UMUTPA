@@ -4,7 +4,7 @@
 
 import type {
   AuthResult, Card, CodeLogin, Draft, DraftTask, ElderCheck, ElderPoll, ElderVoiceResult, EmailTicket, Family,
-  NeedCode, Report, WhoResult, ScheduleItem, Task, TaskEvent, Today, UiLang, Lang, Voice, VoiceId,
+  Memory, MemoryInput, NeedCode, Report, WhoResult, ScheduleItem, Task, TaskEvent, Today, UiLang, Lang, Voice, VoiceId,
 } from './types'
 
 import { ApiError } from './errors'
@@ -73,6 +73,11 @@ export interface Api {
   elderVoice(token: string, eventId: number | null, audio: Blob): Promise<ElderVoiceResult>
   elderCheck(token: string): Promise<ElderCheck>
   elderCards(token: string): Promise<Card[]>
+  elderMemories(token: string): Promise<Memory[]>
+  memories(): Promise<Memory[]>
+  createMemory(body: MemoryInput): Promise<Memory>
+  patchMemory(id: number, body: MemoryInput): Promise<Memory>
+  deleteMemory(id: number): Promise<void>
   elderSos(token: string): Promise<void>
 }
 
@@ -164,6 +169,11 @@ const httpApi: Api = {
   },
   elderCheck: (t) => http('GET', `/api/elder/${t}/check?type=med`),
   elderCards: (t) => http('GET', `/api/elder/${t}/cards`),
+  elderMemories: (t) => http('GET', `/api/elder/${t}/memories`),
+  memories: () => http('GET', '/api/memories'),
+  createMemory: (body) => http('POST', '/api/memories', body),
+  patchMemory: (id, body) => http('PATCH', `/api/memories/${id}`, body),
+  deleteMemory: (id) => http('DELETE', `/api/memories/${id}`),
   elderSos: (t) => http('POST', `/api/elder/${t}/sos`),
 }
 
