@@ -15,13 +15,13 @@ const agents = [
   <figure>
     <ol class="grid gap-2 md:grid-cols-2 md:gap-3">
       <li v-for="(a, i) in agents" :key="a.n" class="flex flex-col">
-        <div class="flex h-full items-start gap-3 rounded-tile p-4" :class="a.model ? 'bg-indigo-soft' : 'bg-ink text-on-ink'">
+        <div class="flex h-full items-start gap-3 rounded-tile p-4" :class="a.model ? 'bg-indigo-soft' : 'bg-primary text-on-primary'">
           <img :src="`/icons/${a.icon}.webp`" alt="" width="48" height="48" class="size-12 shrink-0" loading="lazy" />
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2">
               <h3 class="text-h3">{{ t(`landing.agent${a.n}_t`) }}</h3>
               <span class="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-caption font-semibold"
-                :class="a.model ? 'bg-indigo text-white' : 'bg-lime text-[#111]'">
+                :class="a.model ? 'bg-indigo text-white' : 'bg-lime text-ink'">
                 <Sparkles v-if="a.model" class="size-3.5" aria-hidden="true" /><Cpu v-else class="size-3.5" aria-hidden="true" />
                 {{ a.model ? t('landing.on_model') : t('landing.on_rules') }}
               </span>

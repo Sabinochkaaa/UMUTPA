@@ -60,14 +60,14 @@ onBeforeUnmount(() => {
 <template>
   <div>
     <div v-if="rec.recording.value" class="flex items-center gap-4" role="status" aria-live="polite">
-      <span class="relative grid size-14 shrink-0 place-items-center rounded-full bg-coral text-[#111]">
-        <span class="absolute inset-0 animate-ping rounded-full bg-coral/40" aria-hidden="true" />
+      <span class="relative grid size-14 shrink-0 place-items-center rounded-full bg-coral-strong text-white">
+        <span class="absolute inset-0 animate-ping rounded-full bg-coral-strong/30" aria-hidden="true" />
         <Mic class="relative size-6" :stroke-width="2.5" aria-hidden="true" />
       </span>
       <div class="min-w-0 flex-1">
         <p class="tabular text-body font-semibold">{{ t('more.recording', { s: seconds }) }}</p>
         <div class="mt-2 h-2 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
-          <div class="h-full rounded-full bg-ink transition-[width] duration-1000 ease-linear" :style="{ width: `${(seconds / MAX) * 100}%` }" />
+          <div class="h-full rounded-full bg-primary transition-[width] duration-1000 ease-linear" :style="{ width: `${(seconds / MAX) * 100}%` }" />
         </div>
       </div>
     </div>

@@ -15,9 +15,9 @@ const props = withDefaults(defineProps<{
 defineEmits<{ click: [MouseEvent] }>()
 
 const cls = {
-  ink: 'bg-ink text-on-ink',
-  outline: 'bg-surface text-ink border-2 border-ink',
-  white: 'bg-surface text-ink',
+  ink: 'bg-primary text-on-primary',
+  outline: 'bg-surface text-ink border-2 border-[#C9CCE0]',
+  white: 'bg-surface text-ink shadow-soft',
 }
 const size = () => {
   if (props.big) return 'min-h-24 gap-3 rounded-full px-6 text-elder-button font-bold'

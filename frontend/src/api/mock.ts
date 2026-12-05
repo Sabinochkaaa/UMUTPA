@@ -7,7 +7,7 @@ import type { Api } from './index'
 import { ApiError } from './errors'
 import type {
   Card, Draft, DraftTask, Family, Relative, Report, ScheduleItem, Task, TaskEvent, TaskIcon,
-  TaskType, Today, ElderEvent, Pattern,
+  TaskType, Today, ElderEvent, Pattern, Voice,
 } from './types'
 import { addDays, dateKey, localParts, zonedToUtc, weekdayIso } from '../lib/time'
 
@@ -108,7 +108,7 @@ function seed(): State {
     family: {
       id: 1, code: CODE, elder_name: 'Сәуле апа', elder_photo_url: '/demo/saule.webp', language: 'kk', tz,
       notes: 'нашар естиді, баяу сөйлеңіз; апа деп атаймыз', elder_token: TOKEN, last_seen_at: null,
-      miss_minutes_urgent: 15, miss_minutes_normal: 30, offline_minutes: 5, demo_mode: true,
+      miss_minutes_urgent: 15, miss_minutes_normal: 30, offline_minutes: 5, demo_mode: true, voice: 'matilda',
     },
     relatives: [
       { id: 1, name: 'Айгүл', relation: 'daughter', telegram_linked: true, language: 'kk', phone: '+77000000001', notify_order: 1 },
@@ -470,6 +470,10 @@ function elderTokenOk(s: State, token: string) {
 // ---------------------------------------------------------------- API
 
 const FAKE_JWT = 'mock.jwt.token'
+const MOCK_VOICES: Voice[] = [
+  { id: 'matilda', name: 'Matilda', gender: 'female' }, { id: 'lily', name: 'Lily', gender: 'female' },
+  { id: 'brian', name: 'Brian', gender: 'male' }, { id: 'abyl', name: 'Abyl', gender: 'male' },
+]
 
 export const mockApi: Api = {
   authCode: (code) => run((s) => {
@@ -493,10 +497,24 @@ export const mockApi: Api = {
 
   family: () => run((s, now) => familyView(s, now), false),
   patchFamily: (body) => run((s, now) => {
-    const { ui_language, relatives: _r, me: _m, phone_status: _p, ...rest } = body
+    const { ui_language, phone, relatives: _r, me: _m, phone_status: _p, ...rest } = body
     Object.assign(s.family, rest)
-    if (ui_language) s.relatives.find((r) => r.id === s.me)!.language = ui_language
+    const me = s.relatives.find((r) => r.id === s.me)!
+    if (ui_language) me.language = ui_language
+    if (phone !== undefined) me.phone = phone || null
     return familyView(s, now)
+  }),
+  voices: () => run(() => MOCK_VOICES, false),
+  rotateElderLink: () => run((s, now) => {
+    s.family.elder_token = Math.random().toString(36).slice(2, 12)
+    return familyView(s, now)
+  }),
+  exportFamily: () => run((s) => ({ exported_at: new Date().toISOString(), family: s.family, relatives: s.relatives, tasks: s.tasks, events: s.events, cards: s.cards }), false),
+  deleteFamily: async () => { resetMock() },
+  leaveFamily: () => run((s) => {
+    if (s.relatives.length <= 1) throw new ApiError(409, 'last_relative', { error: { code: 'last_relative' } })
+    s.relatives = s.relatives.filter((r) => r.id !== s.me).map((r, i) => ({ ...r, notify_order: i + 1 }))
+    s.me = s.relatives[0].id
   }),
 
   tasks: () => run((s) => s.tasks.filter((t) => t.active || true), false),

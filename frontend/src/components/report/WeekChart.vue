@@ -25,16 +25,16 @@ const rows = computed(() => props.bars.map((b) => ({
     <div class="flex items-end justify-between gap-1.5 sm:gap-3" aria-hidden="true">
       <div v-for="r in rows" :key="r.date" class="flex min-w-0 flex-1 flex-col items-center">
         <div class="flex w-full max-w-11 flex-col justify-end" :style="{ height: `${H + 4}px` }">
-          <div v-if="r.missed" class="missed grid w-full place-items-center rounded-t-[10px] text-caption font-bold text-[#111]" :class="{ 'rounded-b-[10px]': !r.done }" :style="{ height: `${Math.max(r.hMissed, 22)}px` }">{{ r.missed }}</div>
-          <div v-if="r.done" class="grid w-full place-items-center bg-lime text-caption font-bold text-[#111]" :class="[r.missed ? 'mt-0.5 rounded-b-[10px]' : 'rounded-[10px]']" :style="{ height: `${Math.max(r.hDone, 22)}px` }">{{ r.done }}</div>
+          <div v-if="r.missed" class="missed grid w-full place-items-center rounded-t-[10px] text-caption font-bold text-ink" :class="{ 'rounded-b-[10px]': !r.done }" :style="{ height: `${Math.max(r.hMissed, 22)}px` }">{{ r.missed }}</div>
+          <div v-if="r.done" class="grid w-full place-items-center bg-lime text-caption font-bold text-ink" :class="[r.missed ? 'mt-0.5 rounded-b-[10px]' : 'rounded-[10px]']" :style="{ height: `${Math.max(r.hDone, 22)}px` }">{{ r.done }}</div>
           <div v-if="!r.done && !r.missed" class="h-1 w-full rounded-full bg-line" />
         </div>
         <span class="mt-2 text-caption" :class="r.date === today ? 'font-bold text-ink' : 'text-muted'">{{ r.label }}</span>
       </div>
     </div>
     <figcaption class="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-small">
-      <span class="inline-flex items-center gap-2"><span class="grid size-5 place-items-center rounded-md bg-lime text-[#111]"><Check class="size-3.5" :stroke-width="3" /></span>{{ t('status.done') }}</span>
-      <span class="inline-flex items-center gap-2"><span class="missed grid size-5 place-items-center rounded-md text-[#111]"><X class="size-3.5" :stroke-width="3" /></span>{{ t('status.missed') }}</span>
+      <span class="inline-flex items-center gap-2"><span class="grid size-5 place-items-center rounded-md bg-lime text-ink"><Check class="size-3.5" :stroke-width="3" /></span>{{ t('status.done') }}</span>
+      <span class="inline-flex items-center gap-2"><span class="missed grid size-5 place-items-center rounded-md text-ink"><X class="size-3.5" :stroke-width="3" /></span>{{ t('status.missed') }}</span>
     </figcaption>
     <div class="sr-only"><table>
       <caption>{{ t('more.week_chart') }}</caption>

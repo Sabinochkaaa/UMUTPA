@@ -31,7 +31,7 @@ const tgMain = useMainButton({ text: computed(() => t('action.go_home')), onClic
 </script>
 
 <template>
-  <div class="mx-auto max-w-2xl px-5 pt-6">
+  <div class="mx-auto max-w-2xl px-5 pt-6 lg:mx-0 lg:max-w-none lg:px-0 lg:pt-0">
     <SuccessScreen :title="t('saved.title')" :text="text">
       <Button v-if="!tgMain" block variant="primary" @click="home">{{ t('action.go_home') }}</Button>
       <Button block variant="secondary" @click="router.replace('/app/add')">{{ t('action.add_more') }}</Button>

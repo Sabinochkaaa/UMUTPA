@@ -13,13 +13,13 @@ const icon = computed(() => ({ pending: Circle, reminded: BellRing, done: Check,
 
 <template>
   <span
-    class="inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-caption font-semibold whitespace-nowrap tabular"
+    class="inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-caption font-medium whitespace-nowrap tabular"
     :class="{
-      'bg-surface-2 text-ink': s === 'pending',
-      'bg-indigo text-white': s === 'reminded',
-      'bg-lime text-[#111]': s === 'done',
-      'bg-amber text-[#111]': s === 'snoozed',
-      'bg-coral text-[#111]': s === 'missed',
+      'bg-surface-2 text-muted': s === 'pending',
+      'bg-indigo-soft text-primary': s === 'reminded',
+      'bg-lime text-lime-ink': s === 'done',
+      'bg-amber text-amber-ink': s === 'snoozed',
+      'bg-coral text-coral-ink': s === 'missed',
     }"
   >
     <component :is="icon" class="size-4" :stroke-width="2.5" aria-hidden="true" />

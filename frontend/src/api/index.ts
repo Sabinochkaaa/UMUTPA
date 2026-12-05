@@ -4,7 +4,7 @@
 
 import type {
   AuthResult, Card, Draft, DraftTask, ElderCheck, ElderPoll, ElderVoiceResult, Family,
-  NeedCode, Report, ScheduleItem, Task, TaskEvent, Today, UiLang, Lang,
+  NeedCode, Report, ScheduleItem, Task, TaskEvent, Today, UiLang, Lang, Voice, VoiceId,
 } from './types'
 
 import { ApiError } from './errors'
@@ -21,7 +21,17 @@ export interface Api {
   createFamily(body: NewFamily): Promise<AuthResult & { code: string; elder_token: string }>
 
   family(): Promise<Family>
-  patchFamily(body: Partial<Family> & { ui_language?: UiLang }): Promise<Family>
+  /** phone — телефон текущего родственника (me.phone) для кнопки «Позвонить» на экране пожилого. */
+  patchFamily(body: Partial<Family> & { ui_language?: UiLang; phone?: string | null }): Promise<Family>
+  voices(): Promise<Voice[]>
+  /** Новая ссылка экрана пожилого: старая перестаёт работать сразу. */
+  rotateElderLink(): Promise<Family>
+  /** Все данные семьи в JSON (GDPR). */
+  exportFamily(): Promise<Record<string, unknown>>
+  /** Удалить семью целиком, необратимо. */
+  deleteFamily(): Promise<void>
+  /** Выйти из семьи; последний родственник — 409 last_relative. */
+  leaveFamily(): Promise<void>
 
   tasks(): Promise<Task[]>
   task(id: number): Promise<Task & { history: { date: string; status: TaskEvent['status'] | null }[] }>
@@ -35,7 +45,7 @@ export interface Api {
   patchDraft(id: number, body: { tasks?: DraftTask[]; answer?: string }): Promise<Draft>
   confirmDraft(id: number): Promise<Draft & { first_reminder: string | null }>
   rejectDraft(id: number): Promise<Draft>
-  previewPhrase(text: string): Promise<{ audio_url: string | null }>
+  previewPhrase(text: string, voice?: VoiceId): Promise<{ audio_url: string | null }>
 
   today(): Promise<Today>
   schedule(from: string, to: string): Promise<ScheduleItem[]>
@@ -105,6 +115,11 @@ const httpApi: Api = {
   createFamily: (body) => http('POST', '/api/families', body),
   family: () => http('GET', '/api/family'),
   patchFamily: (body) => http('PATCH', '/api/family', body),
+  voices: () => http('GET', '/api/voices'),
+  rotateElderLink: () => http('POST', '/api/family/elder-link/rotate'),
+  exportFamily: () => http('GET', '/api/family/export'),
+  deleteFamily: () => http('DELETE', '/api/family'),
+  leaveFamily: () => http('DELETE', '/api/family/me'),
   tasks: () => http('GET', '/api/tasks'),
   task: (id) => http('GET', `/api/tasks/${id}`),
   createTask: (body) => http('POST', '/api/tasks', body),
@@ -116,7 +131,7 @@ const httpApi: Api = {
   patchDraft: (id, body) => http('PATCH', `/api/drafts/${id}`, body),
   confirmDraft: (id) => http('POST', `/api/drafts/${id}/confirm`),
   rejectDraft: (id) => http('POST', `/api/drafts/${id}/reject`),
-  previewPhrase: (text) => http('POST', '/api/tts/preview', { text }),
+  previewPhrase: (text, voice) => http('POST', '/api/tts/preview', voice ? { text, voice } : { text }),
   today: () => http('GET', '/api/today'),
   schedule: (from, to) => http('GET', `/api/schedule?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
   patchEvent: (id, action) => http('PATCH', `/api/events/${id}`, { action }),

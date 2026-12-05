@@ -9,7 +9,7 @@ defineProps<{ invert?: boolean; tone?: 'surface' | 'soft' | 'coral' | 'lime'; as
     class="rounded-card"
     :class="[
       pad === false ? '' : 'p-5',
-      invert ? 'bg-ink text-on-ink' : tone === 'soft' ? 'bg-indigo-soft text-ink' : tone === 'coral' ? 'bg-coral text-[#111]' : tone === 'lime' ? 'bg-lime text-[#111]' : 'bg-surface text-ink',
+      invert ? 'bg-primary text-on-primary' : tone === 'soft' ? 'bg-indigo-soft text-ink' : tone === 'coral' ? 'bg-coral text-ink' : tone === 'lime' ? 'bg-lime text-ink' : 'bg-surface text-ink shadow-soft',
     ]"
   >
     <slot />
