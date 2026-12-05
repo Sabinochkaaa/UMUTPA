@@ -43,12 +43,12 @@ onMounted(async () => {
       <RouterLink to="/" class="flex items-center gap-2 text-h3 font-bold"><img src="/app-icon-192.png" alt="" class="size-9 rounded-xl" /> Umutpa</RouterLink>
       <LangSwitch compact />
     </div>
-    <div v-if="missing" class="mx-auto max-w-md rounded-card bg-surface p-6 text-center shadow-soft">
+    <div v-if="missing" class="mx-rise mx-auto max-w-md rounded-card bg-surface p-6 text-center shadow-soft">
       <ShieldAlert class="mx-auto size-10 text-coral-ink" aria-hidden="true" />
       <p class="mt-3 text-h3">{{ t('pro.cert_missing') }}</p>
     </div>
     <template v-else-if="cert">
-      <article class="cert relative mx-auto max-w-4xl overflow-hidden rounded-card bg-surface p-3 shadow-soft print:max-w-none print:rounded-none print:shadow-none sm:p-4">
+      <article class="cert mx-rise relative mx-auto max-w-4xl overflow-hidden rounded-card bg-surface p-3 shadow-soft print:max-w-none print:rounded-none print:shadow-none sm:p-4">
         <div class="cert-frame relative rounded-[22px] px-6 py-10 sm:px-14 sm:py-12">
           <span class="corner left-3 top-3" aria-hidden="true" /><span class="corner right-3 top-3 rotate-90" aria-hidden="true" />
           <span class="corner right-3 bottom-3 rotate-180" aria-hidden="true" /><span class="corner bottom-3 left-3 -rotate-90" aria-hidden="true" />
@@ -60,8 +60,8 @@ onMounted(async () => {
             </span>
           </div>
           <div class="mt-8 text-center">
-            <div class="seal mx-auto grid size-24 place-items-center rounded-full text-on-primary">
-              <div class="text-center leading-none"><Award class="mx-auto size-7" aria-hidden="true" /><p class="mt-1 text-h3 font-bold tabular">{{ cert.days }}</p></div>
+            <div class="seal mx-bounce mx-auto grid size-24 place-items-center rounded-full text-on-primary [--d:250ms]">
+              <div class="text-center leading-none"><Award class="mx-auto size-7" aria-hidden="true" /><p v-count="cert.days" class="mt-1 text-h3 font-bold tabular">{{ cert.days }}</p></div>
             </div>
             <p class="mt-6 text-caption font-semibold tracking-[0.3em] text-primary uppercase">{{ t('pro.cert_heading') }}</p>
             <p class="mt-3 text-small text-muted">{{ t('pro.cert_awarded') }}</p>
@@ -84,7 +84,7 @@ onMounted(async () => {
           </div>
         </div>
       </article>
-      <div class="mx-auto mt-6 flex max-w-4xl flex-wrap justify-center gap-3 print:hidden">
+      <div class="mx-rise mx-auto mt-6 flex max-w-4xl flex-wrap justify-center gap-3 [--d:200ms] print:hidden">
         <Button @click="print"><Printer class="size-5" aria-hidden="true" /> {{ t('pro.cert_print') }}</Button>
         <Button variant="secondary" @click="share"><component :is="shared ? Check : Link2" class="size-5" aria-hidden="true" /> {{ shared ? t('common.copied') : t('pro.cert_share') }}</Button>
       </div>

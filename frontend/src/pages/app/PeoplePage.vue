@@ -39,31 +39,31 @@ const rel = (r: string) => (te(`relation.${r}`) ? t(`relation.${r}`) : te(`link.
       <Button variant="secondary" size="sm" :loading="myCircle.opening.value" @click="myCircle.open()">
         <Video class="size-5" /> {{ myCircle.hasMine(cards) ? t('circle.mine') : t('circle.mine_btn') }}
       </Button>
-      <RouterLink to="/app/memories" class="press inline-flex min-h-12 items-center gap-2 rounded-full bg-lime px-5 text-small font-semibold text-lime-ink">
+      <RouterLink to="/app/memories" class="press btn btn-soft inline-flex min-h-12 items-center gap-2 rounded-full bg-lime px-5 text-small font-semibold text-lime-ink">
         <BookHeart class="size-5" /> {{ t('about.link') }}
       </RouterLink>
     </div>
 
-    <div v-if="error" class="rounded-card bg-surface p-5">
+    <div v-if="error" class="rounded-card bg-surface shadow-soft p-5">
       <ErrorText :text="error" />
       <Button class="mt-4" variant="secondary" @click="load">{{ t('common.retry') }}</Button>
     </div>
 
     <div v-else-if="!cards" class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4" aria-busy="true">
-      <div v-for="i in 4" :key="i" class="animate-shimmer aspect-[3/4] rounded-card bg-surface-2" />
+      <div v-for="i in 4" :key="i" class="skeleton aspect-[3/4] rounded-card" />
     </div>
 
-    <div v-else-if="cards.length === 0" class="flex flex-col items-center rounded-card bg-surface px-6 py-10 text-center">
-      <img src="/icons/heart.webp" alt="" width="96" height="96" class="size-24" />
+    <div v-else-if="cards.length === 0" class="flex flex-col items-center rounded-card bg-surface shadow-soft px-6 py-10 text-center">
+      <img src="/icons/heart.webp" alt="" width="96" height="96" class="sun-float size-24" />
       <p class="mt-4 max-w-sm text-body">{{ t('people.empty') }}</p>
-      <RouterLink to="/app/people/new" class="press mt-6 inline-flex min-h-14 items-center gap-2 rounded-full bg-primary px-6 font-semibold text-on-primary">
+      <RouterLink to="/app/people/new" class="press btn btn-primary mt-6 inline-flex min-h-14 items-center gap-2 rounded-full bg-primary px-6 font-semibold text-on-primary">
         <Plus class="size-5" /> {{ t('people.add') }}
       </RouterLink>
     </div>
 
-    <ul v-else class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+    <ul v-else class="stagger grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
       <li v-for="c in cards" :key="c.id">
-        <RouterLink :to="`/app/people/${c.id}`" class="press flex h-full flex-col rounded-card bg-surface p-3 pb-4">
+        <RouterLink :to="`/app/people/${c.id}`" class="press card-link flex h-full flex-col rounded-card bg-surface shadow-soft p-3 pb-4">
           <div class="relative">
             <video v-if="c.video_url && !c.photo_url" :src="c.video_url" muted loop autoplay playsinline preload="metadata"
               class="aspect-square w-full rounded-full bg-surface-2 object-cover" aria-hidden="true" />
@@ -87,8 +87,8 @@ const rel = (r: string) => (te(`relation.${r}`) ? t(`relation.${r}`) : te(`link.
         </RouterLink>
       </li>
       <li>
-        <RouterLink to="/app/people/new" class="press flex h-full min-h-48 flex-col items-center justify-center gap-3 rounded-card border-2 border-dashed border-line p-4 text-center">
-          <span class="grid size-14 place-items-center rounded-full bg-primary text-on-primary"><Plus class="size-7" :stroke-width="2.5" /></span>
+        <RouterLink to="/app/people/new" class="press group flex h-full min-h-48 flex-col items-center justify-center gap-3 rounded-card border-2 border-dashed border-line p-4 text-center transition-colors duration-200 ease-soft hover:border-primary hover:bg-indigo-soft/60">
+          <span class="grid size-14 place-items-center rounded-full bg-primary text-on-primary shadow-[0_6px_16px_-6px_rgb(91_95_239/0.6)] transition-transform duration-300 ease-soft group-hover:rotate-90"><Plus class="size-7" :stroke-width="2.5" /></span>
           <span class="text-body font-semibold">{{ t('people.add') }}</span>
         </RouterLink>
       </li>

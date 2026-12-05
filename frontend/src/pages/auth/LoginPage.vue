@@ -143,7 +143,7 @@ const onEmailCode = (e: Event) => {
   emailCode.value = (e.target as HTMLInputElement).value.replace(/\D/g, '').slice(0, 6)
   if (emailCode.value.length === 6) verifyEmail()
 }
-const field = 'h-14 w-full rounded-full border-[1.5px] bg-surface-2 px-5 text-ink placeholder:text-muted focus:outline-none focus-visible:border-indigo'
+const field = 'h-14 w-full rounded-full border-[1.5px] bg-surface-2 px-5 text-ink placeholder:text-muted field-focus focus:outline-none focus-visible:border-indigo'
 </script>
 
 <template>
@@ -151,7 +151,7 @@ const field = 'h-14 w-full rounded-full border-[1.5px] bg-surface-2 px-5 text-in
     <div class="safe-t relative mx-auto flex w-full max-w-md flex-1 flex-col px-5 pt-8 pb-8 lg:flex-none">
       <div class="flex items-center justify-between gap-3">
         <div class="flex items-center gap-3">
-          <img src="/app-icon-192.png" alt="" width="44" height="44" class="size-11 rounded-thumb" />
+          <img src="/app-icon-192.png" alt="" width="44" height="44" class="mx-bounce size-11 rounded-thumb shadow-soft" />
           <span class="text-h3">Umutpa</span>
         </div>
         <button v-if="step !== 'code'" type="button" class="press inline-flex min-h-12 items-center gap-1 text-body font-semibold text-indigo"
@@ -162,12 +162,12 @@ const field = 'h-14 w-full rounded-full border-[1.5px] bg-surface-2 px-5 text-in
 
       <!-- код семьи -->
       <template v-if="step === 'code'">
-        <div class="mt-auto pt-16 lg:mt-10 lg:pt-0">
+        <div class="mx-rise mt-auto pt-16 lg:mt-10 lg:pt-0">
           <h1 class="text-h1">{{ t('login.title') }}</h1>
           <p class="mt-3 text-body text-muted">{{ t('login.subtitle') }}</p>
         </div>
-        <p v-if="notice" class="mt-6 rounded-tile bg-surface p-4 text-small" role="status">{{ notice }}</p>
-        <form class="mt-8" novalidate @submit.prevent="submitCode">
+        <p v-if="notice" class="mx-pop mt-6 rounded-tile bg-surface shadow-soft p-4 text-small" role="status">{{ notice }}</p>
+        <form class="mx-rise mt-8 [--d:90ms]" novalidate @submit.prevent="submitCode">
           <CodeInput v-model="code" :label="t('login.code')" :invalid="!!error" @enter="submitCode" />
           <ErrorText :text="error" />
           <p class="mt-2 text-caption text-muted">
@@ -180,37 +180,37 @@ const field = 'h-14 w-full rounded-full border-[1.5px] bg-surface-2 px-5 text-in
             <Button v-if="!ticket" variant="secondary" block @click="openTelegramBot()"><Send class="size-5" /> {{ t('action.open_tg') }}</Button>
           </div>
         </form>
-        <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
+        <div class="mx-rise mt-6 flex flex-wrap items-center justify-between gap-3 [--d:180ms]">
           <RouterLink to="/new" class="press inline-flex min-h-12 items-center text-body font-semibold text-indigo">{{ t('login.new_family') }}</RouterLink>
           <LangSwitch />
         </div>
-        <RouterLink to="/pro/login" class="press mt-2 inline-flex min-h-12 items-center gap-2 text-body font-semibold text-muted"><Stethoscope class="size-5" aria-hidden="true" /> {{ t('pro.staff_enter') }}</RouterLink>
+        <RouterLink to="/pro/login" class="press mx-rise mt-2 inline-flex min-h-12 items-center gap-2 text-body font-semibold text-muted transition-colors hover:text-ink [--d:220ms]"><Stethoscope class="size-5" aria-hidden="true" /> {{ t('pro.staff_enter') }}</RouterLink>
       </template>
 
       <!-- кто вы -->
       <template v-else-if="step === 'who' && who">
-        <div class="pt-12">
+        <div class="mx-rise pt-12">
           <h1 class="text-h1">{{ t('auth.who_title') }}</h1>
           <p class="mt-3 text-body text-muted">{{ t('auth.who_sub', { name: who.elder_name }) }}</p>
         </div>
-        <ul class="mt-8 space-y-3">
+        <ul class="stagger mt-8 space-y-3">
           <li v-for="r in who.relatives" :key="r.id">
-            <button type="button" class="press flex min-h-16 w-full items-center gap-4 rounded-card bg-surface px-4 py-3 text-left disabled:opacity-60"
+            <button type="button" class="press card-link flex min-h-16 w-full items-center gap-4 rounded-card bg-surface shadow-soft px-4 py-3 text-left disabled:opacity-60"
               :disabled="loading" @click="pick(r.id)">
               <span class="grid size-12 shrink-0 place-items-center rounded-full bg-primary text-h3 text-on-primary" aria-hidden="true">{{ initial(r.name) }}</span>
               <span class="min-w-0 flex-1">
                 <span class="block truncate text-body font-semibold">{{ r.name }}</span>
                 <span v-if="r.relation" class="block truncate text-small text-muted">{{ rel(r.relation) }}</span>
               </span>
-              <ChevronRight class="size-5 shrink-0 text-muted" />
+              <ChevronRight class="chev-nudge size-5 shrink-0 text-muted" />
             </button>
           </li>
           <li>
-            <button type="button" class="press flex min-h-16 w-full items-center gap-4 rounded-card border-[1.5px] border-dashed border-line px-4 py-3 text-left"
+            <button type="button" class="press group flex min-h-16 w-full items-center gap-4 rounded-card border-[1.5px] border-dashed border-line px-4 py-3 text-left transition-colors duration-200 hover:border-primary hover:bg-indigo-soft/60"
               @click="go('new')">
               <span class="grid size-12 shrink-0 place-items-center rounded-full bg-surface-2" aria-hidden="true"><UserPlus class="size-5" /></span>
               <span class="flex-1 text-body font-semibold">{{ t('auth.new_member') }}</span>
-              <ChevronRight class="size-5 shrink-0 text-muted" />
+              <ChevronRight class="chev-nudge size-5 shrink-0 text-muted" />
             </button>
           </li>
         </ul>
@@ -219,11 +219,11 @@ const field = 'h-14 w-full rounded-full border-[1.5px] bg-surface-2 px-5 text-in
 
       <!-- новый участник -->
       <template v-else-if="step === 'new'">
-        <div class="pt-12">
+        <div class="mx-rise pt-12">
           <h1 class="text-h1">{{ t('auth.new_title') }}</h1>
           <p class="mt-3 text-body text-muted">{{ t('auth.new_sub') }}</p>
         </div>
-        <form class="mt-8 space-y-6 rounded-card bg-surface p-5" novalidate @submit.prevent="join">
+        <form class="mx-rise mt-8 space-y-6 rounded-card bg-surface shadow-soft p-5 [--d:90ms]" novalidate @submit.prevent="join">
           <div>
             <label for="join-name" class="block text-body font-semibold">{{ t('new.your_name') }}</label>
             <input id="join-name" v-model="myName" type="text" maxlength="60" autocomplete="given-name" placeholder="Ерлан"
@@ -238,18 +238,18 @@ const field = 'h-14 w-full rounded-full border-[1.5px] bg-surface-2 px-5 text-in
 
       <!-- почта -->
       <template v-else-if="step === 'email'">
-        <div class="mt-auto pt-16 lg:mt-10 lg:pt-0">
+        <div class="mx-rise mt-auto pt-16 lg:mt-10 lg:pt-0">
           <h1 class="text-h1">{{ t('auth.email_title') }}</h1>
           <p class="mt-3 text-body text-muted">{{ t('auth.email_sub') }}</p>
         </div>
-        <form class="mt-8 space-y-4" novalidate @submit.prevent="sentTo ? verifyEmail() : sendEmail()">
+        <form class="mx-rise mt-8 space-y-4 [--d:90ms]" novalidate @submit.prevent="sentTo ? verifyEmail() : sendEmail()">
           <div>
             <label for="login-email" class="mb-2 block text-small font-semibold">{{ t('auth.email') }}</label>
             <input id="login-email" v-model="email" type="email" inputmode="email" autocomplete="email" placeholder="name@mail.kz"
               :class="[field, 'border-transparent']" :readonly="!!sentTo" @focus="sentTo = null" />
           </div>
           <template v-if="sentTo">
-            <p class="text-small text-muted" role="status">{{ t('auth.email_sent', { email: sentTo }) }}</p>
+            <p class="mx-fade text-small text-muted" role="status">{{ t('auth.email_sent', { email: sentTo }) }}</p>
             <div>
               <label for="login-email-code" class="mb-2 block text-small font-semibold">{{ t('auth.email_code') }}</label>
               <input id="login-email-code" :value="emailCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6"

@@ -61,8 +61,8 @@ async function submit() {
         <RouterLink to="/" class="flex items-center gap-2 text-h3 font-bold"><img src="/app-icon-192.png" alt="" class="size-9 rounded-xl" /> Umutpa</RouterLink>
         <LangSwitch />
       </div>
-      <div class="mt-10 rounded-card bg-surface p-6 shadow-soft">
-        <span class="grid size-12 place-items-center rounded-2xl bg-indigo-soft text-primary"><Stethoscope class="size-6" aria-hidden="true" /></span>
+      <div class="mx-rise mt-10 rounded-card bg-surface p-6 shadow-soft">
+        <span class="mx-bounce grid size-12 place-items-center rounded-2xl bg-indigo-soft text-primary [--d:150ms]"><Stethoscope class="size-6" aria-hidden="true" /></span>
         <h1 class="mt-4 text-h1">{{ t('pro.login_title') }}</h1>
         <p class="mt-2 text-small text-muted">{{ t('pro.login_sub') }}</p>
         <p v-if="checking" class="mt-6 text-small text-muted">{{ t('common.loading') }}</p>
@@ -79,15 +79,15 @@ async function submit() {
           <Button type="submit" block :loading="loading">{{ t('pro.sign_in') }}</Button>
         </form>
       </div>
-      <RouterLink to="/pro/volunteer/signup" class="press mt-4 flex items-center gap-3 rounded-card bg-lime p-5 text-ink">
+      <RouterLink to="/pro/volunteer/signup" class="press card-link mx-rise mt-4 flex items-center gap-3 rounded-card bg-lime p-5 text-ink [--d:120ms]">
         <HandHeart class="size-6 shrink-0 text-lime-ink" aria-hidden="true" />
         <span class="min-w-0">
           <span class="block font-semibold">{{ t('pro.be_volunteer') }}</span>
           <span class="block text-small text-muted">{{ t('pro.be_volunteer_sub') }}</span>
         </span>
       </RouterLink>
-      <RouterLink to="/rating" class="press mt-3 flex items-center justify-center gap-2 text-small font-semibold text-primary"><Trophy class="size-4" aria-hidden="true" /> {{ t('rating.link') }}</RouterLink>
-      <RouterLink to="/login" class="mt-6 text-center text-small font-semibold text-primary">{{ t('pro.family_login') }}</RouterLink>
+      <RouterLink to="/rating" class="press mx-rise mt-3 flex items-center justify-center gap-2 text-small font-semibold text-primary hover:underline [--d:180ms]"><Trophy class="size-4" aria-hidden="true" /> {{ t('rating.link') }}</RouterLink>
+      <RouterLink to="/login" class="mx-rise mt-6 text-center text-small font-semibold text-primary hover:underline [--d:220ms]">{{ t('pro.family_login') }}</RouterLink>
     </div>
   </AuthShell>
 </template>

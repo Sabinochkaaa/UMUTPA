@@ -14,6 +14,7 @@ import { useElder } from '../../composables/elder/useElder'
 import { useElderShell } from '../../composables/elder/useElderShell'
 import ElderLayout from '../../components/elder/ElderLayout.vue'
 import ElderButton from '../../components/elder/ElderButton.vue'
+import Speaker, { type SpeakerState } from '../../components/speaker/Speaker.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -96,6 +97,12 @@ onBeforeUnmount(() => { rec.cancel(); audio.stop() })
 const switchMode = () => router.replace({ query: { m: mode.value === 'ask' ? 'talk' : 'ask' } })
 const home = () => router.replace(`/e/${elder.token.value}`)
 const lost = () => { audio.stop(); void router.push(`/e/${elder.token.value}/lost`) }
+// колонка-собеседник: кольцо показывает, слушает она, думает или говорит
+const speaker = computed<SpeakerState>(() => {
+  if (rec.recording.value) return 'listening'
+  if (busy.value) return 'thinking'
+  return audio.speaking.value ? 'speaking' : 'idle'
+})
 const status = computed(() => {
   if (rec.recording.value) return t('elder.listening')
   if (busy.value) return t('elder.processing')
@@ -113,8 +120,13 @@ const status = computed(() => {
 
   <ElderLayout v-else>
     <template #hero>
-      <h1 class="text-elder-title font-bold tracking-[-0.02em]">{{ mode === 'ask' ? t('companion.ask_title') : t('companion.talk_title') }}</h1>
-      <p class="mt-2 text-elder-body text-white/90" role="status">{{ status }}</p>
+      <div class="flex items-center gap-4">
+        <div class="min-w-0 flex-1">
+          <h1 class="text-elder-title font-bold tracking-[-0.02em]">{{ mode === 'ask' ? t('companion.ask_title') : t('companion.talk_title') }}</h1>
+          <p class="mt-2 text-elder-body text-white/90" role="status">{{ status }}</p>
+        </div>
+        <Speaker :state="speaker" dark class="w-24 shrink-0 animate-float" data-test="speaker" :data-state="speaker" />
+      </div>
     </template>
 
     <img
@@ -126,9 +138,9 @@ const status = computed(() => {
       {{ last.memory.title }}<template v-if="last.memory.year"> · {{ last.memory.year }}</template>
     </p>
 
-    <p v-if="heard" class="mb-3 rounded-card bg-surface-2 p-4 text-elder-body text-muted" data-test="heard">«{{ heard }}»</p>
+    <p v-if="heard" :key="heard" class="mb-3 animate-slide-in rounded-card bg-surface-2 p-4 text-elder-body text-muted" data-test="heard">«{{ heard }}»</p>
 
-    <section v-if="last" class="rounded-card bg-surface p-5 shadow-soft" aria-live="polite" data-test="answer">
+    <section v-if="last" :key="last.answer" class="animate-fade-up rounded-card bg-surface p-5 shadow-soft" aria-live="polite" data-test="answer">
       <p class="text-elder-phrase font-semibold leading-snug">{{ last.answer }}</p>
     </section>
     <!-- «где я»: сразу большая кнопка записки для прохожего -->
@@ -144,7 +156,7 @@ const status = computed(() => {
 
     <p v-if="failed" class="mt-3 rounded-card bg-coral p-4 text-elder-body text-coral-ink" role="alert">{{ failed }}</p>
 
-    <div class="mt-5 flex flex-wrap gap-2">
+    <div class="stagger mt-5 flex flex-wrap gap-2">
       <button
         v-for="c in chips" :key="c" type="button" :disabled="busy || rec.recording.value"
         class="press min-h-14 rounded-full border border-line bg-surface px-5 text-elder-body font-semibold shadow-soft disabled:opacity-50"

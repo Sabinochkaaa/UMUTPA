@@ -96,17 +96,17 @@ const avatarTones = ['bg-indigo-soft text-primary', 'bg-lime text-lime-ink', 'bg
           <p v-if="family" class="truncate text-h3"><span class="font-normal text-muted">{{ greeting }},</span> {{ family.me.name }}</p>
           <p class="truncate text-caption text-muted first-letter:uppercase">{{ dateLine }}</p>
         </div>
-        <RouterLink to="/app/add" class="press inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-primary px-5 text-small font-semibold text-on-primary shadow-[0_6px_16px_-6px_rgb(91_95_239/0.6)]">
-          <Plus class="size-5" :stroke-width="2.25" aria-hidden="true" /> {{ t('nav.add') }}
+        <RouterLink to="/app/add" class="press btn btn-primary group inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-primary px-5 text-small font-semibold text-on-primary shadow-[0_6px_16px_-6px_rgb(91_95_239/0.6)]">
+          <Plus class="size-5 transition-transform duration-300 ease-soft group-hover:rotate-90" :stroke-width="2.25" aria-hidden="true" /> {{ t('nav.add') }}
         </RouterLink>
-        <RouterLink to="/app" class="press relative grid size-11 shrink-0 place-items-center rounded-full bg-canvas text-ink hover:bg-surface-2" :aria-label="missedCount ? `${t('desk.missed_badge')}: ${missedCount}` : t('nav.today')" :title="t('desk.missed_badge')">
+        <RouterLink to="/app" class="press relative grid size-11 shrink-0 place-items-center rounded-full bg-canvas text-ink transition-colors hover:bg-surface-2" :aria-label="missedCount ? `${t('desk.missed_badge')}: ${missedCount}` : t('nav.today')" :title="t('desk.missed_badge')">
           <Bell class="size-5" :stroke-width="1.75" aria-hidden="true" />
-          <span v-if="missedCount" class="absolute top-2 right-2.5 size-2.5 rounded-full bg-coral-strong ring-2 ring-surface" />
+          <span v-if="missedCount" class="mx-pop absolute top-2 right-2.5 size-2.5 rounded-full bg-coral-strong ring-2 ring-surface" />
         </RouterLink>
-        <RouterLink v-if="family" to="/app/family" class="press flex shrink-0 items-center gap-2.5 rounded-full py-1 pr-3 pl-1 hover:bg-surface-2">
+        <RouterLink v-if="family" to="/app/family" class="press group flex shrink-0 items-center gap-2.5 rounded-full py-1 pr-3 pl-1 transition-colors hover:bg-surface-2">
           <span class="grid size-10 place-items-center rounded-full bg-indigo-soft text-h3 font-bold text-primary">{{ family.me.name.charAt(0) }}</span>
           <span class="max-w-36 truncate text-small font-semibold">{{ family.me.name }}</span>
-          <Settings class="size-4 text-muted" aria-hidden="true" />
+          <Settings class="size-4 text-muted transition-transform duration-500 ease-soft group-hover:rotate-45" aria-hidden="true" />
         </RouterLink>
       </div>
     </header>
@@ -115,7 +115,7 @@ const avatarTones = ['bg-indigo-soft text-primary', 'bg-lime text-lime-ink', 'bg
       <!-- левая колонка, lg -->
       <aside class="no-scrollbar sticky top-[96px] hidden max-h-[calc(100dvh-96px)] flex-col gap-4 self-start overflow-y-auto pb-6 lg:flex">
         <!-- карточка близкого, как профиль в референсе -->
-        <section v-if="family" class="rounded-card bg-surface p-4 shadow-soft">
+        <section v-if="family" class="mx-rise rounded-card bg-surface p-4 shadow-soft">
           <div class="flex items-center gap-3">
             <img v-if="family.elder_photo_url" :src="family.elder_photo_url" alt="" class="size-12 shrink-0 rounded-2xl object-cover" />
             <span v-else class="grid size-12 shrink-0 place-items-center rounded-2xl bg-indigo-soft text-h2 font-bold text-primary">{{ family.elder_name.charAt(0) }}</span>
@@ -142,11 +142,18 @@ const avatarTones = ['bg-indigo-soft text-primary', 'bg-lime text-lime-ink', 'bg
         </section>
 
         <!-- меню -->
-        <nav class="rounded-card bg-surface p-3 shadow-soft" :aria-label="t('nav.today')">
+        <nav class="relative rounded-card bg-surface p-3 shadow-soft" :aria-label="t('nav.today')">
+          <!-- индикатор активного пункта плавно переезжает между строками -->
+          <span
+            class="nav-ind pointer-events-none absolute inset-x-3 top-3 h-12 rounded-2xl bg-primary shadow-[0_8px_20px_-10px_rgb(91_95_239/0.8)]"
+            :class="tabs.findIndex(isActive) < 0 ? 'opacity-0' : ''"
+            :style="{ transform: `translateY(${Math.max(0, tabs.findIndex(isActive)) * 48}px)` }"
+            aria-hidden="true"
+          />
           <RouterLink
             v-for="tab in tabs" :key="tab.to" :to="tab.to"
-            class="press flex h-12 items-center gap-3 rounded-2xl px-4 font-medium"
-            :class="isActive(tab) ? 'bg-primary text-on-primary shadow-[0_8px_20px_-10px_rgb(91_95_239/0.8)]' : 'text-muted hover:bg-surface-2 hover:text-ink'"
+            class="press relative flex h-12 items-center gap-3 rounded-2xl px-4 font-medium transition-colors duration-300 ease-soft"
+            :class="isActive(tab) ? 'text-on-primary' : 'text-muted hover:bg-surface-2 hover:text-ink'"
             :aria-current="isActive(tab) ? 'page' : undefined"
           >
             <component :is="tab.icon" class="size-5 shrink-0" :stroke-width="isActive(tab) ? 2.25 : 1.75" />
@@ -158,14 +165,14 @@ const avatarTones = ['bg-indigo-soft text-primary', 'bg-lime text-lime-ink', 'bg
           <div class="mx-1 my-3 border-t border-line" />
           <RouterLink
             v-for="x in extraTabs" :key="x.to" :to="x.to"
-            class="press flex h-12 items-center gap-3 rounded-2xl px-4 font-medium"
-            :class="isActive({ to: x.to }) ? 'bg-primary text-on-primary' : 'text-muted hover:bg-surface-2 hover:text-ink'"
+            class="press flex h-12 items-center gap-3 rounded-2xl px-4 font-medium transition-colors duration-200 ease-soft"
+            :class="isActive({ to: x.to }) ? 'nav-pill bg-primary text-on-primary' : 'text-muted hover:bg-surface-2 hover:text-ink'"
           >
             <component :is="x.icon" class="size-5 shrink-0" /> {{ t(x.key) }}
           </RouterLink>
           <RouterLink
-            to="/app/family" class="press flex h-12 items-center gap-3 rounded-2xl px-4 font-medium"
-            :class="isActive({ to: '/app/family' }) ? 'bg-primary text-on-primary' : 'text-muted hover:bg-surface-2 hover:text-ink'"
+            to="/app/family" class="press flex h-12 items-center gap-3 rounded-2xl px-4 font-medium transition-colors duration-200 ease-soft"
+            :class="isActive({ to: '/app/family' }) ? 'nav-pill bg-primary text-on-primary' : 'text-muted hover:bg-surface-2 hover:text-ink'"
           >
             <Settings class="size-5 shrink-0" /> {{ t('nav.family') }}
           </RouterLink>
@@ -181,14 +188,14 @@ const avatarTones = ['bg-indigo-soft text-primary', 'bg-lime text-lime-ink', 'bg
       <main class="mx-auto w-full max-w-[1120px] pb-36 lg:mx-0 lg:max-w-none lg:min-w-0 lg:pb-12">
         <PeopleStrip v-if="showStrip" :cards="cards" class="mb-6 hidden lg:block" />
         <RouterView v-slot="{ Component }">
-          <component :is="Component" />
+          <div :key="route.path" class="page-in"><component :is="Component" /></div>
         </RouterView>
       </main>
 
       <!-- правая колонка, xl -->
       <aside class="no-scrollbar sticky top-[96px] hidden max-h-[calc(100dvh-96px)] flex-col gap-4 self-start overflow-y-auto pb-6 xl:flex">
         <!-- родственники: кто получает оповещения, как «Messages» в референсе -->
-        <section v-if="family" class="rounded-card bg-surface p-4 shadow-soft">
+        <section v-if="family" class="mx-rise rounded-card bg-surface p-4 shadow-soft [--d:80ms]">
           <div class="mb-3 flex items-center justify-between gap-2">
             <h2 class="text-h3">{{ t('family.relatives') }}</h2>
             <RouterLink to="/app/family" class="press grid size-9 place-items-center rounded-full text-muted hover:bg-surface-2" :aria-label="t('nav.family')">
@@ -197,7 +204,7 @@ const avatarTones = ['bg-indigo-soft text-primary', 'bg-lime text-lime-ink', 'bg
           </div>
           <p class="mb-2 text-caption text-muted">{{ t('family.order') }}</p>
           <ul class="space-y-1">
-            <li v-for="(r, idx) in relatives" :key="r.id" class="flex items-center gap-3 rounded-2xl px-1 py-1.5">
+            <li v-for="(r, idx) in relatives" :key="r.id" class="row-hover flex items-center gap-3 rounded-2xl px-1 py-1.5">
               <span class="relative shrink-0">
                 <span class="grid size-10 place-items-center rounded-full text-small font-bold" :class="avatarTones[idx % avatarTones.length]">{{ r.name.charAt(0) }}</span>
                 <span
@@ -216,26 +223,26 @@ const avatarTones = ['bg-indigo-soft text-primary', 'bg-lime text-lime-ink', 'bg
               <span class="grid size-6 shrink-0 place-items-center rounded-full bg-canvas text-caption font-semibold text-muted tabular">{{ idx + 1 }}</span>
             </li>
           </ul>
-          <RouterLink to="/app/family" class="mt-2 inline-flex items-center gap-1 px-1 text-small font-semibold text-primary hover:underline">
-            {{ t('desk.view_all') }} <ChevronRight class="size-4" aria-hidden="true" />
+          <RouterLink to="/app/family" class="mt-2 inline-flex items-center gap-1 px-1 text-small font-semibold group text-primary hover:underline">
+            {{ t('desk.view_all') }} <ChevronRight class="chev-nudge size-4" aria-hidden="true" />
           </RouterLink>
         </section>
 
         <!-- ближайшие дела сегодня, как «Events» -->
-        <section class="rounded-card bg-surface p-4 shadow-soft">
+        <section class="mx-rise rounded-card bg-surface p-4 shadow-soft [--d:160ms]">
           <div class="mb-3 flex items-center justify-between gap-2">
             <h2 class="text-h3">{{ t('desk.upcoming') }}</h2>
             <span v-if="today" class="rounded-full bg-indigo-soft px-2.5 py-1 text-caption font-semibold text-primary tabular">{{ doneCount }}/{{ items.length }}</span>
           </div>
           <div v-if="!today" class="space-y-2" aria-hidden="true">
-            <div v-for="i in 3" :key="i" class="h-12 animate-shimmer rounded-2xl bg-surface-2" />
+            <div v-for="i in 3" :key="i" class="h-12 skeleton rounded-2xl" />
           </div>
           <p v-else-if="!upcoming.length" class="flex items-center gap-3 rounded-2xl bg-canvas p-3 text-small text-muted">
             <TaskIcon icon="check" :size="32" class="size-8" /> {{ t('desk.all_done') }}
           </p>
-          <ul v-else class="space-y-1">
+          <ul v-else class="stagger space-y-1">
             <li v-for="i in upcoming" :key="`${i.task.id}-${i.scheduled_at}`">
-              <RouterLink :to="`/app/tasks/${i.task.id}`" class="press flex items-center gap-3 rounded-2xl p-1.5 hover:bg-canvas">
+              <RouterLink :to="`/app/tasks/${i.task.id}`" class="press flex items-center gap-3 rounded-2xl p-1.5 transition-colors hover:bg-canvas">
                 <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-canvas"><TaskIcon :icon="i.task.icon" :size="28" class="size-7" /></span>
                 <span class="min-w-0 flex-1">
                   <span class="block truncate text-small font-semibold">{{ i.task.title }}</span>
@@ -245,8 +252,8 @@ const avatarTones = ['bg-indigo-soft text-primary', 'bg-lime text-lime-ink', 'bg
               </RouterLink>
             </li>
           </ul>
-          <RouterLink to="/app/schedule" class="mt-2 inline-flex items-center gap-1 px-1 text-small font-semibold text-primary hover:underline">
-            {{ t('nav.schedule') }} <ChevronRight class="size-4" aria-hidden="true" />
+          <RouterLink to="/app/schedule" class="mt-2 inline-flex items-center gap-1 px-1 text-small font-semibold group text-primary hover:underline">
+            {{ t('nav.schedule') }} <ChevronRight class="chev-nudge size-4" aria-hidden="true" />
           </RouterLink>
         </section>
       </aside>
@@ -259,20 +266,20 @@ const avatarTones = ['bg-indigo-soft text-primary', 'bg-lime text-lime-ink', 'bg
           <RouterLink
             v-if="idx === 2"
             to="/app/add"
-            class="press grid size-11 shrink-0 place-items-center rounded-full bg-primary text-on-primary shadow-[0_6px_16px_-6px_rgb(91_95_239/0.6)]"
+            class="press fab-glow grid size-11 shrink-0 place-items-center rounded-full bg-primary text-on-primary shadow-[0_6px_16px_-6px_rgb(91_95_239/0.6)]"
             :aria-label="t('nav.add')"
           >
             <Plus class="size-6" :stroke-width="2.25" />
           </RouterLink>
           <RouterLink
             :to="tab.to"
-            class="press flex h-12 items-center justify-center gap-2 rounded-full transition-[background-color,padding,color] duration-200 ease-soft"
+            class="press flex h-12 items-center justify-center gap-2 rounded-full transition-[background-color,padding,color] duration-300 ease-soft"
             :class="isActive(tab) ? 'bg-indigo-soft px-3.5 text-primary' : 'w-12 text-faint'"
             :aria-label="t(tab.key)" :aria-current="isActive(tab) ? 'page' : undefined"
             @click="haptic.select()"
           >
             <component :is="tab.icon" class="size-6 shrink-0" :stroke-width="isActive(tab) ? 2.25 : 1.75" />
-            <span v-if="isActive(tab)" class="hidden text-small font-semibold min-[360px]:inline">{{ t(tab.key) }}</span>
+            <span v-if="isActive(tab)" class="nav-label hidden text-small font-semibold min-[360px]:inline-block">{{ t(tab.key) }}</span>
           </RouterLink>
         </template>
       </div>

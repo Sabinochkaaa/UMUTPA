@@ -255,28 +255,28 @@ const usesTg = useMainButton({
   text: computed(() => (saved.value && !dirty.value ? t('common.saved') : t('common.save'))),
   onClick: save, loading: saving, disabled: computed(() => !dirty.value || !!phoneError.value || !!emailError.value || !!elderEmailError.value),
 })
-const inputCls = 'h-14 w-full rounded-full border-[1.5px] border-transparent bg-surface-2 px-5 text-ink placeholder:text-muted focus:outline-none focus-visible:border-indigo'
-const selectCls = 'h-12 rounded-full border-[1.5px] border-transparent bg-surface-2 pl-4 pr-3 text-ink focus:outline-none focus-visible:border-indigo'
+const inputCls = 'h-14 w-full rounded-full border-[1.5px] border-transparent bg-surface-2 px-5 text-ink placeholder:text-muted field-focus focus:outline-none focus-visible:border-indigo'
+const selectCls = 'h-12 rounded-full border-[1.5px] border-transparent bg-surface-2 pl-4 pr-3 text-ink field-focus focus:outline-none focus-visible:border-indigo'
 </script>
 
 <template>
   <div class="mx-auto max-w-2xl px-5 pt-6 lg:mx-0 lg:max-w-none lg:px-0 lg:pt-0">
     <BackHeader :title="t('nav.family')" fallback="/app" />
 
-    <div v-if="loadError" class="rounded-card bg-surface p-5">
+    <div v-if="loadError" class="rounded-card bg-surface shadow-soft p-5">
       <ErrorText :text="loadError" />
       <Button class="mt-4" variant="secondary" @click="load">{{ t('common.retry') }}</Button>
     </div>
     <Skeleton v-else-if="!family" :rows="4" h="h-40" />
 
-    <div v-else class="space-y-4">
+    <div v-else class="stagger space-y-4">
       <!-- врач и волонтёры -->
       <nav class="grid grid-cols-2 gap-3 lg:hidden">
-        <RouterLink to="/app/care" class="press flex items-center gap-3 rounded-card bg-indigo-soft p-4 font-semibold text-primary"><Stethoscope class="size-5 shrink-0" aria-hidden="true" /> {{ t('care.nav') }}</RouterLink>
-        <RouterLink to="/app/volunteers" class="press flex items-center gap-3 rounded-card bg-lime p-4 font-semibold text-lime-ink"><HandHeart class="size-5 shrink-0" aria-hidden="true" /> {{ t('vol.nav') }}</RouterLink>
+        <RouterLink to="/app/care" class="press card-link flex items-center gap-3 rounded-card bg-indigo-soft p-4 font-semibold text-primary"><Stethoscope class="size-5 shrink-0" aria-hidden="true" /> {{ t('care.nav') }}</RouterLink>
+        <RouterLink to="/app/volunteers" class="press card-link flex items-center gap-3 rounded-card bg-lime p-4 font-semibold text-lime-ink"><HandHeart class="size-5 shrink-0" aria-hidden="true" /> {{ t('vol.nav') }}</RouterLink>
       </nav>
       <!-- близкий -->
-      <section class="rounded-card bg-surface p-5">
+      <section class="rounded-card bg-surface shadow-soft p-5">
         <div class="mb-4 flex items-center gap-3">
           <img v-if="family.elder_photo_url" :src="family.elder_photo_url" alt="" width="56" height="56" class="size-14 rounded-full object-cover" />
           <h2 class="text-h2">{{ t('family.elder') }}</h2>
@@ -292,7 +292,7 @@ const selectCls = 'h-12 rounded-full border-[1.5px] border-transparent bg-surfac
         </fieldset>
 
         <label for="f-notes" class="mt-5 block text-small font-semibold">{{ t('family.notes') }}</label>
-        <textarea id="f-notes" v-model="form.notes" rows="3" class="mt-2 min-h-24 w-full resize-y rounded-tile border-[1.5px] border-transparent bg-surface-2 px-5 py-4 text-ink focus:outline-none focus-visible:border-indigo" />
+        <textarea id="f-notes" v-model="form.notes" rows="3" class="mt-2 min-h-24 w-full resize-y rounded-tile border-[1.5px] border-transparent bg-surface-2 px-5 py-4 text-ink field-focus focus:outline-none focus-visible:border-indigo" />
         <div class="mt-3 flex flex-wrap gap-2">
           <Chip v-for="x in examples" :key="x" tone="soft" @click="addNote(x)">+ {{ x }}</Chip>
         </div>
@@ -309,7 +309,7 @@ const selectCls = 'h-12 rounded-full border-[1.5px] border-transparent bg-surfac
       </section>
 
       <!-- голос озвучки -->
-      <section v-if="voices.length" class="rounded-card bg-surface p-5">
+      <section v-if="voices.length" class="rounded-card bg-surface shadow-soft p-5">
         <h2 class="text-h2">{{ t('family.voice') }}</h2>
         <p class="mt-1 mb-4 text-small text-muted">{{ t('family.voice_hint') }}</p>
         <VoicePicker :voices="voices" :model-value="voice" :elder-name="family.elder_name" :lang="family.language" :saving="voiceSaving" @update:model-value="setVoice" />
@@ -319,7 +319,7 @@ const selectCls = 'h-12 rounded-full border-[1.5px] border-transparent bg-surfac
       </section>
 
       <!-- телефон близкого -->
-      <section class="rounded-card bg-surface p-5">
+      <section class="rounded-card bg-surface shadow-soft p-5">
         <h2 class="mb-4 text-h2">{{ t('family.phone_link') }}</h2>
         <ElderPhoneLink :url="elderUrl" />
         <ol class="mt-5 space-y-3">
@@ -339,7 +339,7 @@ const selectCls = 'h-12 rounded-full border-[1.5px] border-transparent bg-surfac
       </section>
 
       <!-- календарь -->
-      <section v-if="calUrl" class="rounded-card bg-surface p-5">
+      <section v-if="calUrl" class="rounded-card bg-surface shadow-soft p-5">
         <h2 class="text-h2">{{ t('cal.title') }}</h2>
         <p class="mt-1 text-small text-muted">{{ t('cal.sub', { name: family.elder_name }) }}</p>
         <div class="mt-4 grid gap-3 sm:grid-cols-2">
@@ -356,7 +356,7 @@ const selectCls = 'h-12 rounded-full border-[1.5px] border-transparent bg-surfac
       </section>
 
       <!-- родственники -->
-      <section class="rounded-card bg-surface p-5">
+      <section class="rounded-card bg-surface shadow-soft p-5">
         <h2 class="text-h2">{{ t('family.relatives') }}</h2>
         <p class="mt-1 text-small text-muted">{{ t('family.order') }}. {{ t('more.order_hint') }}</p>
         <ol class="mt-4 divide-y divide-line">
@@ -387,7 +387,7 @@ const selectCls = 'h-12 rounded-full border-[1.5px] border-transparent bg-surfac
       </section>
 
       <!-- мой телефон: для кнопки «Позвонить» на экране пожилого -->
-      <section class="rounded-card bg-surface p-5">
+      <section class="rounded-card bg-surface shadow-soft p-5">
         <label for="f-phone" class="block text-h3">{{ t('family.my_phone') }}</label>
         <p class="mt-1 text-small text-muted">{{ t('family.my_phone_hint', { name: family.elder_name }) }}</p>
         <input
@@ -399,7 +399,7 @@ const selectCls = 'h-12 rounded-full border-[1.5px] border-transparent bg-surfac
       </section>
 
       <!-- моя почта: вход без кода и письма вместо Telegram -->
-      <section class="rounded-card bg-surface p-5">
+      <section class="rounded-card bg-surface shadow-soft p-5">
         <label for="f-email" class="block text-h3">{{ t('family.email') }}</label>
         <p class="mt-1 text-small text-muted">{{ t('family.email_hint') }}</p>
         <input
@@ -412,7 +412,7 @@ const selectCls = 'h-12 rounded-full border-[1.5px] border-transparent bg-surfac
       </section>
 
       <!-- язык интерфейса -->
-      <section class="rounded-card bg-surface p-5">
+      <section class="rounded-card bg-surface shadow-soft p-5">
         <h2 class="mb-3 text-h3">{{ t('family.ui_lang') }}</h2>
         <div class="flex flex-wrap gap-2">
           <Chip v-for="l in SITE_LANGS" :key="l.v" :lang="l.v" :active="locale === l.v" @click="setLang(l.v)">{{ l.name }}</Chip>
@@ -420,7 +420,7 @@ const selectCls = 'h-12 rounded-full border-[1.5px] border-transparent bg-surfac
       </section>
 
       <!-- дополнительно -->
-      <section class="rounded-card bg-surface">
+      <section class="rounded-card bg-surface shadow-soft">
         <button type="button" class="press flex min-h-16 w-full items-center justify-between gap-3 px-5 text-left" :aria-expanded="advanced" aria-controls="advanced" @click="advanced = !advanced">
           <span class="text-h3">{{ t('family.advanced') }}</span>
           <ChevronDown class="size-6 transition-transform duration-200" :class="{ 'rotate-180': advanced }" aria-hidden="true" />
@@ -466,7 +466,7 @@ const selectCls = 'h-12 rounded-full border-[1.5px] border-transparent bg-surfac
       <ErrorText :text="saveError" />
 
       <!-- данные семьи (GDPR) -->
-      <section class="rounded-card bg-surface p-5">
+      <section class="rounded-card bg-surface shadow-soft p-5">
         <h2 class="text-h3">{{ t('family.data') }}</h2>
         <p class="mt-1 text-small text-muted">{{ t('family.data_hint') }}</p>
         <div class="mt-4 space-y-2">

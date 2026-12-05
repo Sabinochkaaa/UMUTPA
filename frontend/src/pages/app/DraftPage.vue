@@ -167,20 +167,20 @@ const tgSecondary = tgMain && !!tg?.isVersionAtLeast('7.10')
 
     <Skeleton v-if="!draft && !loadError" :rows="2" h="h-72" />
 
-    <div v-else-if="loadError" class="rounded-card bg-surface p-5 text-center">
+    <div v-else-if="loadError" class="rounded-card bg-surface shadow-soft p-5 text-center">
       <p class="text-body">{{ t('core.load_error') }}</p>
       <Button class="mt-4" variant="secondary" @click="load">{{ t('common.retry') }}</Button>
     </div>
 
     <template v-else-if="draft">
       <!-- уже подтверждён или отменён -->
-      <div v-if="!pending" class="rounded-card bg-surface p-5">
+      <div v-if="!pending" class="rounded-card bg-surface shadow-soft p-5">
         <p class="text-body">{{ t('core.draft_closed') }}</p>
-        <RouterLink to="/app" class="press mt-4 inline-flex min-h-12 items-center rounded-full bg-primary px-5 font-semibold text-on-primary">{{ t('action.go_home') }}</RouterLink>
+        <RouterLink to="/app" class="press btn btn-primary mt-4 inline-flex min-h-12 items-center rounded-full bg-primary px-5 font-semibold text-on-primary">{{ t('action.go_home') }}</RouterLink>
       </div>
 
       <template v-else>
-        <div class="space-y-3">
+        <div class="stagger space-y-3">
           <DraftTaskCard
             v-for="(task, i) in tasks" :key="i" :model-value="task"
             :elder-name="family.elder_name" :lang="family.language" :ui-lang="locale" :today="today"
@@ -189,13 +189,13 @@ const tgSecondary = tgMain && !!tg?.isVersionAtLeast('7.10')
         </div>
 
         <!-- агент ничего не нашёл -->
-        <div v-if="!tasks.length" class="rounded-card bg-surface p-5">
+        <div v-if="!tasks.length" class="rounded-card bg-surface shadow-soft p-5">
           <p class="text-body">{{ t('core.draft_empty') }}</p>
           <RouterLink to="/app/tasks/new" class="press mt-3 inline-flex min-h-12 items-center font-semibold text-indigo underline underline-offset-4">{{ t('add.manual') }}</RouterLink>
         </div>
 
         <!-- вопрос агента -->
-        <section v-if="draft.question" class="mt-3 rounded-card bg-indigo-soft p-5 text-ink" aria-live="polite">
+        <section v-if="draft.question" class="mx-rise mt-3 rounded-card bg-indigo-soft p-5 text-ink" aria-live="polite">
           <p class="flex items-center gap-2 text-caption font-semibold text-indigo"><Sparkles class="size-4" aria-hidden="true" /> {{ t('draft.asks') }}</p>
           <p class="mt-2 text-h3 break-words">{{ draft.question }}</p>
           <div class="mt-4 flex flex-wrap gap-2">

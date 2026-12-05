@@ -1,0 +1,114 @@
+/* Дополнительные анимации экранов кабинета, входа и экрана близкого.
+   Всё спокойное: 150–600 мс, ease-soft; в циклах — только transform / opacity / box-shadow.
+   Файл подключается вне слоёв, поэтому правила здесь сильнее утилит Tailwind:
+   классы ниже задают только то, что относится к движению. */
+
+/* .stagger из app.css держит transform: none после конца анимации, из-за чего на детях
+   не срабатывают :hover у .lift и :active у .press. Конечное состояние равно обычному,
+   поэтому достаточно backwards. */
+.stagger > * { animation-fill-mode: backwards; }
+
+@keyframes mx-fade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes mx-grow-y { from { clip-path: inset(100% 0 0 0) } to { clip-path: inset(0 0 0 0) } }
+@keyframes mx-grow-x { from { transform: scaleX(0) } to { transform: none } }
+@keyframes mx-ring-draw { from { stroke-dashoffset: var(--ring-len, 264) } }
+@keyframes mx-halo { 0%, 100% { opacity: 0.45; transform: scale(1) } 50% { opacity: 0.9; transform: scale(1.04) } }
+@keyframes mx-pulse-ring { 0% { transform: scale(1); opacity: 0.55 } 70%, 100% { transform: scale(1.45); opacity: 0 } }
+@keyframes mx-cell-pop { 0% { transform: scale(0.96) } 55% { transform: scale(1.03) } 100% { transform: none } }
+@keyframes mx-tick { 0% { transform: scale(0.4) rotate(-20deg); opacity: 0 } 60% { transform: scale(1.15) rotate(0); opacity: 1 } 100% { transform: none; opacity: 1 } }
+@keyframes mx-colon { 0%, 100% { opacity: 1 } 50% { opacity: 0.72 } }
+@keyframes mx-check { from { stroke-dashoffset: var(--len, 60) } to { stroke-dashoffset: 0 } }
+@keyframes mx-circle-in { from { transform: scale(0.7); opacity: 0 } 60% { transform: scale(1.06); opacity: 1 } to { transform: none; opacity: 1 } }
+@keyframes mx-slide-label { from { opacity: 0; transform: translateX(-6px) } to { opacity: 1; transform: none } }
+@keyframes mx-podium { from { transform: scaleY(0.2); opacity: 0 } to { transform: none; opacity: 1 } }
+
+/* ——— появление ——— */
+.mx-fade { animation: mx-fade 320ms var(--ease-soft) backwards; }
+.mx-rise { animation: fade-up 480ms var(--ease-soft) backwards; animation-delay: var(--d, 0ms); }
+.mx-pop { animation: pop 250ms var(--ease-soft) backwards; }
+.mx-bounce { animation: bounce-in 520ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards; animation-delay: var(--d, 0ms); }
+.mx-tick { animation: mx-tick 380ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
+
+/* ——— кнопки и строки ——— */
+.btn { transition: transform 150ms var(--ease-soft), background-color 180ms var(--ease-soft), box-shadow 220ms var(--ease-soft), filter 180ms var(--ease-soft), opacity 150ms; }
+@media (hover: hover) {
+  .btn-primary:hover:not(:disabled) { filter: brightness(1.06); box-shadow: 0 10px 22px -8px rgb(91 95 239 / 0.6); }
+  .btn-soft:hover:not(:disabled) { filter: brightness(0.97); }
+  .btn-white:hover:not(:disabled) { box-shadow: var(--shadow-float); }
+  /* кликабельная карточка: чуть приподнимается, без скачка вёрстки */
+  .card-link { transition: transform 220ms var(--ease-soft), box-shadow 220ms var(--ease-soft), background-color 180ms var(--ease-soft); }
+  .card-link:hover { transform: translateY(-2px); box-shadow: var(--shadow-float); }
+  .card-link:active { transform: scale(0.98); }
+  .row-hover { transition: background-color 180ms var(--ease-soft); }
+  .row-hover:hover { background-color: color-mix(in oklab, var(--color-surface-2) 55%, transparent); }
+  .chev-nudge { transition: transform 220ms var(--ease-soft); }
+  .card-link:hover .chev-nudge, .group:hover .chev-nudge { transform: translateX(3px); }
+}
+
+/* ——— меню ——— */
+.nav-ind { transition: transform 360ms var(--ease-soft), opacity 200ms var(--ease-soft); will-change: transform; }
+.nav-label { animation: mx-slide-label 260ms var(--ease-soft) backwards; }
+.nav-pill { animation: pop 240ms var(--ease-soft) backwards; }
+.seg-ind { transition: transform 300ms var(--ease-soft); }
+
+/* мягкое свечение главной «+» */
+.fab-glow { position: relative; isolation: isolate; }
+.fab-glow::before { content: ""; position: absolute; inset: -5px; z-index: -1; border-radius: inherit; background: radial-gradient(closest-side, rgb(91 95 239 / 0.45), transparent 100%); animation: mx-halo 2.8s ease-in-out infinite; pointer-events: none; }
+
+/* ——— лист ——— */
+.sheet-fade-enter-active, .sheet-fade-leave-active { transition: opacity 240ms var(--ease-soft); }
+.sheet-fade-enter-from, .sheet-fade-leave-to { opacity: 0; }
+
+/* ——— графики ——— */
+.bar-grow { animation: mx-grow-y 620ms var(--ease-soft) backwards; animation-delay: var(--d, 0ms); }
+.bar-grow-x { transform-origin: left; animation: mx-grow-x 700ms var(--ease-soft) backwards; animation-delay: var(--d, 0ms); }
+.ring-draw { animation: mx-ring-draw 900ms var(--ease-soft) 120ms backwards; }
+
+/* ——— вход ——— */
+.code-pop { animation: mx-cell-pop 220ms var(--ease-soft); }
+.field-focus { transition: border-color 180ms var(--ease-soft), box-shadow 180ms var(--ease-soft); }
+.field-focus:focus-visible { box-shadow: 0 0 0 4px rgb(91 95 239 / 0.14); }
+
+/* ——— экран близкого ——— */
+/* «дыхание» вокруг кнопки старта: светится подложка, сама кнопка неподвижна */
+.breathe { position: relative; isolation: isolate; }
+.breathe::before { content: ""; position: absolute; inset: -6px; z-index: -1; border-radius: 9999px; background: rgb(91 95 239 / 0.28); filter: blur(10px); animation: mx-halo 3.2s ease-in-out infinite; pointer-events: none; }
+/* кольцо вокруг иконки дела */
+/* элемент должен быть позиционирован (relative / absolute) */
+.icon-ring::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 3px solid rgb(91 95 239 / 0.45); animation: mx-pulse-ring 2.4s var(--ease-soft) infinite; pointer-events: none; }
+.clock-colon { animation: mx-colon 2s ease-in-out infinite; }
+.sun-float { animation: float 6s ease-in-out infinite; }
+.sun-rays { animation: spin 40s linear infinite; }
+/* нарисованная галочка */
+.check-circle { animation: mx-circle-in 520ms var(--ease-soft) backwards; }
+.check-draw { stroke-dasharray: var(--len, 60); animation: mx-check 520ms var(--ease-soft) 280ms backwards; }
+/* конфетти: слой на весь экран, ничего не перехватывает и не расширяет страницу */
+.confetti { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 5; }
+.confetti > span { position: absolute; top: 0; width: 10px; height: 16px; border-radius: 3px; opacity: 0; animation: confetti 2.6s cubic-bezier(0.3, 0.2, 0.6, 1) forwards; animation-delay: var(--dl, 0ms); }
+.confetti > span:nth-child(3n) { width: 12px; height: 12px; border-radius: 9999px; }
+.confetti > span:nth-child(4n) { width: 8px; height: 20px; }
+/* волны микрофона */
+.sound-bars { display: flex; align-items: center; justify-content: center; gap: 6px; height: 36px; }
+.sound-bars > span { width: 6px; height: 100%; border-radius: 9999px; background: var(--color-primary); transform-origin: center; animation: wave 1.1s ease-in-out infinite; }
+.sound-bars > span:nth-child(2) { animation-delay: -0.9s } .sound-bars > span:nth-child(3) { animation-delay: -0.3s }
+.sound-bars > span:nth-child(4) { animation-delay: -0.7s } .sound-bars > span:nth-child(5) { animation-delay: -0.5s }
+
+/* последняя точка на карте: мягко «дышит» ореол точности (SVG-слой Leaflet не трогаем) */
+@keyframes mx-geo { 0%, 100% { opacity: 1 } 50% { opacity: 0.35 } }
+.geo-pulse { animation: mx-geo 2.4s ease-in-out infinite; }
+
+/* ——— рейтинг ——— */
+.podium-step { transform-origin: bottom; animation: mx-podium 620ms var(--ease-soft) backwards; animation-delay: var(--d, 0ms); }
+
+/* печать: без теней-свечений и недорисованных состояний */
+@media print {
+  .mx-rise, .mx-bounce, .mx-pop, .bar-grow, .bar-grow-x, .ring-draw, .stagger > *, .podium-step { animation: none !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fab-glow::before, .breathe::before, .icon-ring::after { animation: none; }
+  .icon-ring::after { opacity: 0; }
+  .confetti { display: none; }
+  .sound-bars > span { animation: none; transform: scaleY(0.6); }
+  @media (hover: hover) { .card-link:hover { transform: none; } }
+}

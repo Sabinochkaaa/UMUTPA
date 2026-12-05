@@ -20,8 +20,8 @@ const statusTime = computed(() => {
 </script>
 
 <template>
-  <RouterLink :to="`/app/tasks/${item.task.id}`" class="press flex items-start gap-3.5 rounded-card bg-surface p-4 text-ink shadow-soft">
-    <span class="grid size-14 shrink-0 place-items-center rounded-2xl bg-canvas">
+  <RouterLink :to="`/app/tasks/${item.task.id}`" class="press card-link group flex items-start gap-3.5 rounded-card bg-surface p-4 text-ink shadow-soft">
+    <span class="grid size-14 shrink-0 place-items-center rounded-2xl bg-canvas transition-transform duration-300 ease-soft group-hover:scale-105">
       <TaskIcon :icon="item.task.icon" :size="40" class="size-10" />
     </span>
     <span class="min-w-0 flex-1">

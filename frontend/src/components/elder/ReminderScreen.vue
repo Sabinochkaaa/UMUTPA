@@ -25,16 +25,16 @@ const when = computed(() => `${hm(props.event.scheduled_at)} · ${dateLine(new D
 
       <div v-if="event.photo_url" class="relative">
         <img :src="event.photo_url" alt="" class="h-[min(200px,22dvh)] min-h-32 w-full rounded-tile bg-surface-2 object-cover" draggable="false" />
-        <span class="absolute -bottom-5 left-4 flex size-20 items-center justify-center rounded-full bg-indigo-soft ring-4 ring-surface">
+        <span class="icon-ring absolute -bottom-5 left-4 flex size-20 items-center justify-center rounded-full bg-indigo-soft ring-4 ring-surface">
           <TaskIcon :icon="event.icon" :size="64" />
         </span>
       </div>
-      <span v-else class="flex size-20 items-center justify-center rounded-tile bg-indigo-soft">
+      <span v-else class="icon-ring relative flex size-20 items-center justify-center rounded-tile bg-indigo-soft">
         <TaskIcon :icon="event.icon" :size="64" />
       </span>
 
       <div class="relative" :class="event.photo_url ? 'mt-8' : 'mt-4'">
-        <p v-if="note" role="status" class="rounded-tile bg-indigo-soft px-4 py-3 text-elder-body font-semibold">{{ note }}</p>
+        <p v-if="note" role="status" class="mx-pop rounded-tile bg-indigo-soft px-4 py-3 text-elder-body font-semibold">{{ note }}</p>
         <p v-else class="text-elder-phrase" :class="needTap ? 'invisible' : ''">{{ event.phrase }}</p>
         <button
           v-if="needTap && !note"

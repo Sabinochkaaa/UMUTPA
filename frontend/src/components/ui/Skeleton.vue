@@ -5,6 +5,6 @@ withDefaults(defineProps<{ rows?: number; h?: string }>(), { rows: 3, h: 'h-24' 
 
 <template>
   <div class="space-y-3" aria-busy="true">
-    <div v-for="i in rows" :key="i" class="animate-shimmer rounded-card bg-surface-2" :class="h" />
+    <div v-for="i in rows" :key="i" class="skeleton rounded-card" :class="h" />
   </div>
 </template>

@@ -47,12 +47,12 @@ const usesTg = useMainButton({ text: computed(() => t('link.submit')), onClick: 
   <div class="app-h relative overflow-x-hidden bg-canvas">
     <div class="blob-bg pointer-events-none absolute inset-x-0 top-0 h-64 opacity-70" aria-hidden="true" />
     <div class="safe-t relative mx-auto w-full max-w-md px-5 pt-10 pb-10">
-      <img v-if="photo" :src="photo" alt="" width="64" height="64" class="mb-4 size-16 rounded-full" />
-      <img v-else src="/icons/sun.webp" alt="" width="64" height="64" class="mb-4 size-16" />
-      <h1 class="text-h1 break-words">{{ t('link.hello', { name }) }}</h1>
-      <p class="mt-3 text-body text-muted">{{ t('link.text') }}</p>
+      <img v-if="photo" :src="photo" alt="" width="64" height="64" class="mx-bounce mb-4 size-16 rounded-full shadow-soft" />
+      <img v-else src="/icons/sun.webp" alt="" width="64" height="64" class="sun-float mb-4 size-16" />
+      <h1 class="mx-rise text-h1 break-words">{{ t('link.hello', { name }) }}</h1>
+      <p class="mx-rise mt-3 text-body text-muted [--d:60ms]">{{ t('link.text') }}</p>
 
-      <form class="mt-8 space-y-6" novalidate @submit.prevent="submit">
+      <form class="mx-rise mt-8 space-y-6 [--d:120ms]" novalidate @submit.prevent="submit">
         <div>
           <CodeInput v-model="code" :label="t('login.code')" :invalid="!!error && code.length !== 6" @enter="submit" />
         </div>

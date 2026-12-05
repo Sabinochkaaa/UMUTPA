@@ -189,16 +189,16 @@ const usesTg = useMainButton({ text: computed(() => t('common.save')), onClick: 
 
     <Skeleton v-if="loading" :rows="3" h="h-40" />
 
-    <div v-else-if="missing || loadError" class="rounded-card bg-surface p-5">
+    <div v-else-if="missing || loadError" class="rounded-card bg-surface shadow-soft p-5">
       <ErrorText :text="missing ? t('more.card_missing') : loadError" />
       <Button class="mt-4" variant="secondary" @click="missing ? router.replace('/app/people') : load()">
         {{ missing ? t('nav.people') : t('common.retry') }}
       </Button>
     </div>
 
-    <form v-else class="space-y-4" novalidate @submit.prevent="save">
+    <form v-else class="stagger space-y-4" novalidate @submit.prevent="save">
       <!-- фото -->
-      <section class="flex items-center gap-4 rounded-card bg-surface p-5">
+      <section class="flex items-center gap-4 rounded-card bg-surface shadow-soft p-5">
         <div class="w-28 shrink-0"><PersonPhoto :src="photoUrl" :name="name" /></div>
         <div class="min-w-0 flex-1">
           <h2 class="text-body font-semibold">{{ t('card.photo') }}</h2>
@@ -211,10 +211,10 @@ const usesTg = useMainButton({ text: computed(() => t('common.save')), onClick: 
       </section>
 
       <!-- имя и кем приходится -->
-      <section class="rounded-card bg-surface p-5">
+      <section class="rounded-card bg-surface shadow-soft p-5">
         <label for="card-name" class="block text-body font-semibold">{{ t('card.name') }}</label>
         <input id="card-name" v-model="name" type="text" autocomplete="off" placeholder="Айгүл"
-          class="mt-2 h-14 w-full rounded-full border-[1.5px] bg-surface-2 px-5 text-ink placeholder:text-muted focus:outline-none focus-visible:border-indigo"
+          class="mt-2 h-14 w-full rounded-full border-[1.5px] bg-surface-2 px-5 text-ink placeholder:text-muted field-focus focus:outline-none focus-visible:border-indigo"
           :class="tried && !name.trim() ? 'border-coral-ink' : 'border-transparent'" />
         <p v-if="tried && !name.trim()" class="mt-2 text-small font-medium text-coral-ink">{{ t('more.required') }}</p>
 
@@ -227,10 +227,10 @@ const usesTg = useMainButton({ text: computed(() => t('common.save')), onClick: 
       </section>
 
       <!-- фраза -->
-      <section class="rounded-card bg-surface p-5">
+      <section class="rounded-card bg-surface shadow-soft p-5">
         <label for="card-about" class="block text-body font-semibold">{{ t('more.about') }}</label>
         <input id="card-about" v-model="about" type="text" autocomplete="off" :placeholder="t('more.about_ph')"
-          class="mt-2 h-14 w-full rounded-full border-[1.5px] border-transparent bg-surface-2 px-5 text-ink placeholder:text-muted focus:outline-none focus-visible:border-indigo" />
+          class="mt-2 h-14 w-full rounded-full border-[1.5px] border-transparent bg-surface-2 px-5 text-ink placeholder:text-muted field-focus focus:outline-none focus-visible:border-indigo" />
 
         <div class="mt-5 flex flex-wrap items-center justify-between gap-2">
           <label for="card-phrase" class="text-body font-semibold">{{ t('card.phrase') }}</label>
@@ -240,19 +240,19 @@ const usesTg = useMainButton({ text: computed(() => t('common.save')), onClick: 
           </button>
         </div>
         <textarea id="card-phrase" v-model="phrase" rows="3" :placeholder="t('more.phrase_ph')"
-          class="mt-2 min-h-28 w-full resize-y rounded-tile border-[1.5px] border-transparent bg-surface-2 px-5 py-4 text-ink placeholder:text-muted focus:outline-none focus-visible:border-indigo" />
+          class="mt-2 min-h-28 w-full resize-y rounded-tile border-[1.5px] border-transparent bg-surface-2 px-5 py-4 text-ink placeholder:text-muted field-focus focus:outline-none focus-visible:border-indigo" />
         <ErrorText :text="suggestError" />
       </section>
 
       <!-- голос -->
-      <section class="rounded-card bg-surface p-5">
+      <section class="rounded-card bg-surface shadow-soft p-5">
         <h2 class="mb-4 text-body font-semibold">{{ t('card.voice') }}</h2>
         <VoiceRecorder v-model="voice" :existing-url="card?.audio_url ?? null" />
         <p class="mt-4 border-t border-line pt-4 text-small text-muted">{{ t('card.bot_hint', { name: name.trim() || t('card.name') }) }}</p>
       </section>
 
       <!-- видео-кружок: запись прямо здесь, лицо и голос родственника -->
-      <section v-if="!isNew && card" ref="circleSection" class="rounded-card bg-surface p-5" :class="route.query.rec ? 'ring-2 ring-primary' : ''">
+      <section v-if="!isNew && card" ref="circleSection" class="rounded-card bg-surface shadow-soft p-5" :class="route.query.rec ? 'ring-2 ring-primary' : ''">
         <h2 class="text-body font-semibold">{{ mine ? t('circle.mine_title', { name: session.family?.elder_name ?? '' }) : t('card.video') }}</h2>
         <p class="mt-1 mb-4 text-small text-muted">{{ mine ? t('circle.mine_text', { name: session.family?.elder_name ?? '' }) : t('card.video_hint', { name: session.family?.elder_name ?? '' }) }}</p>
         <CircleRecorder ref="circle" :existing-url="card.video_url ?? null" :poster="card.photo_url" :phrase="phrase || card.phrase" :busy="videoBusy"

@@ -82,25 +82,25 @@ const tgMain = useMainButton({ text: mainText, onClick: submit, loading, disable
     <form class="relative" @submit.prevent="submit">
       <textarea
         ref="area" v-model="text" :placeholder="t('add.placeholder')" :aria-label="t('add.title')"
-        class="block min-h-[160px] w-full resize-y rounded-tile border-[1.5px] border-line bg-surface p-4 pr-16 pb-16 text-body text-ink outline-none placeholder:text-muted focus:border-indigo"
+        class="block min-h-[160px] w-full resize-y rounded-tile border-[1.5px] border-line bg-surface p-4 pr-16 pb-16 text-body text-ink shadow-soft outline-none placeholder:text-muted field-focus focus:border-indigo"
         :disabled="loading"
         @keydown.ctrl.enter="submit" @keydown.meta.enter="submit"
       />
       <button
         type="submit" :aria-label="t('core.send')" :disabled="!canSend || loading"
-        class="press absolute right-3 bottom-3 grid size-12 place-items-center rounded-full bg-primary text-on-primary disabled:opacity-30"
+        class="press btn btn-primary absolute right-3 bottom-3 grid size-12 place-items-center rounded-full bg-primary text-on-primary shadow-[0_6px_16px_-6px_rgb(91_95_239/0.5)] disabled:opacity-30 disabled:shadow-none"
       >
         <Loader2 v-if="loading" class="size-5 animate-spin" aria-hidden="true" />
         <ArrowRight v-else class="size-5" :stroke-width="2.5" aria-hidden="true" />
       </button>
     </form>
 
-    <p v-if="loading" class="mt-3 flex items-center gap-2 text-small font-medium text-indigo" role="status">
+    <p v-if="loading" class="mx-fade mt-3 flex items-center gap-2 text-small font-medium text-indigo" role="status">
       <Loader2 class="size-4 animate-spin" aria-hidden="true" /> {{ t('add.reading') }}
     </p>
 
     <!-- фото рецепта -->
-    <div v-if="image" class="mt-4 flex items-center gap-3 rounded-tile bg-surface p-3">
+    <div v-if="image" class="mx-pop mt-4 flex items-center gap-3 rounded-tile bg-surface shadow-soft p-3">
       <img :src="image" alt="" class="size-14 rounded-thumb object-cover" />
       <span class="min-w-0 flex-1 text-small font-medium">{{ t('core.photo_attached') }}</span>
       <button type="button" class="press grid size-12 place-items-center rounded-full bg-surface-2" :aria-label="t('draft.remove')" @click="image = null">
@@ -109,22 +109,22 @@ const tgMain = useMainButton({ text: mainText, onClick: submit, loading, disable
     </div>
 
     <div class="mt-4 flex flex-wrap gap-2">
-      <button type="button" class="press inline-flex min-h-12 items-center gap-2 rounded-full border-[1.5px] border-line bg-surface px-4 text-small font-semibold" :disabled="loading" @click="fileInput?.click()">
+      <button type="button" class="press inline-flex min-h-12 items-center gap-2 rounded-full border-[1.5px] border-line bg-surface px-4 text-small font-semibold transition-colors duration-200 hover:border-primary hover:text-primary" :disabled="loading" @click="fileInput?.click()">
         <Camera class="size-5" aria-hidden="true" /> {{ t('add.photo') }}
       </button>
       <input ref="fileInput" type="file" accept="image/*" capture="environment" class="hidden" @change="pickPhoto" />
-      <button type="button" class="press inline-flex min-h-12 items-center gap-2 rounded-full border-[1.5px] border-dashed border-line px-4 text-small font-semibold text-muted" :aria-expanded="voiceNote" @click="voiceNote = !voiceNote">
+      <button type="button" class="press inline-flex min-h-12 items-center gap-2 rounded-full border-[1.5px] border-dashed border-line px-4 text-small font-semibold text-muted transition-colors duration-200 hover:border-primary hover:text-primary" :aria-expanded="voiceNote" @click="voiceNote = !voiceNote">
         <Mic class="size-5" aria-hidden="true" /> {{ t('add.voice') }}
       </button>
     </div>
-    <p v-if="voiceNote" class="mt-2 text-small text-muted">{{ t('core.voice_note') }}</p>
+    <p v-if="voiceNote" class="mx-fade mt-2 text-small text-muted">{{ t('core.voice_note') }}</p>
 
-    <div class="no-scrollbar -mx-5 mt-5 flex gap-2 overflow-x-auto px-5 pb-1">
+    <div class="stagger no-scrollbar -mx-5 mt-5 flex gap-2 overflow-x-auto px-5 pb-1">
       <Chip v-for="k in tpl" :key="k" tone="soft" :disabled="loading" @click="insert(k)">+ {{ t(chipLabel[k]) }}</Chip>
     </div>
 
     <!-- ошибка: словами и с выходом -->
-    <div v-if="error" role="alert" class="mt-5 rounded-tile bg-surface p-4">
+    <div v-if="error" role="alert" class="mx-rise mt-5 rounded-tile bg-surface shadow-soft p-4">
       <p class="text-small font-medium text-coral-ink">{{ error === 'agent' ? t('add.agent_down') : t('error.network') }}</p>
     </div>
 

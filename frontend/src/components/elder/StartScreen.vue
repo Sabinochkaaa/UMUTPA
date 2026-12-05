@@ -23,11 +23,15 @@ const name = computed(() => poll.value?.elder_name ?? '')
     </template>
 
     <div class="relative mb-2 flex min-h-44 flex-1 items-center justify-center overflow-hidden rounded-card bg-surface shadow-soft" aria-hidden="true">
-      <img src="/icons/sun.webp" alt="" width="144" height="144" class="size-36 select-none" draggable="false" />
+      <span class="absolute size-52 animate-glow rounded-full bg-amber blur-2xl" />
+      <img src="/icons/sun.webp" alt="" width="144" height="144" class="sun-float relative size-36 select-none" draggable="false" />
     </div>
 
     <template #actions>
-      <ElderButton variant="ink" big @click="$emit('start')">{{ t('elder.start') }}</ElderButton>
+      <!-- мягкое «дыхание» подложки; сама кнопка неподвижна -->
+      <div class="breathe rounded-full">
+        <ElderButton variant="ink" big @click="$emit('start')">{{ t('elder.start') }}</ElderButton>
+      </div>
       <p class="-mt-1 text-[1.375rem] leading-7 font-medium text-muted">{{ t('elder.start_hint') }}</p>
     </template>
   </ElderLayout>

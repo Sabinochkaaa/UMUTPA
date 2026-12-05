@@ -88,7 +88,7 @@ const home = () => router.replace(`/e/${elder.token.value}`)
     </template>
 
     <!-- записка для прохожего -->
-    <section class="rounded-card bg-surface p-5 shadow-soft" :lang="lang">
+    <section class="mx-rise rounded-card bg-surface p-5 shadow-soft" :lang="lang">
       <p class="text-elder-title font-bold leading-tight tracking-[-0.02em]">{{ tp('lost.p_hello', lang, { name }) }}</p>
       <p class="mt-3 text-elder-phrase">{{ tp('lost.p_help', lang) }}</p>
       <template v-if="res?.home_address">
@@ -101,7 +101,7 @@ const home = () => router.replace(`/e/${elder.token.value}`)
       </template>
     </section>
 
-    <section class="mt-4 rounded-card bg-surface-2 p-4" :lang="other">
+    <section class="mx-rise mt-4 rounded-card bg-surface-2 p-4 [--d:90ms]" :lang="other">
       <p class="text-elder-body font-bold">{{ tp('lost.p_hello', other, { name }) }}</p>
       <p class="mt-1 text-elder-body">{{ tp('lost.p_help', other) }}</p>
     </section>

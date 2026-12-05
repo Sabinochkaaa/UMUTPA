@@ -16,7 +16,7 @@ async function copy() {
 </script>
 
 <template>
-  <div class="rounded-card bg-lime p-5 text-ink" role="status">
+  <div class="mx-pop rounded-card bg-lime p-5 text-ink" role="status">
     <div class="flex items-start gap-3">
       <KeyRound class="mt-0.5 size-5 shrink-0 text-lime-ink" aria-hidden="true" />
       <div class="min-w-0 flex-1">

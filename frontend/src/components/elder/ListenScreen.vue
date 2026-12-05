@@ -32,6 +32,7 @@ const wave = (k: number) => (reduced.value
         {{ mode === 'listening' ? t('elder.listening') : t('elder.processing') }}
       </h1>
       <p v-if="mode === 'listening'" class="mt-4 text-elder-body">{{ t('elder.say_hint') }}</p>
+      <div v-if="mode === 'listening'" class="sound-bars mt-6" aria-hidden="true"><span v-for="b in 5" :key="b" /></div>
     </div>
 
     <template #actions>

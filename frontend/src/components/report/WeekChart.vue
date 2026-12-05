@@ -23,8 +23,8 @@ const rows = computed(() => props.bars.map((b) => ({
 <template>
   <figure>
     <div class="flex items-end justify-between gap-1.5 sm:gap-3" aria-hidden="true">
-      <div v-for="r in rows" :key="r.date" class="flex min-w-0 flex-1 flex-col items-center">
-        <div class="flex w-full max-w-11 flex-col justify-end" :style="{ height: `${H + 4}px` }">
+      <div v-for="(r, i) in rows" :key="r.date" class="flex min-w-0 flex-1 flex-col items-center">
+        <div class="bar-grow flex w-full max-w-11 flex-col justify-end" :style="{ height: `${H + 4}px`, '--d': `${120 + i * 60}ms` }">
           <div v-if="r.missed" class="missed grid w-full place-items-center rounded-t-[10px] text-caption font-bold text-ink" :class="{ 'rounded-b-[10px]': !r.done }" :style="{ height: `${Math.max(r.hMissed, 22)}px` }">{{ r.missed }}</div>
           <div v-if="r.done" class="grid w-full place-items-center bg-lime text-caption font-bold text-ink" :class="[r.missed ? 'mt-0.5 rounded-b-[10px]' : 'rounded-[10px]']" :style="{ height: `${Math.max(r.hDone, 22)}px` }">{{ r.done }}</div>
           <div v-if="!r.done && !r.missed" class="h-1 w-full rounded-full bg-line" />

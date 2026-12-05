@@ -7,7 +7,6 @@ import { Building2, Plus, ShieldCheck } from 'lucide-vue-next'
 import { pro, errorCode, type AdminStats, type Clinic, type NewPassword } from '../../api/pro'
 import Button from '../../components/ui/Button.vue'
 import ErrorText from '../../components/ui/ErrorText.vue'
-import Skeleton from '../../components/ui/Skeleton.vue'
 import PasswordNotice from '../../components/pro/PasswordNotice.vue'
 import { card, field, label } from '../../components/pro/ui'
 
@@ -79,14 +78,14 @@ async function toggle(c: Clinic) {
     </header>
     <ErrorText :text="loadError" />
 
-    <section class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+    <section class="stagger grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
       <template v-if="stats">
-        <div v-for="x in tiles" :key="x.key" class="rounded-card p-4" :class="x.tone">
-          <p class="text-display tabular">{{ stats[x.key] as number }}</p>
+        <div v-for="x in tiles" :key="x.key" class="lift rounded-card p-4" :class="x.tone">
+          <p v-count="(stats[x.key] as number)" class="text-display tabular">{{ stats[x.key] as number }}</p>
           <p class="mt-1 text-caption font-semibold opacity-80">{{ t(`pro.stat.${x.key}`) }}</p>
         </div>
       </template>
-      <template v-else><Skeleton v-for="i in 10" :key="i" class="h-24 rounded-card" /></template>
+      <template v-else><div v-for="i in 10" :key="i" class="skeleton h-24 rounded-card" aria-hidden="true" /></template>
     </section>
 
     <PasswordNotice v-if="issued" :name="issued.staff.name" :login="issued.staff.login" :password="issued.password" @close="issued = null" />
@@ -97,7 +96,7 @@ async function toggle(c: Clinic) {
         <Button size="sm" variant="secondary" @click="open = !open"><Plus class="size-4" aria-hidden="true" /> {{ t('pro.add_clinic') }}</Button>
       </div>
 
-      <form v-if="open" class="mb-6 grid gap-3 rounded-2xl bg-canvas p-4 sm:grid-cols-2" @submit.prevent="create">
+      <form v-if="open" class="mx-rise mb-6 grid gap-3 rounded-2xl bg-canvas p-4 sm:grid-cols-2" @submit.prevent="create">
         <div class="sm:col-span-2"><label :class="label" for="c-name">{{ t('pro.clinic_name') }}</label><input id="c-name" v-model="form.name" :class="field" :placeholder="t('pro.clinic_name_ph')" maxlength="120" /></div>
         <div><label :class="label" for="c-city">{{ t('pro.city') }}</label><input id="c-city" v-model="form.city" :class="field" maxlength="60" /></div>
         <div><label :class="label" for="c-district">{{ t('pro.district') }}</label><input id="c-district" v-model="form.district" :class="field" maxlength="80" /></div>
@@ -111,10 +110,10 @@ async function toggle(c: Clinic) {
         </div>
       </form>
 
-      <div v-if="!clinics" class="space-y-2"><Skeleton v-for="i in 3" :key="i" class="h-16 rounded-2xl" /></div>
+      <div v-if="!clinics" class="space-y-2"><div v-for="i in 3" :key="i" class="skeleton h-16 rounded-2xl" aria-hidden="true" /></div>
       <p v-else-if="!clinics.length" class="rounded-2xl bg-canvas p-4 text-small text-muted">{{ t('pro.no_clinics') }}</p>
       <ul v-else class="divide-y divide-line">
-        <li v-for="c in clinics" :key="c.id" class="flex flex-wrap items-center gap-3 py-3">
+        <li v-for="c in clinics" :key="c.id" class="row-hover flex flex-wrap items-center gap-3 py-3">
           <div class="min-w-0 flex-1 basis-52">
             <p class="font-semibold" :class="!c.active && 'text-faint line-through'">{{ c.name }}</p>
             <p class="text-caption text-muted">{{ [c.city, c.district, c.address].filter(Boolean).join(' · ') }}</p>

@@ -17,7 +17,7 @@ const time = computed(() => {
 </script>
 
 <template>
-  <RouterLink :to="`/app/tasks/${item.task.id}`" class="press flex min-h-16 items-center gap-3 rounded-tile bg-surface px-4 py-3 text-ink">
+  <RouterLink :to="`/app/tasks/${item.task.id}`" class="press card-link flex min-h-16 items-center gap-3 rounded-tile bg-surface shadow-soft px-4 py-3 text-ink">
     <span class="w-14 shrink-0 text-body font-semibold tabular">{{ f.hhmm(item.scheduled_at, tz) }}</span>
     <span class="min-w-0 flex-1">
       <span class="block text-body font-semibold break-words">{{ item.task.title }}</span>

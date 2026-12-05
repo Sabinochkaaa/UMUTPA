@@ -109,7 +109,7 @@ function draw() {
   if (pts.length > 1) L.polyline(pts, { color: '#5b5fef', weight: 4, opacity: 0.55, dashArray: '2 8', lineCap: 'round' }).addTo(layer!)
   if (g.last) {
     const out = g.inside === false
-    L.circle([g.last.lat, g.last.lng], { radius: Math.max(g.last.accuracy, 10), stroke: false, fillColor: out ? '#ff6b5b' : '#9be15d', fillOpacity: 0.2 }).addTo(layer!)
+    L.circle([g.last.lat, g.last.lng], { radius: Math.max(g.last.accuracy, 10), stroke: false, fillColor: out ? '#ff6b5b' : '#9be15d', fillOpacity: 0.2, className: 'geo-pulse' }).addTo(layer!)
     L.circleMarker([g.last.lat, g.last.lng], { radius: 11, color: '#fff', weight: 4, fillColor: out ? '#ff6b5b' : '#2f9e44', fillOpacity: 1 })
       .bindTooltip(name.value, { permanent: true, direction: 'top', offset: [0, -12] }).addTo(layer!)
   }
@@ -132,7 +132,7 @@ onBeforeUnmount(() => { map?.remove(); map = null })
 
     <!-- выключено: объясняем и просим согласие -->
     <section v-else-if="geo && !geo.enabled" class="rounded-card bg-surface p-5 shadow-soft">
-      <span class="grid size-14 place-items-center rounded-full bg-indigo-soft text-primary"><MapPin class="size-7" /></span>
+      <span class="icon-ring relative grid size-14 place-items-center rounded-full bg-indigo-soft text-primary"><MapPin class="size-7" /></span>
       <h2 class="mt-4 text-h2">{{ t('map.off_title', { name }) }}</h2>
       <p class="mt-2 text-body text-muted">{{ t('map.off_text') }}</p>
       <Button class="mt-5" block :loading="busy" @click="patch({ enabled: true })">{{ t('map.enable') }}</Button>
@@ -157,7 +157,7 @@ onBeforeUnmount(() => { map?.remove(); map = null })
 
       <div ref="mapEl" class="relative z-0 mt-4 h-[min(420px,55dvh)] overflow-hidden rounded-card bg-surface-2 shadow-soft" role="img" :aria-label="t('map.where', { name })" />
 
-      <a v-if="googleUrl" :href="googleUrl" target="_blank" rel="noopener" class="press mt-3 inline-flex min-h-12 items-center gap-2 rounded-full bg-indigo-soft px-5 text-small font-semibold text-primary">
+      <a v-if="googleUrl" :href="googleUrl" target="_blank" rel="noopener" class="press btn btn-soft mt-3 inline-flex min-h-12 items-center gap-2 rounded-full bg-indigo-soft px-5 text-small font-semibold text-primary">
         <ExternalLink class="size-4" /> {{ t('map.open_google') }}
       </a>
 
@@ -179,7 +179,7 @@ onBeforeUnmount(() => { map?.remove(); map = null })
         <label for="home-address" class="text-h3">{{ t('map.address') }}</label>
         <p class="mt-1 text-small text-muted">{{ t('map.address_hint', { name }) }}</p>
         <input id="home-address" v-model="address" maxlength="200" :placeholder="t('map.address_ph')" autocomplete="street-address"
-          class="mt-3 h-14 w-full rounded-full border-[1.5px] border-transparent bg-surface-2 px-5 text-ink placeholder:text-muted focus:outline-none focus-visible:border-indigo"
+          class="mt-3 h-14 w-full rounded-full border-[1.5px] border-transparent bg-surface-2 px-5 text-ink placeholder:text-muted field-focus focus:outline-none focus-visible:border-indigo"
           @input="addressSaved = false" />
         <div class="mt-3 flex items-center gap-3">
           <Button size="sm" type="submit" :disabled="busy || address.trim() === (geo.home_address ?? '')">{{ t('common.save') }}</Button>

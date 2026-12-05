@@ -44,16 +44,17 @@ async function submit() {
 </script>
 
 <template>
-  <div class="app-h bg-canvas">
-    <div class="safe-t mx-auto w-full max-w-md px-5 pt-6 pb-10">
+  <div class="app-h relative overflow-x-hidden bg-canvas">
+    <div class="blob-bg pointer-events-none absolute inset-x-0 top-0 h-64 opacity-70" aria-hidden="true" />
+    <div class="safe-t relative mx-auto w-full max-w-md px-5 pt-6 pb-10">
       <RouterLink to="/pro/login" class="press inline-flex items-center gap-2 text-small font-semibold text-muted"><ArrowLeft class="size-4" aria-hidden="true" /> {{ t('common.back') }}</RouterLink>
-      <h1 class="mt-4 text-h1">{{ t('pro.signup_title') }}</h1>
+      <h1 class="mx-rise mt-4 text-h1">{{ t('pro.signup_title') }}</h1>
       <p class="mt-2 text-small text-muted">{{ t('pro.signup_sub') }}</p>
-      <div class="mt-4 flex gap-3 rounded-card bg-indigo-soft p-4 text-small">
+      <div class="mx-rise mt-4 flex gap-3 rounded-card bg-indigo-soft p-4 text-small [--d:80ms]">
         <ShieldCheck class="size-5 shrink-0 text-primary" aria-hidden="true" />
         <p>{{ t('pro.signup_safety') }}</p>
       </div>
-      <form class="mt-6 space-y-4" @submit.prevent="submit">
+      <form class="mx-rise mt-6 space-y-4 rounded-card bg-surface p-5 shadow-soft [--d:140ms]" @submit.prevent="submit">
         <div><label :class="label" for="v-name">{{ t('pro.full_name') }}</label><input id="v-name" v-model="form.name" :class="field" autocomplete="name" maxlength="80" /></div>
         <div><label :class="label" for="v-phone">{{ t('pro.phone') }}</label><input id="v-phone" v-model="form.phone" :class="field" type="tel" placeholder="+7 7xx xxx xx xx" maxlength="20" /></div>
         <div><label :class="label" for="v-district">{{ t('pro.district') }}</label><input id="v-district" v-model="form.district" :class="field" :placeholder="t('pro.district_ph')" maxlength="80" /></div>

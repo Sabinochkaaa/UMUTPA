@@ -98,15 +98,15 @@ const fieldErr = (v: string) => tried.value && !v.trim()
           </RouterLink>
           <LangSwitch />
         </div>
-        <h1 class="relative mt-10 text-display">{{ t('more.new_title') }}</h1>
-        <p class="relative mt-2 text-body text-muted">{{ t('more.new_sub') }}</p>
+        <h1 class="mx-rise relative mt-10 text-display">{{ t('more.new_title') }}</h1>
+        <p class="mx-rise relative mt-2 text-body text-muted [--d:60ms]">{{ t('more.new_sub') }}</p>
 
-        <form class="relative mt-8 space-y-6" novalidate @submit.prevent="create">
-          <div class="rounded-card bg-surface p-5">
+        <form class="stagger relative mt-8 space-y-6" novalidate @submit.prevent="create">
+          <div class="rounded-card bg-surface shadow-soft p-5">
             <label for="elder-name" class="block text-body font-semibold">{{ t('new.elder_name') }}</label>
             <p id="elder-hint" class="mt-1 text-small text-muted">{{ t('new.elder_hint') }}</p>
             <input id="elder-name" v-model="elderName" type="text" autocomplete="off" placeholder="Сәуле апа" aria-describedby="elder-hint"
-              class="mt-3 h-14 w-full rounded-full border-[1.5px] bg-surface-2 px-5 text-ink placeholder:text-muted focus:outline-none focus-visible:border-indigo"
+              class="mt-3 h-14 w-full rounded-full border-[1.5px] bg-surface-2 px-5 text-ink placeholder:text-muted field-focus focus:outline-none focus-visible:border-indigo"
               :class="fieldErr(elderName) ? 'border-coral-ink' : 'border-transparent'" />
             <p v-if="fieldErr(elderName)" class="mt-2 text-small font-medium text-coral-ink">{{ t('more.required') }}</p>
 
@@ -118,10 +118,10 @@ const fieldErr = (v: string) => tried.value && !v.trim()
             </fieldset>
           </div>
 
-          <div class="rounded-card bg-surface p-5">
+          <div class="rounded-card bg-surface shadow-soft p-5">
             <label for="my-name" class="block text-body font-semibold">{{ t('new.your_name') }}</label>
             <input id="my-name" v-model="myName" type="text" autocomplete="given-name" placeholder="Айгүл"
-              class="mt-3 h-14 w-full rounded-full border-[1.5px] bg-surface-2 px-5 text-ink placeholder:text-muted focus:outline-none focus-visible:border-indigo"
+              class="mt-3 h-14 w-full rounded-full border-[1.5px] bg-surface-2 px-5 text-ink placeholder:text-muted field-focus focus:outline-none focus-visible:border-indigo"
               :class="fieldErr(myName) ? 'border-coral-ink' : 'border-transparent'" />
             <p v-if="fieldErr(myName)" class="mt-2 text-small font-medium text-coral-ink">{{ t('more.required') }}</p>
 
@@ -142,18 +142,18 @@ const fieldErr = (v: string) => tried.value && !v.trim()
             <div class="mt-1 flex items-center justify-between gap-3">
               <span class="tabular font-mono text-h2 tracking-[0.25em]">{{ result.code }}</span>
               <Button variant="secondary" size="sm" @click="copyCode">
-                <Check v-if="copied === 'code'" class="size-5" /><Copy v-else class="size-5" />
+                <Check v-if="copied === 'code'" class="mx-tick size-5" /><Copy v-else class="size-5" />
                 {{ copied === 'code' ? t('common.copied') : t('common.copy') }}
               </Button>
             </div>
           </div>
           <Button variant="secondary" block @click="invite">
-            <Check v-if="copied === 'invite'" class="size-5" /><UserPlus v-else class="size-5" />
+            <Check v-if="copied === 'invite'" class="mx-tick size-5" /><UserPlus v-else class="size-5" />
             {{ copied === 'invite' ? t('common.copied') : t('new.invite') }}
           </Button>
         </SuccessScreen>
 
-        <section class="mt-6 rounded-card bg-surface p-5">
+        <section class="mx-rise mt-6 rounded-card bg-surface shadow-soft p-5 [--d:300ms]">
           <h2 class="text-h3">{{ t('new.elder_link', { name: elderName }) }}</h2>
           <p class="mt-1 mb-4 text-small text-muted">{{ t('more.elder_link_hint') }}</p>
           <ElderPhoneLink :url="elderUrl" />
