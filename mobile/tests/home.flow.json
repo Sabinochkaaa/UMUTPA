@@ -1,0 +1,8 @@
+{ "steps": [
+  { "expect": { "screen": "home", "text": "Umutpa" }, "screenshot": "home.png" },
+  { "tap": "relink", "expect": { "screen": "elder-setup" } },
+  { "type": "link", "text": "hello" },
+  { "tap": "save", "expect": { "text": "Сілтеме дұрыс емес" } },
+  { "fill": "link", "text": "https://umutpa-site.vercel.app/e/demo-elder-7K2Q9M-c2VjcmV0LXRva2Vu" },
+  { "tap": "save", "expect": { "notText": "Сілтеме дұрыс емес" } }
+] }
