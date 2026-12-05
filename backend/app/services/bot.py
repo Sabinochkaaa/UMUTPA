@@ -60,6 +60,8 @@ class Bot:
         # Дата, выбранная в календаре кнопкой «➕ Напоминание»: следующее сообщение — на этот день.
         # В памяти процесса (одна реплика); после перезапуска родственник просто выберет день снова.
         self._pending_day: dict[int, tuple[date, datetime]] = {}
+        # Создание семьи прямо в чате: tg_id → (имя близкого или None, когда начали).
+        self._onboarding: dict[int, tuple[str | None, datetime]] = {}
 
     # ---------------------------------------------------------------- настройка при старте
 
@@ -168,7 +170,7 @@ class Bot:
             if cmd == "/start":
                 await self._start(session, msg, arg.strip(), linked, private)
             elif linked is None:
-                await self._send(chat_id, bt.t(lang, "start"))
+                await self._send(chat_id, bt.t(lang, "start"), self._onboarding_rows(lang))
             elif cmd == "/today":
                 await self._today(session, chat_id, *linked)
             elif cmd == "/report":
@@ -185,10 +187,7 @@ class Bot:
         if not private:
             return  # в семейной группе бот только публикует уведомления
         if linked is None:
-            if text and normalize_family_code(text) is not None:
-                await self._start(session, msg, text, None, private)
-            else:
-                await self._send(chat_id, bt.t(lang, "start"))
+            await self._unlinked_message(session, msg, text, lang)
             return
         f, rel = linked
         action = bm.menu_action(text) if text else None
@@ -218,7 +217,7 @@ class Bot:
             if linked:
                 await self._help(chat_id, lang)
             else:
-                await self._send(chat_id, bt.t(lang, "start"), self._open_app(lang))
+                await self._send(chat_id, bt.t(lang, "start"), self._onboarding_rows(lang))
             return
         if not private:
             # /start <код> в группе от участника этой семьи: группа становится семейным чатом.
@@ -244,6 +243,68 @@ class Bot:
             return
         await self._send(chat_id, bt.t(rel.language, "linked", name=f.elder_name))
         await self._help(chat_id, rel.language)
+
+    # ---------------------------------------------------------------- семья прямо в чате
+
+    def _onboarding_rows(self, lang: str) -> list[list[Btn]]:
+        return [[Btn(bt.t(lang, "btn_new_family"), callback_data="f:new")],
+                [Btn(bt.t(lang, "btn_have_code"), callback_data="f:code")]]
+
+    def _onboarding_state(self, tg_id: int) -> tuple[str | None, datetime] | None:
+        state = self._onboarding.get(tg_id)
+        if state is not None and self.clock() - state[1] > PENDING_DAY_TTL:
+            self._onboarding.pop(tg_id, None)
+            return None
+        return state
+
+    async def _unlinked_message(self, session: Any, msg: dict[str, Any], text: str, lang: str) -> None:
+        """Пишет человек без семьи: шаг создания семьи, код семьи или подсказка с кнопками."""
+        chat_id, tg_id = msg["chat"]["id"], msg["from"]["id"]
+        state = self._onboarding_state(tg_id)
+        if state is not None and state[0] is None and text:
+            name = " ".join(text.split())
+            if len(name) > 60:
+                await self._send(chat_id, bt.t(lang, "bad_name"))
+                return
+            self._onboarding[tg_id] = (name, self.clock())
+            await self._send(chat_id, bt.t(lang, "ask_elder_lang", name=name),
+                             [[Btn("Қазақша", callback_data="f:lang:kk"), Btn("Русский", callback_data="f:lang:ru")]])
+            return
+        if text and normalize_family_code(text) is not None:
+            await self._start(session, msg, text, None, True)
+            return
+        await self._send(chat_id, bt.t(lang, "not_linked"), self._onboarding_rows(lang))
+
+    async def _onboarding_callback(self, session: Any, user: dict[str, Any], parts: list[str], chat_id: Any) -> str:
+        tg_id = int(user.get("id") or 0)
+        lang = _lang(None, user)
+        if not isinstance(chat_id, int) or not tg_id:
+            return ""
+        if parts[1:] == ["code"]:
+            self._onboarding.pop(tg_id, None)
+            await self._send(chat_id, bt.t(lang, "ask_code"))
+        elif parts[1:] == ["new"]:
+            self._onboarding[tg_id] = (None, self.clock())
+            await self._send(chat_id, bt.t(lang, "ask_elder_name"))
+        elif len(parts) == 3 and parts[1] == "lang" and parts[2] in ("kk", "ru"):
+            state = self._onboarding_state(tg_id)
+            if state is None or not state[0]:
+                self._onboarding[tg_id] = (None, self.clock())
+                await self._send(chat_id, bt.t(lang, "ask_elder_name"))
+                return ""
+            if self._limited("families", tg_id):
+                return bt.t(lang, "agent_down")
+            ctx = Ctx(session=session, settings=self.settings, media=self.media, now=self.clock())
+            body = s.NewFamilyIn(elder_name=state[0], language=parts[2],  # type: ignore[arg-type]
+                                 relative_name=str(user.get("first_name") or "—")[:60], ui_language=lang,
+                                 consent=True)
+            f, rel = await family.create(ctx, body, bot_telegram_id=tg_id)
+            self._onboarding.pop(tg_id, None)
+            base = str(self.settings.public_base_url).rstrip("/")
+            await self._send(chat_id, bt.t(lang, "family_created", code=f.code, name=f.elder_name,
+                                           elder_url=f"{base}/e/{family.elder_token_of(f)}"))
+            await self._help(chat_id, rel.language)
+        return ""
 
     async def _help(self, chat_id: int, lang: str) -> None:
         """Подсказка и постоянное меню внизу чата. Mini App открывается кнопкой меню бота."""
@@ -484,6 +545,10 @@ class Bot:
         toast = ""
         linked = await self._linked(session, int(user.get("id") or 0))
         try:
+            if data.startswith("f:"):
+                if linked is None:
+                    toast = await self._onboarding_callback(session, user, data.split(":"), chat_id)
+                return
             if linked is None:
                 toast = bt.t(_lang(None, user), "bad_code")
                 return
