@@ -1,0 +1,160 @@
+"""Настройки приложения из переменных окружения.
+
+Приложение не стартует с неполным или небезопасным окружением: в staging и
+production все секреты обязательны, `PUBLIC_BASE_URL` только https, демо-сид
+запрещён. Значения секретов хранятся как `SecretStr` и не попадают в repr/логи.
+"""
+
+from __future__ import annotations
+
+from enum import StrEnum
+from functools import lru_cache
+from typing import Annotated, Self
+
+from pydantic import AnyHttpUrl, Field, PostgresDsn, SecretStr, field_validator, model_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+
+class Environment(StrEnum):
+    development = "development"
+    test = "test"
+    staging = "staging"
+    production = "production"
+
+
+MIN_SECRET_LEN = 32
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        case_sensitive=False,
+    )
+
+    # --- окружение
+    env: Environment = Environment.development
+    log_level: str = "INFO"
+    log_json: bool = True
+    app_version: str = Field(default="dev", validation_alias="RAILWAY_GIT_COMMIT_SHA")
+
+    # --- HTTP
+    public_base_url: AnyHttpUrl = AnyHttpUrl("http://localhost:8000")
+    cors_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)
+    max_body_bytes: int = 1_000_000          # JSON и формы без файлов
+    max_upload_bytes: int = 10_000_000       # фото и аудио
+    request_timeout_seconds: float = 60.0
+    enable_docs: bool | None = None          # None → включено везде, кроме production
+    frontend_dist_dir: str = "../frontend/dist"   # собранный Vue; в Docker — /app/static
+
+    # --- база
+    database_url: PostgresDsn = PostgresDsn("postgresql+asyncpg://app:app@localhost:5432/app")
+    # Прямое подключение или session pooler Supabase: миграции и advisory lock планировщика.
+    direct_database_url: PostgresDsn | None = None
+    db_pool_size: int = 5
+    db_max_overflow: int = 5
+    db_pool_timeout_seconds: float = 10.0
+    db_statement_timeout_ms: int = 15_000
+    # Supavisor в transaction mode не поддерживает prepared statements.
+    db_disable_prepared_statements: bool = True
+    db_ssl_required: bool | None = None      # None → требовать TLS в staging и production
+    # CA Supabase (prod-ca-2021.crt) для verify-full; без него — sslmode=require.
+    db_ssl_root_cert: str | None = None
+
+    # --- секреты и внешние сервисы
+    openai_api_key: SecretStr | None = None
+    openai_text_model: str = "gpt-6.1-terra"
+    openai_tts_model: str = "gpt-4o-mini-tts"
+    openai_tts_voice: str = "marin"
+    openai_stt_model: str = "gpt-transcribe"
+    ai_disabled: bool = False
+
+    telegram_bot_token: SecretStr | None = None
+    telegram_webhook_secret: SecretStr | None = None
+    bot_username: str = ""
+    miniapp_short_name: str = ""
+
+    jwt_secret: SecretStr | None = None
+    # Предыдущий ключ: токены, подписанные им, принимаются до истечения — ротация без разлогина.
+    jwt_secret_previous: SecretStr | None = None
+
+    supabase_url: AnyHttpUrl | None = None
+    supabase_service_key: SecretStr | None = None
+    supabase_storage_bucket: str = "media"
+
+    sentry_dsn: SecretStr | None = None
+    sentry_traces_sample_rate: float = 0.0
+
+    # --- продукт
+    demo_miss_seconds: int = 20
+    seed_demo: bool = False
+    scheduler_enabled: bool = True
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def _split_origins(cls, v: object) -> object:
+        if isinstance(v, str):
+            return [o.strip() for o in v.split(",") if o.strip()]
+        return v
+
+    @field_validator("cors_origins")
+    @classmethod
+    def _no_wildcard(cls, v: list[str]) -> list[str]:
+        if "*" in v:
+            raise ValueError("CORS_ORIGINS: '*' запрещён, перечислите домены явно")
+        return v
+
+    @property
+    def is_production(self) -> bool:
+        return self.env is Environment.production
+
+    @property
+    def is_deployed(self) -> bool:
+        return self.env in (Environment.staging, Environment.production)
+
+    @property
+    def docs_enabled(self) -> bool:
+        return self.enable_docs if self.enable_docs is not None else not self.is_production
+
+    @property
+    def ssl_required(self) -> bool:
+        return self.db_ssl_required if self.db_ssl_required is not None else self.is_deployed
+
+    @property
+    def migrations_database_url(self) -> str:
+        return str(self.direct_database_url or self.database_url)
+
+    @model_validator(mode="after")
+    def _check_deployed(self) -> Self:
+        if not self.is_deployed:
+            return self
+        problems: list[str] = []
+        required: dict[str, object] = {
+            "OPENAI_API_KEY": self.openai_api_key,
+            "TELEGRAM_BOT_TOKEN": self.telegram_bot_token,
+            "TELEGRAM_WEBHOOK_SECRET": self.telegram_webhook_secret,
+            "JWT_SECRET": self.jwt_secret,
+            "SUPABASE_URL": self.supabase_url,
+            "SUPABASE_SERVICE_KEY": self.supabase_service_key,
+            "DIRECT_DATABASE_URL": self.direct_database_url,
+        }
+        problems += [f"{name} не задан" for name, value in required.items() if not value]
+        if not self.bot_username:
+            problems.append("BOT_USERNAME не задан")
+        if self.public_base_url.scheme != "https":
+            problems.append("PUBLIC_BASE_URL должен быть https")
+        secrets_to_check = (("JWT_SECRET", self.jwt_secret), ("TELEGRAM_WEBHOOK_SECRET", self.telegram_webhook_secret))
+        for name, secret in secrets_to_check:
+            if secret is not None and len(secret.get_secret_value()) < MIN_SECRET_LEN:
+                problems.append(f"{name} короче {MIN_SECRET_LEN} символов")
+        if self.seed_demo and self.is_production:
+            problems.append("SEED_DEMO запрещён в production")
+        if problems:
+            raise ValueError("Небезопасное окружение: " + "; ".join(problems))
+        return self
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    return Settings()
