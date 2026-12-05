@@ -7,7 +7,7 @@ FastAPI + PostgreSQL (Supabase) + APScheduler + aiogram + OpenAI. Источни
 ```bash
 cd backend
 uv sync                         # Python 3.12, зависимости строго по uv.lock
-cp ../.env.example ../.env      # локальные значения; .env не коммитится
+cp .env.example .env            # локальные значения; .env не коммитится
 uv run alembic upgrade head
 uv run uvicorn app.main:app --reload --workers 1
 uv run pytest -q                # нужен PostgreSQL: TEST_DATABASE_URL (по умолчанию app:app@localhost/app_test)

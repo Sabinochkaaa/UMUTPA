@@ -1,7 +1,114 @@
 <script setup lang="ts">
-// TODO
+// 3.8 Кто это? Фото со свечением, имя, кем приходится, фраза голосом родственника.
+// Листать кнопками; свайп только дополнительно. Напоминание возвращает на главный экран.
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useSwipe } from '@vueuse/core'
+import { ChevronLeft, ChevronRight, Home, Play } from 'lucide-vue-next'
+import { api, ApiError } from '../../api'
+import type { Card } from '../../api/types'
+import { useAudioUnlock } from '../../composables/useAudioUnlock'
+import { usePolling } from '../../composables/usePolling'
+import { useElder } from '../../composables/elder/useElder'
+import { useElderShell } from '../../composables/elder/useElderShell'
+import ElderLayout from '../../components/elder/ElderLayout.vue'
+import ElderButton from '../../components/elder/ElderButton.vue'
+
+const route = useRoute()
+const router = useRouter()
+const elder = useElder()
+const { t, speechLang, activeEvent, relationWord } = elder
+const audio = useAudioUnlock()
+
+useElderShell()
+elder.setToken(String(route.params.token))
+usePolling(elder.refresh, 10_000)
+
+const home = () => router.replace(`/e/${elder.token.value}`)
+
+// Пришло напоминание — оно заменяет любой экран
+watch(activeEvent, (ev) => { if (ev) void home() }, { immediate: true })
+
+const cards = ref<Card[] | null>(null)
+const failed = ref(false)
+const i = ref(0)
+async function load() {
+  try {
+    cards.value = await api.elderCards(elder.token.value)
+    failed.value = false
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) elder.badToken.value = true
+    failed.value = true
+  }
+}
+void load()
+
+const card = computed(() => cards.value?.[i.value] ?? null)
+const n = computed(() => cards.value?.length ?? 0)
+
+function go(d: number) {
+  if (!n.value) return
+  audio.stop()
+  i.value = (i.value + d + n.value) % n.value
+}
+function listen() {
+  const c = card.value
+  if (!c) return
+  void audio.play({ url: c.audio_url, text: c.phrase, lang: speechLang.value, chime: false })
+}
+
+const photoEl = ref<HTMLElement | null>(null)
+const { direction } = useSwipe(photoEl, {
+  threshold: 60,
+  onSwipeEnd: () => {
+    if (direction.value === 'left') go(1)
+    else if (direction.value === 'right') go(-1)
+  },
+})
+
+onBeforeUnmount(() => audio.stop())
 </script>
 
 <template>
-  <div class="p-5 text-h2">WhoPage</div>
+  <div v-if="elder.badToken.value" class="flex min-h-dvh items-center bg-elder">
+    <div class="mx-auto w-full max-w-[480px] px-6 py-12 text-ink">
+      <p lang="kk" class="text-elder-phrase font-semibold">Сілтеме жұмыс істемейді. Туыстарыңыздан жаңасын сұраңыз.</p>
+      <p lang="ru" class="mt-6 text-elder-body text-muted">Ссылка не работает. Попросите родственника прислать новую.</p>
+    </div>
+  </div>
+
+  <ElderLayout v-else>
+    <div class="flex items-baseline justify-between gap-4 text-elder-body">
+      <h1 class="font-bold">{{ t('elder.who') }}</h1>
+      <p v-if="n" class="tabular text-muted">{{ t('elder.counter', { i: i + 1, n }) }}</p>
+    </div>
+
+    <div v-if="!cards" class="flex flex-1 items-center justify-center">
+      <p class="text-elder-title" role="status">{{ failed ? t('elder.no_internet') : t('elder.processing') }}</p>
+    </div>
+
+    <div v-else-if="card" :key="card.id" class="flex flex-col items-center text-center animate-pop">
+      <div ref="photoEl" class="relative mt-4 aspect-square w-full max-w-[min(280px,calc(100dvh-35rem))] min-w-40 touch-pan-y">
+        <template v-if="card.photo_url">
+          <img :src="card.photo_url" alt="" class="absolute inset-0 size-full scale-105 rounded-[40px] object-cover opacity-40 blur-2xl" aria-hidden="true" draggable="false" />
+          <img :src="card.photo_url" :alt="card.name" class="relative size-full rounded-[40px] object-cover" draggable="false" />
+        </template>
+        <div v-else class="relative flex size-full items-center justify-center rounded-[40px] bg-surface-2 text-[6rem] font-extrabold text-muted" aria-hidden="true">
+          {{ card.name.charAt(0) }}
+        </div>
+      </div>
+      <h2 class="mt-4 text-elder-title tracking-[-0.02em]">{{ card.name }}</h2>
+      <p v-if="relationWord(card.relation)" class="mt-1 text-elder-body text-muted">{{ relationWord(card.relation) }}</p>
+      <p class="mt-3 text-elder-phrase">{{ card.phrase }}</p>
+    </div>
+
+    <template #actions>
+      <ElderButton v-if="card" variant="ink" :icon="Play" @click="listen">{{ t('common.listen') }}</ElderButton>
+      <div v-if="n > 1" class="grid grid-cols-2 gap-4">
+        <ElderButton :icon="ChevronLeft" stack @click="go(-1)">{{ t('elder.prev') }}</ElderButton>
+        <ElderButton :icon="ChevronRight" stack @click="go(1)">{{ t('elder.next_card') }}</ElderButton>
+      </div>
+      <ElderButton :icon="Home" @click="home">{{ t('elder.home') }}</ElderButton>
+    </template>
+  </ElderLayout>
 </template>
