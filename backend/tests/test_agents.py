@@ -309,3 +309,23 @@ async def test_tts_storage_failure_is_not_fatal(monkeypatch):
     monkeypatch.setattr(tts, "synthesize", fake_synth)
     monkeypatch.setattr(tts, "_sink", broken_sink)
     assert await tts.synthesize_to_media("Сәлем", "kk") is None
+
+
+async def test_storage_creates_missing_bucket():
+    import httpx
+
+    from app.services.storage import SupabaseStorage
+
+    calls: list[tuple[str, str]] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        calls.append((req.method, req.url.path))
+        if req.method == "GET":
+            return httpx.Response(400, json={"message": "Bucket not found"})
+        return httpx.Response(200, json={"name": "media"})
+
+    st = SupabaseStorage("https://x.supabase.co", "sb_secret_test", "media")
+    st._client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    await st.ensure_bucket()
+    assert calls == [("GET", "/storage/v1/bucket/media"), ("POST", "/storage/v1/bucket")]
+    await st.aclose()

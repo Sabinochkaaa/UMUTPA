@@ -98,6 +98,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         except Exception as exc:  # noqa: BLE001 — база недоступна на старте: /health/ready покажет
             log.error("db_init_role_failed", error=type(exc).__name__)
         app.state.storage = _make_storage(settings)
+        if isinstance(app.state.storage, SupabaseStorage):
+            await app.state.storage.ensure_bucket()
         app.state.media = Media(app.state.storage)
         set_media_sink(app.state.media.tts_sink())
         telegram: Telegram | None = app.state.telegram_override or _make_telegram(settings)

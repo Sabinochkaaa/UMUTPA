@@ -93,6 +93,19 @@ class SupabaseStorage:
         if r.status_code >= 400:
             log.warning("storage_delete_failed", status=r.status_code, count=len(keys))
 
+    async def ensure_bucket(self) -> None:
+        """Создаёт приватный бакет, если его нет (первый деплой на новый проект Supabase)."""
+        try:
+            r = await self._client.get(f"{self._base}/bucket/{quote(self._bucket)}")
+            if r.status_code == 200:
+                return
+            r = await self._client.post(f"{self._base}/bucket",
+                                        json={"id": self._bucket, "name": self._bucket, "public": False})
+            log.info("storage_bucket_created" if r.status_code < 400 else "storage_bucket_create_failed",
+                     bucket=self._bucket, status=r.status_code)
+        except httpx.HTTPError as exc:
+            log.warning("storage_bucket_check_failed", error_type=type(exc).__name__)
+
     async def probe(self) -> dict[str, str]:
         """Диагностика без секретов: коды ответов Storage на запись, подпись и удаление пробного файла."""
         key = "_probe/check.txt"
