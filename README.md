@@ -8,6 +8,8 @@
 
 ## Запуск сайта
 
+Нужен **Node.js 22 LTS** (минимум 22.12): https://nodejs.org. На Node 20.18 и старше Vite не запускается.
+
 ```bash
 npm run setup     # один раз: зависимости фронтенда
 npm run dev       # http://localhost:5173
