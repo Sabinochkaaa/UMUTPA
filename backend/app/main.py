@@ -112,10 +112,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 await app.state.bot.setup()
             except Exception as exc:  # noqa: BLE001 — Telegram недоступен: сервис всё равно стартует, webhook уже был
                 log.error("telegram_setup_failed", error=type(exc).__name__)
-        if settings.seed_demo:
+        if settings.seed_demo or settings.demo_family:
             from scripts.seed_demo import seed
 
-            await seed(app.state.db, settings)
+            try:
+                await seed(app.state.db, settings, allow_production=settings.demo_family)
+            except Exception as exc:  # noqa: BLE001 — демо не должно мешать запуску сервиса
+                log.error("demo_seed_failed", error=type(exc).__name__)
         app.state.mailer = app.state.mailer_override or make_mailer(settings)
         scheduler = (Scheduler(settings, app.state.db, telegram, app.state.clock, app.state.mailer)
                      if settings.scheduler_enabled else None)

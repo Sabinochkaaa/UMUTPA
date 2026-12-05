@@ -1,11 +1,9 @@
 <script setup lang="ts">
 // 5. Лендинг для жюри. Mobile First, от 1024 px две колонки. Основной язык русский, переключатель «Қаз · Рус».
-import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ArrowRight, Check, Send, Stethoscope } from 'lucide-vue-next'
 import { i18n } from '../../i18n'
-import { MOCK } from '../../api'
 import { openTelegramBot } from '../../composables/useTelegram'
 import LangSwitch from '../../components/auth/LangSwitch.vue'
 import PhoneMockup from '../../components/landing/PhoneMockup.vue'
@@ -21,7 +19,8 @@ if (!localStorage.getItem('umutpa.lang')) {
 
 const { t } = useI18n()
 const DEMO = '7K2Q9M'
-const demoTo = computed(() => (MOCK ? { path: '/login', query: { code: DEMO } } : '/login'))
+// демо-семья «Сәуле апа» есть и на живом сайте: кнопка сразу подставляет её код
+const demoTo = { path: '/login', query: { code: DEMO } }
 
 const steps = [
   { n: 1, icon: 'speech' },
@@ -75,7 +74,7 @@ const team = [
               {{ t('landing.demo') }} <ArrowRight class="size-5" />
             </RouterLink>
           </div>
-          <p v-if="MOCK" class="mt-3 text-caption text-muted">{{ t('more.demo_hint', { code: DEMO }) }}</p>
+          <p class="mt-3 text-caption text-muted">{{ t('more.demo_hint', { code: DEMO }) }}</p>
           <RouterLink to="/pro/login" class="press mt-6 flex items-center gap-3 rounded-card bg-surface/80 p-4 backdrop-blur hover:bg-surface">
             <span class="grid size-11 shrink-0 place-items-center rounded-full bg-lime text-ink"><Stethoscope class="size-5" aria-hidden="true" /></span>
             <span class="min-w-0 flex-1">

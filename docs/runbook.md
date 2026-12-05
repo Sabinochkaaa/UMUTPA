@@ -65,6 +65,7 @@
    | `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` | свой проект | свой проект |
    | `SENTRY_DSN`, `METRICS_TOKEN` | по желанию | рекомендуется |
    | `DEMO_MISS_SECONDS`, `SEED_DEMO` | `20`, можно `true` | `SEED_DEMO` запрещён |
+   | `DEMO_FAMILY` | `true` (по умолчанию) | `true` по умолчанию: демо-семья «Сәуле апа», код 7K2Q9M, создаётся один раз; `false` — не создавать |
    | `PORT` | `8080` (как Target port в Networking) | `8080` |
 
    Приложение **не стартует**, если в staging/production чего-то не хватает или секрет короче 32 символов.
