@@ -1,11 +1,12 @@
 <script setup lang="ts">
-// 4.13 Семья и настройки: близкий, ссылка для телефона + QR, родственники, язык интерфейса, «Дополнительно», выход.
+// 4.13 Семья и настройки: близкий, голос озвучки, ссылка для телефона + QR (и новая ссылка), родственники,
+// мой телефон, язык интерфейса, «Дополнительно», данные семьи (выгрузка, выход из семьи, удаление), выход.
 import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Check, ChevronDown, LogOut, Send, UserPlus } from 'lucide-vue-next'
+import { Check, ChevronDown, Download, LogOut, RefreshCw, Send, Trash2, UserMinus, UserPlus } from 'lucide-vue-next'
 import { api, ApiError } from '../../api'
-import type { Family, Lang, UiLang } from '../../api/types'
+import type { Family, Lang, UiLang, Voice, VoiceId } from '../../api/types'
 import { useSession } from '../../stores/session'
 import { setUiLang } from '../../i18n'
 import { confirmDialog, haptic, inviteLink, useMainButton } from '../../composables/useTelegram'
@@ -16,6 +17,7 @@ import ErrorText from '../../components/ui/ErrorText.vue'
 import Skeleton from '../../components/ui/Skeleton.vue'
 import BackHeader from '../../components/people/BackHeader.vue'
 import ElderPhoneLink from '../../components/people/ElderPhoneLink.vue'
+import VoicePicker from '../../components/people/VoicePicker.vue'
 import { shareOrCopy } from '../../components/people/share'
 
 const { t, te, locale } = useI18n()
@@ -28,8 +30,8 @@ const LANGS: { v: Lang; label: string }[] = [
 const UI_LANGS: { v: UiLang; label: string }[] = [{ v: 'kk', label: 'Қазақша' }, { v: 'ru', label: 'Русский' }]
 const MINUTES = [5, 10, 15, 20, 30, 45, 60]
 
-type Form = Pick<Family, 'elder_name' | 'language' | 'notes' | 'miss_minutes_urgent' | 'miss_minutes_normal' | 'offline_minutes' | 'tz' | 'demo_mode'>
-const form = reactive<Form>({ elder_name: '', language: 'kk', notes: '', miss_minutes_urgent: 15, miss_minutes_normal: 30, offline_minutes: 5, tz: 'Asia/Almaty', demo_mode: false })
+type Form = Pick<Family, 'elder_name' | 'language' | 'notes' | 'miss_minutes_urgent' | 'miss_minutes_normal' | 'offline_minutes' | 'tz' | 'demo_mode'> & { phone: string }
+const form = reactive<Form>({ elder_name: '', language: 'kk', notes: '', miss_minutes_urgent: 15, miss_minutes_normal: 30, offline_minutes: 5, tz: 'Asia/Almaty', demo_mode: false, phone: '' })
 const initial = ref('')
 const loadError = ref<string | null>(null)
 const saving = ref(false)
@@ -42,6 +44,7 @@ function fill(f: Family) {
   Object.assign(form, {
     elder_name: f.elder_name, language: f.language, notes: f.notes, miss_minutes_urgent: f.miss_minutes_urgent,
     miss_minutes_normal: f.miss_minutes_normal, offline_minutes: f.offline_minutes, tz: f.tz, demo_mode: f.demo_mode,
+    phone: f.me.phone ?? '',
   })
   initial.value = JSON.stringify(form)
 }
@@ -60,12 +63,16 @@ const family = computed(() => session.family)
 const dirty = computed(() => !!initial.value && JSON.stringify(form) !== initial.value)
 watch(dirty, (d) => { if (d) saved.value = false })
 
+// телефон для кнопки «Позвонить» на экране пожилого; пусто — кнопки с моим номером не будет
+const PHONE = /^\+?[0-9 ()-]{6,20}$/
+const phoneError = computed(() => (form.phone.trim() && !PHONE.test(form.phone.trim()) ? t('family.phone_invalid') : null))
+
 async function save() {
-  if (!dirty.value || saving.value || !form.elder_name.trim()) return
+  if (!dirty.value || saving.value || !form.elder_name.trim() || phoneError.value) return
   saving.value = true
   saveError.value = null
   try {
-    const f = await api.patchFamily({ ...form, elder_name: form.elder_name.trim() })
+    const f = await api.patchFamily({ ...form, elder_name: form.elder_name.trim(), phone: form.phone.trim() || null })
     session.family = f
     fill(f)
     saved.value = true
@@ -90,6 +97,28 @@ async function setLang(v: UiLang) {
   }
 }
 
+// голос озвучки: сохраняется сразу, как язык интерфейса
+const voices = ref<Voice[]>([])
+const voiceSaving = ref<VoiceId | null>(null)
+const voiceNote = ref<string | null>(null)
+api.voices().then((v) => (voices.value = v)).catch(() => undefined)
+const voice = computed<VoiceId>(() => family.value?.voice ?? 'matilda')
+async function setVoice(v: VoiceId) {
+  if (voiceSaving.value) return
+  voiceSaving.value = v
+  voiceNote.value = null
+  try {
+    session.family = await api.patchFamily({ voice: v })
+    voiceNote.value = t('family.voice_saved')
+    haptic.success()
+  } catch (e) {
+    haptic.error()
+    voiceNote.value = e instanceof ApiError && e.status === 0 ? t('error.network') : t('error.save')
+  } finally {
+    voiceSaving.value = null
+  }
+}
+
 const examples = computed(() => t('family.notes_examples').split(' · '))
 function addNote(x: string) {
   if (form.notes.includes(x)) return
@@ -100,6 +129,27 @@ const elderUrl = computed(() => (family.value ? `${location.origin}/e/${family.v
 const steps = computed(() => t('family.howto').split(/\s*\d\.\s+/).filter(Boolean))
 const relatives = computed(() => [...(family.value?.relatives ?? [])].sort((a, b) => a.notify_order - b.notify_order))
 const rel = (r: string) => (te(`relation.${r}`) ? t(`relation.${r}`) : te(`link.roles.${r}`) ? t(`link.roles.${r}`) : r)
+
+// новая ссылка экрана пожилого (телефон потерян): старая перестаёт работать сразу
+const rotating = ref(false)
+const rotated = ref(false)
+const rotateError = ref<string | null>(null)
+async function rotate() {
+  if (rotating.value || !(await confirmDialog(t('family.rotate_confirm')))) return
+  rotating.value = true
+  rotateError.value = null
+  try {
+    const f = await api.rotateElderLink()
+    session.family = f
+    rotated.value = true
+    haptic.success()
+  } catch (e) {
+    haptic.error()
+    rotateError.value = e instanceof ApiError && e.status === 0 ? t('error.network') : t('error.save')
+  } finally {
+    rotating.value = false
+  }
+}
 
 async function invite() {
   if (!family.value) return
@@ -116,6 +166,71 @@ const zones = computed(() => {
   return list.includes(form.tz) ? list : [form.tz, ...list]
 })
 
+// данные семьи (GDPR): выгрузка JSON, выход из семьи, удаление семьи
+const busy = ref<'export' | 'leave' | 'delete' | null>(null)
+const dataError = ref<string | null>(null)
+const exported = ref(false)
+const netOr = (e: unknown, fallback: string) => (e instanceof ApiError && e.status === 0 ? t('error.network') : fallback)
+
+async function exportData() {
+  if (busy.value) return
+  busy.value = 'export'
+  dataError.value = null
+  try {
+    const data = await api.exportFamily()
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = `umutpa-family-${new Date().toISOString().slice(0, 10)}.json`
+    document.body.append(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+    exported.value = true
+    haptic.success()
+    setTimeout(() => (exported.value = false), 2500)
+  } catch (e) {
+    haptic.error()
+    dataError.value = netOr(e, t('family.export_error'))
+  } finally {
+    busy.value = null
+  }
+}
+
+async function leave() {
+  if (busy.value) return
+  if ((family.value?.relatives.length ?? 0) <= 1) { dataError.value = t('family.leave_last'); return }
+  if (!(await confirmDialog(t('family.leave_confirm')))) return
+  busy.value = 'leave'
+  dataError.value = null
+  try {
+    await api.leaveFamily()
+    session.logout()
+    router.replace('/login')
+  } catch (e) {
+    haptic.error()
+    dataError.value = e instanceof ApiError && e.status === 409 ? t('family.leave_last') : netOr(e, t('error.save'))
+  } finally {
+    busy.value = null
+  }
+}
+
+async function removeFamily() {
+  if (busy.value || !(await confirmDialog(t('family.delete_confirm', { name: family.value?.elder_name ?? '' })))) return
+  busy.value = 'delete'
+  dataError.value = null
+  try {
+    await api.deleteFamily()
+    session.logout()
+    router.replace('/')
+  } catch (e) {
+    haptic.error()
+    dataError.value = netOr(e, t('error.save'))
+  } finally {
+    busy.value = null
+  }
+}
+
 async function logout() {
   if (!(await confirmDialog(t('more.logout_confirm')))) return
   session.logout()
@@ -124,7 +239,7 @@ async function logout() {
 
 const usesTg = useMainButton({
   text: computed(() => (saved.value && !dirty.value ? t('common.saved') : t('common.save'))),
-  onClick: save, loading: saving, disabled: computed(() => !dirty.value),
+  onClick: save, loading: saving, disabled: computed(() => !dirty.value || !!phoneError.value),
 })
 const inputCls = 'h-14 w-full rounded-full border-[1.5px] border-transparent bg-surface-2 px-5 text-ink placeholder:text-muted focus:outline-none focus-visible:border-indigo'
 const selectCls = 'h-12 rounded-full border-[1.5px] border-transparent bg-surface-2 pl-4 pr-3 text-ink focus:outline-none focus-visible:border-indigo'
@@ -164,6 +279,16 @@ const selectCls = 'h-12 rounded-full border-[1.5px] border-transparent bg-surfac
         </div>
       </section>
 
+      <!-- голос озвучки -->
+      <section v-if="voices.length" class="rounded-card bg-surface p-5">
+        <h2 class="text-h2">{{ t('family.voice') }}</h2>
+        <p class="mt-1 mb-4 text-small text-muted">{{ t('family.voice_hint') }}</p>
+        <VoicePicker :voices="voices" :model-value="voice" :elder-name="family.elder_name" :lang="family.language" :saving="voiceSaving" @update:model-value="setVoice" />
+        <p v-if="voiceNote" role="status" class="mt-3 flex items-center gap-2 text-small font-medium" :class="voiceNote === t('family.voice_saved') ? 'text-lime-ink' : 'text-coral-ink'">
+          <Check v-if="voiceNote === t('family.voice_saved')" class="size-4" aria-hidden="true" /> {{ voiceNote }}
+        </p>
+      </section>
+
       <!-- телефон близкого -->
       <section class="rounded-card bg-surface p-5">
         <h2 class="mb-4 text-h2">{{ t('family.phone_link') }}</h2>
@@ -174,6 +299,14 @@ const selectCls = 'h-12 rounded-full border-[1.5px] border-transparent bg-surfac
             <span class="pt-1">{{ s }}</span>
           </li>
         </ol>
+        <div class="mt-5 rounded-tile bg-surface-2 p-4">
+          <p class="text-small text-muted">{{ t('family.rotate_hint') }}</p>
+          <Button class="mt-3" variant="ghost" size="sm" :loading="rotating" @click="rotate">
+            <RefreshCw v-if="!rotating" class="size-5" /> {{ t('family.rotate') }}
+          </Button>
+          <p v-if="rotated" role="status" class="mt-2 flex items-center gap-2 text-small font-medium text-lime-ink"><Check class="size-4" aria-hidden="true" /> {{ t('family.rotated') }}</p>
+          <ErrorText :text="rotateError" />
+        </div>
       </section>
 
       <!-- родственники -->
@@ -202,6 +335,18 @@ const selectCls = 'h-12 rounded-full border-[1.5px] border-transparent bg-surfac
           {{ invited ? t('common.copied') : t('action.invite') }}
         </Button>
         <p class="mt-2 text-caption text-muted">{{ t('more.invite_hint') }} · {{ t('login.code') }}: <span class="tabular font-mono font-semibold text-ink">{{ family.code }}</span></p>
+      </section>
+
+      <!-- мой телефон: для кнопки «Позвонить» на экране пожилого -->
+      <section class="rounded-card bg-surface p-5">
+        <label for="f-phone" class="block text-h3">{{ t('family.my_phone') }}</label>
+        <p class="mt-1 text-small text-muted">{{ t('family.my_phone_hint', { name: family.elder_name }) }}</p>
+        <input
+          id="f-phone" v-model="form.phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 700 123 45 67"
+          class="tabular mt-3" :class="[inputCls, phoneError && 'border-coral-strong']"
+          :aria-invalid="!!phoneError" aria-describedby="f-phone-err"
+        />
+        <p v-if="phoneError" id="f-phone-err" class="mt-2 text-small font-medium text-coral-ink">{{ phoneError }}</p>
       </section>
 
       <!-- язык интерфейса -->
@@ -257,6 +402,25 @@ const selectCls = 'h-12 rounded-full border-[1.5px] border-transparent bg-surfac
       </div>
       <p v-else-if="saved && !dirty" role="status" class="flex items-center gap-2 text-body font-medium text-lime-ink"><Check class="size-5" /> {{ t('common.saved') }}</p>
       <ErrorText :text="saveError" />
+
+      <!-- данные семьи (GDPR) -->
+      <section class="rounded-card bg-surface p-5">
+        <h2 class="text-h3">{{ t('family.data') }}</h2>
+        <p class="mt-1 text-small text-muted">{{ t('family.data_hint') }}</p>
+        <div class="mt-4 space-y-2">
+          <Button variant="secondary" block :loading="busy === 'export'" @click="exportData">
+            <template v-if="busy !== 'export'"><Check v-if="exported" class="size-5" /><Download v-else class="size-5" /></template>
+            {{ exported ? t('family.export_done') : t('family.export') }}
+          </Button>
+          <Button variant="ghost" block :loading="busy === 'leave'" @click="leave">
+            <UserMinus v-if="busy !== 'leave'" class="size-5" /> {{ t('family.leave') }}
+          </Button>
+          <Button variant="danger" block :loading="busy === 'delete'" @click="removeFamily">
+            <Trash2 v-if="busy !== 'delete'" class="size-5" /> {{ t('family.delete') }}
+          </Button>
+        </div>
+        <ErrorText :text="dataError" />
+      </section>
 
       <Button variant="danger" block @click="logout"><LogOut class="size-5" /> {{ t('family.logout') }}</Button>
     </div>

@@ -8,6 +8,10 @@ export type TaskIcon = 'pill' | 'doctor' | 'walk' | 'food' | 'water' | 'call' | 
 export type EventStatus = 'pending' | 'reminded' | 'done' | 'snoozed' | 'missed'
 export type ConfirmedBy = 'voice' | 'button' | 'relative'
 export type PhoneStatus = 'online' | 'offline' | 'never'
+export type VoiceId = 'matilda' | 'lily' | 'brian' | 'abyl'
+
+/** Голос озвучки семьи (GET /api/voices). */
+export interface Voice { id: VoiceId; name: string; gender: 'female' | 'male' }
 
 export type Repeat =
   | { type: 'daily' }
@@ -39,6 +43,8 @@ export interface Family {
   miss_minutes_normal: number
   offline_minutes: number
   demo_mode: boolean
+  /** Голос озвучки (id из GET /api/voices); старые ответы без поля — голос по умолчанию. */
+  voice?: VoiceId
   relatives: Relative[]
   me: Relative
 }
