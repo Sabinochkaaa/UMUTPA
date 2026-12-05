@@ -1,0 +1,150 @@
+core.photo_add	Take a photo	Fotoğraf çek
+core.photo_remove	Remove photo	Fotoğrafı kaldır
+core.phrase_later	The assistant will write the phrase after saving.	Asistan cümleyi kaydettikten sonra yazacak.
+core.need_title_time	Enter a name and a time.	Ad ve saat yazın.
+core.need_days	Choose at least one day.	En az bir gün seçin.
+core.no_data	No data	Veri yok
+map.address	Home address	Ev adresi
+map.address_hint	A passer-by will see it if {name} taps “I don't know where I am”. Stored encrypted.	{name} “Nerede olduğumu bilmiyorum”a dokunursa yakındaki kişi bunu görür. Şifreli saklanır.
+map.address_ph	Almaty, 10 Abay St, apt 5	Almatı, Abay Cad. 10, daire 5
+map.address_saved	Address saved	Adres kaydedildi
+map.title	Map	Harita
+map.where	Where {name} is	{name} nerede
+map.off_title	Know where {name} is and get an alert if they leave home	{name} nerede bilin, evden çıkarsa uyarı alın
+map.off_text	While the Umutpa screen is open, the phone sends its location once a minute. If the person leaves the home zone, the family immediately gets a message with a map link. Points are visible only to the family and kept for two days.	Umutpa ekranı açıkken telefon dakikada bir konum gönderir. Kişi ev bölgesinden çıkarsa aile hemen harita bağlantılı bir mesaj alır. Noktaları yalnızca aile görür, iki gün saklanır.
+map.enable	Turn on map	Haritayı aç
+map.disable	Turn off map	Haritayı kapat
+map.inside	At home	Evde
+map.outside	Away from home	Ev dışında
+map.no_home	Home not set	Ev belirlenmedi
+map.no_points	No points yet. Open the Umutpa screen on {name}'s phone and allow location access.	Henüz nokta yok. {name}'in telefonunda Umutpa ekranını açın ve konum erişimine izin verin.
+map.ago	{n} min ago	{n} dk önce
+map.now	just now	az önce
+map.accuracy	accuracy ±{m} m	doğruluk ±{m} m
+map.battery	battery {n}%	pil %{n}
+map.home_here	Home is where they are now	Ev, şu an bulunduğu yer
+map.home_me	Home is where I am now	Ev, şu an bulunduğum yer
+map.radius	Home zone	Ev bölgesi
+map.radius_m	{n} m	{n} m
+map.radius_km	{n} km	{n} km
+map.open_google	Open in Google Maps	Google Haritalar'da aç
+map.zone_hint	Leaves the circle — an alert goes to Telegram or email. Comes back — “home again”.	Daireden çıkarsa Telegram'a veya e-postaya uyarı gelir. Dönerse — “yine evde”.
+map.geo_denied	No access to your location.	Konumunuza erişim yok.
+report.late	late	gecikmeli
+report.late_n	late: {n}	gecikmeli: {n}
+map.tile	Map	Harita
+more.load_error	Could not load. Check the internet and tap “Retry”.	Yüklenemedi. İnterneti kontrol edin ve “Tekrar dene”ye dokunun.
+more.open	Open	Aç
+more.you	you	siz
+more.demo_hint	Demo: family code {code}	Demo: aile kodu {code}
+more.new_title	New family	Yeni aile
+more.new_sub	A couple of minutes — and you can add reminders.	Birkaç dakika — ve hatırlatma ekleyebilirsiniz.
+more.have_code	Already have a family code? Sign in	Aile kodunuz var mı? Giriş yapın
+more.invite_text	Join our family in Umutpa	Umutpa'da ailemize katılın
+more.elder_link_hint	Open the link on your loved one's phone or scan the QR code.	Bağlantıyı yakınınızın telefonunda açın veya QR kodu tarayın.
+more.required	Fill in this field	Bu alanı doldurun
+more.new_card	New card	Yeni kart
+more.about	A few words about the person	Kişi hakkında birkaç kelime
+more.about_ph	E.g. lives in Astana	Örn. Astana'da yaşıyor
+more.suggest	Suggest a phrase	Cümle öner
+more.suggest_need	First enter a name and choose the relation.	Önce adı girin ve yakınlığı seçin.
+more.phrase_ph	Aigul, your daughter. Lives in Astana.	Aigül, kızınız. Astana'da yaşıyor.
+more.recording	Recording · {s} of 15 s	Kayıt · {s} / 15 sn
+more.voice_ready	Voice recorded. It will be saved with the card.	Ses kaydedildi. Kartla birlikte kaydedilecek.
+more.voice_none	For now the phrase is read by a synthesized voice.	Şimdilik cümleyi sentez ses okuyor.
+more.mic_denied	No microphone access. Allow it in the browser settings.	Mikrofon erişimi yok. Tarayıcı ayarlarından izin verin.
+more.delete_card	Delete card	Kartı sil
+more.delete_card_confirm	Delete the card “{name}”?	“{name}” kartı silinsin mi?
+more.photo_change	Change photo	Fotoğrafı değiştir
+more.photo_error	Could not upload the photo. Try another one.	Fotoğraf yüklenemedi. Başka birini deneyin.
+more.card_missing	Card not found. Go back to the list of loved ones.	Kart bulunamadı. Yakınlar listesine dönün.
+more.report_sent	Sent to the family chat	Aile sohbetine gönderildi
+more.done_none	Nothing marked yet	Henüz işaretlenen yok
+more.missed_none	No misses	Kaçırma yok
+more.week_chart	Week by day	Günlere göre hafta
+more.chart_day	{day}: done {done}, missed {missed}	{day}: yapıldı {done}, kaçırıldı {missed}
+more.show_all	Show all · {n}	Tümünü göster · {n}
+more.report_empty	No tasks in this period yet.	Bu dönemde henüz görev yoktu.
+more.no_tg	Telegram not connected	Telegram bağlı değil
+more.order_hint	If the first person does not answer, the message goes to the next one.	İlk kişi yanıt vermezse mesaj sıradakine gider.
+more.invite_hint	The link opens the bot and the relative joins the family right away.	Bağlantı botu açar ve akraba hemen aileye katılır.
+more.logout_confirm	Sign out of the account on this device?	Bu cihazda hesaptan çıkılsın mı?
+landing.eyebrow	An assistant for people with dementia and their families	Demans hastaları ve aileleri için asistan
+landing.hero_a	Reminds by voice. Checks. Tells the 	Sesle hatırlatır. Kontrol eder. Haber verir: 
+landing.hero_em	family	aileye
+landing.hero_b	.	.
+landing.hero_sub	A relative tells the assistant once what needs to be done and when. From then on the system reminds by voice, checks that it was done and tells the family if something is missed.	Bir akraba asistana neyin ne zaman yapılacağını bir kez anlatır. Sonra sistem sesle hatırlatır, yapılıp yapılmadığını kontrol eder ve bir şey kaçırılırsa aileye haber verir.
+landing.demo	See the demo	Demoyu izle
+landing.mock_label	Example: the loved one's screen at the moment of a reminder	Örnek: hatırlatma anında yakının ekranı
+landing.mock_title	Blood pressure pill	Tansiyon hapı
+landing.mock_phrase	Saule apa, it is time to take your blood pressure pill. The white box in the kitchen.	Saule apa, tansiyon hapını içme zamanı. Mutfaktaki beyaz kutu.
+landing.tg_text	Missed: Evening pills · 21:00. Saule apa did not answer.	Kaçırıldı: Akşam hapları · 21:00. Saule apa yanıt vermedi.
+landing.problem_title	Missing a pill is easy. Taking it twice is dangerous.	Bir hapı unutmak kolay. İki kez içmek tehlikeli.
+landing.stat1	people worldwide live with dementia	kişi dünyada demansla yaşıyor
+landing.stat2	new cases every year	yeni vaka her yıl
+landing.stat_source	Source: WHO, 2021 data	Kaynak: DSÖ, 2021 verileri
+landing.stat_kz	Kazakhstan: place for a figure with a source	Kazakistan: kaynaklı rakam için yer
+landing.how_title	How it works	Nasıl çalışır
+landing.step1_t	Describe it in your own words	Kendi sözlerinizle anlatın
+landing.step1_d	Write to the bot “Mom, pressure pill at 9” — the assistant builds the schedule.	Bota “annem 9'da tansiyon hapı” yazın — asistan programı hazırlar.
+landing.step2_t	The phone reminds by voice	Telefon sesle hatırlatır
+landing.step2_d	A simple phrase in their native language. Answer by voice or with one button.	Ana dilde basit bir cümle. Sesle veya tek düğmeyle yanıt.
+landing.step3_t	The family learns about a miss	Aile kaçırmayı öğrenir
+landing.step3_d	A Telegram message to the first relative, then to the next one.	İlk akrabaya, sonra sıradakine Telegram mesajı.
+landing.diff_title	What makes us different	Farkımız
+landing.diff1_t	Protection from a double dose	Çift dozdan koruma
+landing.diff1_d	To “Did I take my pill?” the phone answers from the record: “Yes, at 9:05.”	“Hapımı içtim mi?” sorusuna telefon kayda göre yanıt verir: “Evet, 9:05'te.”
+landing.diff2_t	Connection monitoring	Bağlantı takibi
+landing.diff2_d	If the phone goes silent, the family knows right away, not in the evening report.	Telefon susarsa aile akşam raporunda değil, hemen öğrenir.
+landing.diff3_t	A loved one's voice	Yakının sesi
+landing.diff3_d	The “Who is this?” card speaks in the daughter's voice.	“Bu kim?” kartı kızının sesiyle konuşur.
+landing.ai_title	Where the AI is	Yapay zekâ nerede
+landing.ai_sub	Four agents with clear roles. Three run on a language model, the on-duty one runs on rules.	Net rolleri olan dört ajan. Üçü dil modeliyle, nöbetçi olan kurallarla çalışır.
+landing.on_model	model	model
+landing.on_rules	rules	kurallar
+landing.agent1_t	Intake	Kabul
+landing.agent1_d	Text, voice or a prescription photo → draft schedule	Metin, ses veya reçete fotoğrafı → program taslağı
+landing.agent2_t	Reminder	Hatırlatıcı
+landing.agent2_d	Task → a warm phrase in the native language, understands a spoken answer	Görev → ana dilde sıcak bir cümle, sesli yanıtı anlar
+landing.agent3_t	On duty	Nöbetçi
+landing.agent3_d	No answer or no connection → message to the family along the chain	Yanıt veya bağlantı yok → zincir boyunca aileye mesaj
+landing.agent4_t	Reporter	Raporcu
+landing.agent4_d	Events of the day and week → summary in words and patterns	Günün ve haftanın olayları → sözlü özet ve örüntüler
+landing.ai_caption	Family alerts do not depend on an external service	Aile bildirimleri harici bir servise bağlı değildir
+landing.safety_title	Safety	Güvenlik
+landing.safe1	We give no medical advice	Tıbbi tavsiye vermiyoruz
+landing.safe2	A person confirms the schedule	Programı bir insan onaylar
+landing.safe3	If the assistant is unsure, it asks	Asistan emin değilse sorar
+landing.safe4	Keys are stored only on the server	Anahtarlar yalnızca sunucuda saklanır
+landing.langs_title	Four languages	Dört dil
+landing.langs_text	Write in any of them — Mom will hear it in hers.	Herhangi birinde yazın — annem kendi dilinde duyar.
+landing.final_title	Try it in a minute	Bir dakikada deneyin
+landing.final_text	Open the demo account with family code {code} or write to the bot in Telegram.	{code} aile koduyla demo hesabını açın veya Telegram'da bota yazın.
+landing.team	Team	Ekip
+landing.member	Team member	Ekip üyesi
+landing.role_server	Server and agents	Sunucu ve ajanlar
+landing.role_ui	Interface	Arayüz
+landing.role_ai	AI and voice	Yapay zekâ ve ses
+pro.for_clinics	For clinics and volunteers	Klinikler ve gönüllüler için
+pro.staff_enter	Sign in for professionals	Uzman girişi
+pro.staff_enter_hint	Admin, clinic, doctor or volunteer	Yönetici, klinik, doktor veya gönüllü
+pro.pw_change	Change password	Şifreyi değiştir
+pro.pw_old	Current password	Mevcut şifre
+pro.pw_new	New password, at least 8 characters	Yeni şifre, en az 8 karakter
+pro.pw_again	New password again	Yeni şifre tekrar
+pro.pw_mismatch	Passwords do not match	Şifreler eşleşmiyor
+pro.pw_old_wrong	The current password is wrong	Mevcut şifre yanlış
+pro.pw_failed	Could not change the password, try again	Şifre değiştirilemedi, tekrar deneyin
+pro.pw_changed	Password changed. Use the new one next time.	Şifre değiştirildi. Bir dahaki sefere yenisini kullanın.
+pro.menu	Menu	Menü
+pro.logout	Sign out	Çıkış yap
+pro.nav_admin	Overview	Özet
+pro.nav_patients	Patients	Hastalar
+pro.nav_team	Staff	Personel
+pro.nav_volunteer	Help	Yardım
+pro.role.admin	Administrator	Yönetici
+pro.role.clinic	Clinic	Klinik
+pro.role.doctor	Doctor	Doktor
+pro.role.volunteer	Volunteer	Gönüllü
+pro.roles.admin	Admins	Yöneticiler
+pro.roles.clinic	Clinics	Klinikler

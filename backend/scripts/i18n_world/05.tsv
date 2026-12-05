@@ -1,0 +1,171 @@
+pro.notes_for_family	For the relatives	Akrabalar için
+pro.notes_ph	on an empty stomach, bring ID and medical record	aç karnına, kimlik ve sağlık kartını getirin
+pro.remind_2h	Remind the older person and relatives 2 hours before	Yaşlıya ve akrabalara 2 saat önce hatırlat
+pro.in_past	This time has already passed	Bu saat geçti
+pro.no_appts	No appointments	Randevu yok
+pro.appt_status.planned	scheduled	planlandı
+pro.appt_status.done	came	geldi
+pro.appt_status.canceled	canceled	iptal edildi
+pro.appt_status.missed	did not come	gelmedi
+pro.came	Came	Geldi
+pro.not_came	Did not come	Gelmedi
+pro.files	Tests and documents	Tahliller ve belgeler
+pro.file_title_ph	Title: CBC from 05.12	Başlık: 05.12 tam kan
+pro.file_kind	Document type	Belge türü
+pro.file.analysis	Test result	Tahlil
+pro.file.conclusion	Conclusion	Rapor
+pro.file.referral	Referral	Sevk
+pro.file.other	Other	Diğer
+pro.upload	Upload	Yükle
+pro.file_types	PDF or photo (JPG, PNG) up to 10 MB	10 MB'a kadar PDF veya fotoğraf (JPG, PNG)
+pro.no_files	No documents yet	Henüz belge yok
+pro.from_family	from the family	aileden
+pro.delete_file	Delete the document?	Belge silinsin mi?
+pro.adherence	Intake over 7 days	7 günlük alım
+pro.taken	taken	alındı
+pro.missed	missed	kaçırıldı
+pro.med_card	Medical record	Sağlık kartı
+pro.stage	Stage	Evre
+pro.stage_ph	early, moderate	erken, orta
+pro.allergies	Allergies	Alerjiler
+pro.chronic	Chronic conditions	Kronik hastalıklar
+pro.blood_type	Blood type	Kan grubu
+pro.notes	Doctor's notes	Doktor notları
+pro.updated_by	Updated by {name}, {date}	Güncelleyen {name}, {date}
+pro.relatives	Relatives	Akrabalar
+pro.relatives_hint	Relatives get your prescriptions in Telegram and mark medicines as taken.	Akrabalar reçetelerinizi Telegram'da alır ve ilaç alımını işaretler.
+pro.vol_title	Hello, {name}	Merhaba, {name}
+pro.wait_verify	The clinic is reviewing your profile	Klinik profilinizi inceliyor
+pro.wait_verify_sub	You can already see requests. You can offer help after the review — usually 1–2 days.	Talepleri şimdiden görebilirsiniz. İncelemeden sonra yardım önerebilirsiniz — genellikle 1–2 gün.
+pro.not_verified	The clinic must review your profile first	Önce klinik profilinizi incelemeli
+pro.cert_progress	Volunteer certificate	Gönüllü sertifikası
+pro.days_of	{n} of {goal} days	{n} / {goal} gün
+pro.days_pending	awaiting confirmation: {n}	onay bekleyen: {n}
+pro.get_cert	Get the certificate	Sertifikayı al
+pro.cert_rule	One day of help per day counts: the family confirms it or does not reject it within 3 days.	Günde bir yardım günü sayılır: aile 3 gün içinde onaylar veya reddetmez.
+pro.cert_line	{days} days · {from} — {to}	{days} gün · {from} — {to}
+pro.my_families	My families	Ailelerim
+pro.visits_n	days counted: {n}	sayılan gün: {n}
+pro.today_plan	Today for the loved one	Bugün yakının planı
+pro.visit_note_ph	What you did: walked in the park	Ne yaptınız: parkta yürüdük
+pro.helped_today	Helped today	Bugün yardım ettim
+pro.helped_done	Marked for today, the family will confirm	Bugün işaretlendi, aile onaylayacak
+pro.visit_exists	Already marked today	Bugün zaten işaretlendi
+pro.waiting_family	Waiting for the family's answer · {district}	Ailenin yanıtı bekleniyor · {district}
+pro.requests	Help requests	Yardım talepleri
+pro.requests_sub	Only the district and the type of help. Name and address — after the family's consent.	Yalnızca ilçe ve yardım türü. Ad ve adres — ailenin onayından sonra.
+pro.no_requests	No open requests right now	Şu anda açık talep yok
+pro.offer	Offer help	Yardım öner
+pro.offer_ph	A few words to the family: when you can come	Aileye birkaç kelime: ne zaman gelebilirsiniz
+pro.offered	offered	önerildi
+pro.already_offered	You have already offered help to this family	Bu aileye zaten yardım önerdiniz
+pro.cert_heading	Volunteer certificate	Gönüllü sertifikası
+pro.cert_body	confirms {days} days of volunteer help to an older person with dementia from {from} to {to} in the Umutpa programme.	Umutpa programında {from} – {to} tarihleri arasında demanslı bir yaşlıya {days} gün gönüllü yardımı onaylar.
+pro.cert_issued	Issued {date}	Veriliş {date}
+pro.cert_code	Verification code	Doğrulama kodu
+pro.cert_check	Scan the QR code to verify authenticity	Doğruluğunu kontrol etmek için QR kodu tarayın
+pro.cert_valid	Authentic	Geçerli
+pro.cert_revoked	Revoked	İptal edildi
+pro.cert_missing	Certificate not found	Sertifika bulunamadı
+pro.cert_print	Save as PDF / print	PDF olarak kaydet / yazdır
+care.nav	Doctor	Doktor
+care.title	Doctor and treatment	Doktor ve tedavi
+care.empty_title	No clinic connected yet	Henüz klinik bağlı değil
+care.empty_sub	Give the doctor the family code from “Family”: prescriptions, appointments and tests will appear here, and medicines in the schedule.	Doktora “Aile” bölümündeki aile kodunu verin: reçeteler, randevular ve tahliller burada, ilaçlar programda görünecek.
+care.no_doctor	No attending doctor assigned	Sorumlu doktor atanmadı
+care.to_buy	To buy	Alınacaklar
+care.bought	Bought	Alındı
+care.meds	Prescribed medicines	Reçeteli ilaçlar
+care.meds_sub	Reminders are already in the schedule: mark intake as usual.	Hatırlatmalar programda: alımı her zamanki gibi işaretleyin.
+care.until	until {date}	{date} tarihine kadar
+care.appointments	Appointments and referrals	Randevular ve sevkler
+care.add_file	Add a test result	Tahlil ekle
+care.analysis	Test result	Tahlil
+vol.nav	Volunteers	Gönüllüler
+vol.title	Volunteers	Gönüllüler
+vol.safety	Volunteers see only the district and the type of help. The name, address and your phone numbers open only to someone reviewed by the clinic whom you agreed to. Volunteers never see the medical record.	Gönüllüler yalnızca ilçeyi ve yardım türünü görür. Ad, adres ve telefonlarınız yalnızca klinikçe incelenmiş ve sizin kabul ettiğiniz kişiye açılır. Gönüllü sağlık kartını görmez.
+vol.verified	Reviewed by the clinic	Klinik tarafından incelendi
+vol.checked_by	reviewed by: {clinic}	inceleyen: {clinic}
+vol.status.requested	offers help	yardım öneriyor
+vol.status.active	helping	yardım ediyor
+vol.status.declined	declined	reddedildi
+vol.status.ended	ended	sona erdi
+vol.accept	Accept	Kabul et
+vol.decline	Decline	Reddet
+vol.accept_hint	After you accept, the volunteer will see your loved one's name, the address and your phone numbers.	Kabul ettikten sonra gönüllü yakınınızın adını, adresi ve telefonlarınızı görecek.
+vol.days	days helped: {n}	yardım günü: {n}
+vol.end	End	Bitir
+vol.end_confirm	End help from {name}? Access to the data will be closed.	{name} ile yardım sona ersin mi? Verilere erişim kapanacak.
+vol.confirm_visit	Confirm	Onayla
+vol.reject_visit	Did not happen	Olmadı
+vol.requests	Our requests	Taleplerimiz
+vol.ask	Ask for help	Yardım iste
+vol.what_help	What help is needed	Hangi yardım gerekli
+vol.note	In short	Kısaca
+vol.note_ph	weekdays after lunch	hafta içi öğleden sonra
+vol.note_hint	Do not write the name, address or diagnosis: all reviewed volunteers see this note.	Ad, adres veya tanı yazmayın: bu notu incelenmiş tüm gönüllüler görür.
+vol.publish	Publish	Yayınla
+vol.no_requests	No requests yet	Henüz talep yok
+vol.req.open	searching	aranıyor
+vol.req.matched	found	bulundu
+vol.req.closed	closed	kapandı
+vol.close	Close	Kapat
+vol.reopen	Reopen	Yeniden aç
+help.walk	Walk	Yürüyüş
+help.company	Company	Sohbet
+help.shopping	Groceries	Alışveriş
+help.meds	Buy medicines	İlaç alma
+help.call	Daily phone call	Günlük telefon
+help.home	Help at home	Ev işleri
+family.voice	Voice	Seslendirme sesi
+family.voice_hint	Reminders and “Who is this?” cards use this voice. Voices recorded by relatives do not change.	Hatırlatmalar ve “Bu kim?” kartları bu sesle çalar. Akrabaların kaydettiği sesler değişmez.
+family.voice_female	Female voice	Kadın sesi
+family.voice_male	Male voice	Erkek sesi
+family.voice_saved	Voice changed. Reminders will be re-voiced.	Ses değiştirildi. Hatırlatmalar yeniden seslendirilecek.
+family.my_phone	My phone	Telefonum
+family.my_phone_hint	{name} will call you at this number with the “Call” button on their screen.	{name} ekranındaki “Ara” düğmesiyle sizi bu numaradan arayacak.
+family.phone_invalid	Check the number: e.g. +7 700 123 45 67	Numarayı kontrol edin: örn. +7 700 123 45 67
+family.rotate	Make a new link	Yeni bağlantı oluştur
+family.rotate_hint	If the phone is lost or a stranger saw the link: the old one stops working immediately.	Telefon kaybolursa veya bağlantıyı bir yabancı gördüyse: eskisi hemen çalışmaz.
+family.rotate_confirm	Make a new link? The old one stops working immediately — open the new one on your loved one's phone.	Yeni bağlantı oluşturulsun mu? Eskisi hemen çalışmaz — yenisini yakınınızın telefonunda açın.
+family.rotated	Done. Open the new link on your loved one's phone.	Tamam. Yeni bağlantıyı yakınınızın telefonunda açın.
+family.data	Family data	Aile verileri
+family.data_hint	Download a copy of all data or delete it. Deletion cannot be undone.	Tüm verilerin kopyasını indirin veya silin. Silme geri alınamaz.
+family.export	Download data	Verileri indir
+family.export_done	File saved	Dosya kaydedildi
+family.export_error	Could not download. Check the internet and try again.	İndirilemedi. İnterneti kontrol edip tekrar deneyin.
+family.leave	Leave the family	Aileden ayrıl
+family.leave_confirm	Leave the family? You will stop getting alerts. You can come back with the family code.	Aileden ayrılınsın mı? Bildirim almayı bırakacaksınız. Aile koduyla geri dönebilirsiniz.
+family.leave_last	You are the last one in the family. To leave, delete the whole family.	Ailede son kişi sizsiniz. Ayrılmak için tüm aileyi silin.
+family.delete	Delete family	Aileyi sil
+family.delete_confirm	Delete the “{name}” family with its tasks, cards, photos and voices? This cannot be undone.	“{name}” ailesi görevler, kartlar, fotoğraflar ve seslerle birlikte silinsin mi? Bu geri alınamaz.
+desk.compose	What should we remind {name} about?	{name} için ne hatırlatalım?
+desk.parse	Read it	Çözümle
+desk.photo	Prescription photo	Reçete fotoğrafı
+desk.manual	Manually	Elle
+desk.people_add	Add	Ekle
+desk.upcoming	Upcoming	Yaklaşan işler
+desk.all_done	Everything is done for today	Bugünlük her şey yapıldı
+desk.view_all	View all	Tümünü gör
+desk.tg_off	Telegram not connected	Telegram bağlı değil
+desk.you	you	siz
+desk.missed_badge	Misses	Kaçırmalar
+desk.footer	Umutpa · care for loved ones	Umutpa · yakınlarınız için bakım
+desk.stat_done	Done	Yapıldı
+desk.stat_clean	Days without misses	Kaçırmasız günler
+desk.stat_missed	Misses this week	Bu hafta kaçırılan
+auth.side.family_title	Care for your loved one, even when you are far away	Uzakta olsanız bile yakınınıza bakım
+auth.side.family_1	Reminders in a loved one's voice — in Kazakh, Russian, Turkish and English	Yakının sesiyle hatırlatmalar — Kazakça, Rusça, Türkçe ve İngilizce
+auth.side.family_2	The whole family sees what is done and learns about a miss in Telegram	Tüm aile neyin yapıldığını görür ve kaçırmayı Telegram'da öğrenir
+auth.side.family_3	The doctor's prescriptions become reminders automatically	Doktorun reçeteleri kendiliğinden hatırlatmaya dönüşür
+auth.side.pro_title	A workspace for clinics, doctors and volunteers	Klinikler, doktorlar ve gönüllüler için çalışma alanı
+auth.side.pro_1	Patients, medical records, tests and appointments in one place	Hastalar, sağlık kartı, tahliller ve randevular tek yerde
+auth.side.pro_2	Prescribe a medicine — the family gets reminders and a shopping list	İlaç yazın — aile hatırlatma ve alışveriş listesi alır
+auth.side.pro_3	Reviewed volunteers near home and a QR certificate after 30 days	Eve yakın incelenmiş gönüllüler ve 30 günde QR sertifika
+auth.side.trust	Each family's data is isolated in the database and encrypted	Her ailenin verileri veritabanında izole edilir ve şifrelenir
+pro.cert_awarded	This certificate is awarded to	Bu sertifika verilmiştir
+pro.cert_verified_by	Reviewed by the clinic	İnceleyen klinik
+pro.cert_date	Date of issue	Veriliş tarihi
+pro.cert_share	Share link	Bağlantıyı paylaş
+landing.stat1_n	57 million	57 milyon
+landing.stat2_n	≈10 million	≈10 milyon

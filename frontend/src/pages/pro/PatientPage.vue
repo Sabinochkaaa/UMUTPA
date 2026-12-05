@@ -150,7 +150,7 @@ const apTone = (st: string) => (st === 'planned' ? 'bg-indigo-soft text-primary'
         <button type="button" class="text-small font-semibold text-coral-ink hover:underline" @click="detach">{{ t('pro.detach') }}</button>
       </header>
 
-      <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div class="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div class="space-y-6">
           <!-- лекарства -->
           <section :class="card">

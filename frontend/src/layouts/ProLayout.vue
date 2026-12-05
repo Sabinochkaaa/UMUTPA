@@ -6,7 +6,7 @@ import { useI18n } from 'vue-i18n'
 import { ChartPie, HandHeart, KeyRound, LogOut, Stethoscope, Users } from 'lucide-vue-next'
 import { useProSession } from '../stores/pro'
 import OfflineBar from '../components/ui/OfflineBar.vue'
-import { setUiLang } from '../i18n'
+import LangSwitch from '../components/auth/LangSwitch.vue'
 import Sheet from '../components/ui/Sheet.vue'
 import Button from '../components/ui/Button.vue'
 import ErrorText from '../components/ui/ErrorText.vue'
@@ -14,7 +14,7 @@ import { field, label } from '../components/pro/ui'
 import { pro } from '../api/pro'
 import { ApiError } from '../api'
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const s = useProSession()
@@ -60,7 +60,6 @@ async function savePw() {
     pwBusy.value = false
   }
 }
-const toggleLang = () => setUiLang(locale.value === 'kk' ? 'ru' : 'kk')
 </script>
 
 <template>
@@ -73,7 +72,7 @@ const toggleLang = () => setUiLang(locale.value === 'kk' ? 'ru' : 'kk')
           <span class="hidden sm:inline">Umutpa</span>
           <span class="rounded-full bg-indigo-soft px-2.5 py-0.5 text-caption font-semibold text-primary">{{ s.me ? t(`pro.role.${s.me.role}`) : '' }}</span>
         </RouterLink>
-        <nav class="no-scrollbar flex min-w-0 flex-1 gap-1 overflow-x-auto" :aria-label="t('pro.menu')">
+        <nav class="no-scrollbar hidden min-w-0 flex-1 gap-1 overflow-x-auto md:flex" :aria-label="t('pro.menu')">
           <RouterLink
             v-for="tab in tabs" :key="tab.to" :to="tab.to"
             class="press flex h-10 shrink-0 items-center gap-2 rounded-full px-3.5 text-small font-semibold"
@@ -83,9 +82,8 @@ const toggleLang = () => setUiLang(locale.value === 'kk' ? 'ru' : 'kk')
             <component :is="tab.icon" class="size-4.5" aria-hidden="true" /> {{ t(tab.key) }}
           </RouterLink>
         </nav>
-        <button type="button" class="press h-10 shrink-0 rounded-full px-3 text-small font-semibold text-muted hover:bg-surface-2" @click="toggleLang">
-          {{ locale === 'kk' ? 'RU' : 'ҚАЗ' }}
-        </button>
+        <div class="flex-1 md:hidden" />
+        <LangSwitch compact class="shrink-0" />
         <div class="hidden min-w-0 text-right md:block">
           <p class="truncate text-small font-semibold">{{ s.me?.name }}</p>
           <p class="truncate text-caption text-muted">{{ s.me?.clinic_name ?? '' }}</p>
@@ -98,9 +96,23 @@ const toggleLang = () => setUiLang(locale.value === 'kk' ? 'ru' : 'kk')
         </button>
       </div>
     </header>
-    <main class="mx-auto w-full max-w-6xl px-4 pt-6 pb-24">
+    <main class="mx-auto w-full max-w-6xl px-4 pt-6 pb-28 md:pb-24">
       <RouterView />
     </main>
+    <!-- телефон: меню внизу, под большим пальцем -->
+    <nav v-if="tabs.length > 1" class="safe-b fixed inset-x-0 bottom-0 z-30 border-t border-line/70 bg-surface/95 backdrop-blur-xl md:hidden" :aria-label="t('pro.menu')">
+      <div class="mx-auto flex max-w-md">
+        <RouterLink
+          v-for="tab in tabs" :key="tab.to" :to="tab.to"
+          class="press flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-caption font-semibold"
+          :class="active(tab.to) ? 'text-primary' : 'text-muted'"
+          :aria-current="active(tab.to) ? 'page' : undefined"
+        >
+          <span class="grid h-8 w-14 place-items-center rounded-full" :class="active(tab.to) ? 'bg-indigo-soft' : ''"><component :is="tab.icon" class="size-5" aria-hidden="true" /></span>
+          {{ t(tab.key) }}
+        </RouterLink>
+      </div>
+    </nav>
     <Sheet v-model="pwOpen" :title="t('pro.pw_change')">
       <p v-if="pwDone" class="py-4 text-body">{{ t('pro.pw_changed') }}</p>
       <form v-else class="space-y-4 pt-2" @submit.prevent="savePw">

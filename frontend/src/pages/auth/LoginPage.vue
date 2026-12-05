@@ -6,15 +6,17 @@ import { useI18n } from 'vue-i18n'
 import { ArrowLeft, ChevronRight, Mail, Send, Stethoscope, UserPlus } from 'lucide-vue-next'
 import { useSession } from '../../stores/session'
 import { api, ApiError, MOCK } from '../../api'
-import type { UiLang, WhoResult } from '../../api/types'
+import type { WhoResult } from '../../api/types'
+import { serverLang } from '../../i18n'
 import { haptic, openTelegramBot } from '../../composables/useTelegram'
 import Button from '../../components/ui/Button.vue'
 import ErrorText from '../../components/ui/ErrorText.vue'
 import CodeInput from '../../components/auth/CodeInput.vue'
 import LangSwitch from '../../components/auth/LangSwitch.vue'
+import AuthShell from '../../components/auth/AuthShell.vue'
 import RolePicker from '../../components/auth/RolePicker.vue'
 
-const { t, te, locale } = useI18n()
+const { t, te } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const session = useSession()
@@ -89,7 +91,7 @@ async function join() {
   loading.value = true
   try {
     await session.loginCode({ code: code.value, name: myName.value.trim(), relation: role.value,
-      ui_language: locale.value as UiLang, ...extra() })
+      ui_language: serverLang(), ...extra() })
     done()
   } catch (e) {
     fail(e, t('error.save'))
@@ -109,7 +111,7 @@ async function sendEmail() {
   loading.value = true
   error.value = null
   try {
-    await api.emailStart(email.value.trim(), locale.value as UiLang)
+    await api.emailStart(email.value.trim(), serverLang())
     sentTo.value = email.value.trim()
     emailCode.value = ''
     haptic.success()
@@ -145,9 +147,8 @@ const field = 'h-14 w-full rounded-full border-[1.5px] bg-surface-2 px-5 text-in
 </script>
 
 <template>
-  <div class="app-h relative flex flex-col overflow-x-hidden bg-canvas">
-    <div class="blob-bg pointer-events-none absolute inset-x-0 top-0 h-[55%] opacity-90" aria-hidden="true" />
-    <div class="safe-t relative mx-auto flex w-full max-w-md flex-1 flex-col px-5 pt-8 pb-8">
+  <AuthShell>
+    <div class="safe-t relative mx-auto flex w-full max-w-md flex-1 flex-col px-5 pt-8 pb-8 lg:flex-none">
       <div class="flex items-center justify-between gap-3">
         <div class="flex items-center gap-3">
           <img src="/app-icon-192.png" alt="" width="44" height="44" class="size-11 rounded-thumb" />
@@ -161,7 +162,7 @@ const field = 'h-14 w-full rounded-full border-[1.5px] bg-surface-2 px-5 text-in
 
       <!-- код семьи -->
       <template v-if="step === 'code'">
-        <div class="mt-auto pt-16">
+        <div class="mt-auto pt-16 lg:mt-10 lg:pt-0">
           <h1 class="text-h1">{{ t('login.title') }}</h1>
           <p class="mt-3 text-body text-muted">{{ t('login.subtitle') }}</p>
         </div>
@@ -237,7 +238,7 @@ const field = 'h-14 w-full rounded-full border-[1.5px] bg-surface-2 px-5 text-in
 
       <!-- почта -->
       <template v-else-if="step === 'email'">
-        <div class="mt-auto pt-16">
+        <div class="mt-auto pt-16 lg:mt-10 lg:pt-0">
           <h1 class="text-h1">{{ t('auth.email_title') }}</h1>
           <p class="mt-3 text-body text-muted">{{ t('auth.email_sub') }}</p>
         </div>
@@ -267,5 +268,5 @@ const field = 'h-14 w-full rounded-full border-[1.5px] bg-surface-2 px-5 text-in
         <button type="button" class="press mt-4 inline-flex min-h-12 items-center text-body font-semibold text-indigo" @click="go('code')">{{ t('auth.by_code') }}</button>
       </template>
     </div>
-  </div>
+  </AuthShell>
 </template>

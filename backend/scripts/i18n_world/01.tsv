@@ -1,0 +1,140 @@
+common.save	Save	Kaydet
+common.delete	Delete	Sil
+common.edit	Edit	Düzenle
+common.back	Back	Geri
+common.close	Close	Kapat
+common.retry	Retry	Tekrar dene
+common.saved	Saved	Kaydedildi
+common.loading	Loading…	Yükleniyor…
+common.copy	Copy	Kopyala
+common.copied	Copied	Kopyalandı
+common.other	Other	Diğer
+nav.today	Today	Bugün
+nav.schedule	Schedule	Program
+nav.people	Loved ones	Yakınlar
+nav.report	Report	Rapor
+nav.family	Family	Aile
+nav.add	Add tasks	Görev ekle
+status.pending	Pending	Bekliyor
+status.reminded	Reminded	Hatırlatıldı
+status.done	Done	Yapıldı
+status.snoozed	Snoozed	Ertelendi
+status.missed	Missed	Kaçırıldı
+phone.online	Online · {ago}	Bağlı · {ago}
+phone.offline	Offline · last signal {time}	Bağlantı yok · son sinyal {time}
+phone.never	The screen has not been opened yet	Ekran henüz açılmadı
+ago.now	just now	az önce
+ago.min	{n} min ago	{n} dk önce
+type.med	Medicine	İlaç
+type.meeting	Appointment	Randevu
+type.task	Task	İş
+filter.all	All	Tümü
+filter.med	Medicines	İlaçlar
+filter.meeting	Appointments	Randevular
+filter.task	Tasks	İşler
+repeat.daily	Every day	Her gün
+repeat.weekdays	Weekdays	Hafta içi
+repeat.days	On certain days	Belirli günlerde
+repeat.once	Once	Bir kez
+task.urgent	Urgent	Acil
+task.urgent_lower	urgent	acil
+action.remind_now	Remind now	Şimdi hatırlat
+action.parse	Read it	Çözümle
+action.confirm	Confirm	Onayla
+action.ill_call	I will call	Ben ararım
+action.already_done	Already done	Zaten yapıldı
+action.snooze	Snooze	Ertele
+action.open_tg	Open in Telegram	Telegram'da aç
+action.invite	Invite	Davet et
+action.copy_link	Copy link	Bağlantıyı kopyala
+action.record	Record	Kaydet
+action.stop	Stop	Dur
+action.rerecord	Record again	Yeniden kaydet
+action.add_more	Add more	Daha ekle
+action.go_home	Go home	Ana sayfaya
+error.save	Could not save. Tap again.	Kaydedilemedi. Tekrar dokunun.
+error.agent	The assistant is unavailable right now. Try again in a minute.	Asistan şu anda kullanılamıyor. Bir dakika sonra tekrar deneyin.
+error.mic	No microphone access. Allow it in settings or tap “Done”.	Mikrofon erişimi yok. Ayarlardan izin verin veya “Bitti”ye dokunun.
+login.title	Care for your loved one, all in one place	Yakınınızın bakımı tek bir yerde
+login.subtitle	We remind by voice, check, and tell the family if something is missed.	Sesle hatırlatır, kontrol eder ve bir şey kaçırılırsa aileye haber veririz.
+login.code	Family code	Aile kodu
+login.enter	Sign in	Giriş yap
+login.new_family	Create a new family	Yeni aile oluştur
+login.bad_code	Code not found. Check the letters and digits.	Kod bulunamadı. Harfleri ve rakamları kontrol edin.
+link.hello	Hello, {name}!	Merhaba, {name}!
+link.text	Enter the family code once — after that, sign-in is automatic.	Aile kodunu bir kez girin — sonra giriş otomatik olur.
+link.who	How are you related?	Yakınlığınız nedir?
+link.roles.daughter	Daughter	Kızı
+link.roles.son	Son	Oğlu
+link.roles.grandchild	Grandchild	Torunu
+link.roles.other	Other	Diğer
+link.submit	Link	Bağla
+new.elder_name	What do you call your loved one?	Yakınınıza nasıl hitap edilsin?
+new.elder_hint	The voice will address them this way. For example: “Saule apa”, “Mom”, “Grandma Nina”.	Ses ona böyle hitap edecek. Örneğin: “Saule apa”, “Anne”, “Nine”.
+new.lang	Which language should we speak to them in?	Onunla hangi dilde konuşalım?
+new.your_name	Your name	Adınız
+new.role	How are you related?	Yakınlığınız nedir?
+new.create	Create	Oluştur
+new.done	Family created!	Aile oluşturuldu!
+new.code	Family code: {code}	Aile kodu: {code}
+new.invite	Invite a relative	Bir akrabayı davet et
+new.elder_link	Link for {name}'s phone	{name} için telefon bağlantısı
+today.summary	Today: {n} tasks · {m} done	Bugün: {n} iş · {m} yapıldı
+today.missed	Missed: {task} · {time}	Kaçırıldı: {task} · {time}
+today.next	Next	Sıradaki
+today.plan	Plan for the day	Günün planı
+today.tile_clean	{n} / 7 · days without misses	{n} / 7 · kaçırmadan geçen gün
+today.tile_missed	{n} · missed this week	{n} · bu hafta kaçırılan
+today.empty_title	The schedule is empty for now	Program şimdilik boş
+today.empty_text	Describe in your own words what needs to be done — the assistant will build the schedule.	Ne yapılması gerektiğini kendi sözlerinizle anlatın — asistan programı kendisi hazırlar.
+add.title	What needs to be done?	Ne yapılması gerekiyor?
+add.subtitle	Write however you like: in Kazakh, Russian, Turkish or English.	İstediğiniz gibi yazın: Kazakça, Rusça, Türkçe veya İngilizce.
+add.placeholder	For example: every day at 9:00 Mom takes her blood pressure pill, the white box in the kitchen. Wednesday 15:00 — GP visit.	Örneğin: annem her gün 9:00'da tansiyon hapı, mutfaktaki beyaz kutu. Çarşamba 15:00 — aile hekimi.
+add.chips.daily_med	Daily medicine	Her gün ilaç
+add.chips.doctor	Doctor visit	Doktor ziyareti
+add.chips.walk	Walk	Yürüyüş
+add.photo	Prescription photo	Reçete fotoğrafı
+add.voice	By voice	Sesle
+add.reading	The assistant is reading…	Asistan okuyor…
+add.manual	Fill in manually	Elle doldur
+add.agent_down	The assistant is unavailable right now. Try again in a minute or fill it in manually.	Asistan şu anda kullanılamıyor. Bir dakika sonra deneyin veya elle doldurun.
+draft.title	Is everything correct?	Her şey doğru mu?
+draft.subtitle	Nothing goes into the schedule until you confirm.	Siz onaylayana kadar programa hiçbir şey eklenmez.
+draft.hint	Hint: {text}	İpucu: {text}
+draft.hears	{name} will hear:	{name} şunu duyacak:
+draft.unsure	The assistant is not sure — please check	Asistan emin değil — kontrol edin
+draft.asks	The assistant asks:	Asistan soruyor:
+draft.other_time	Another time	Başka saat
+draft.remove	Remove	Kaldır
+draft.confirm_n	Confirm · {n}	Onayla · {n}
+draft.reject	Cancel	İptal
+saved.title	Schedule saved!	Program kaydedildi!
+saved.first	First reminder: {when}, {time}	İlk hatırlatma: {when}, {time}
+saved.today	today	bugün
+saved.tomorrow	tomorrow	yarın
+schedule.day	Day	Gün
+schedule.week	Week	Hafta
+schedule.empty_day	No tasks on this day	Bu gün görev yok
+task.type	Type	Tür
+task.name	Name	Ad
+task.time	Time	Saat
+task.repeat	Repeat	Tekrar
+task.urgent_hint	We remind more often and tell the family after 15 minutes	Daha sık hatırlatır, 15 dakika sonra aileye haber veririz
+task.hint	Hint	İpucu
+task.photo	Take a photo of the box or the place	Kutunun veya yerin fotoğrafını çekin
+task.phrase	Reminder phrase	Hatırlatma cümlesi
+task.rephrase	Rewrite	Yeniden yaz
+task.active	Remind	Hatırlat
+task.history	Last 7 days	Son 7 gün
+task.delete	Delete task	Görevi sil
+task.delete_confirm	Delete “{task}”? Reminders will stop.	“{task}” silinsin mi? Hatırlatmalar duracak.
+people.subtitle	{name} sees these cards in “Who is this?”	{name} bu kartları “Bu kim?” bölümünde görür
+people.voice_recorded	Voice recorded	Ses kaydedildi
+people.tts	Synthesized voice	Sentez ses
+people.add	Add a person	Kişi ekle
+people.empty	Add the 3–5 closest people. Photos and a familiar voice help with recognition.	En yakın 3–5 kişiyi ekleyin. Fotoğraf ve tanıdık ses tanımaya yardımcı olur.
+card.photo	Photo	Fotoğraf
+card.upload	Upload	Yükle
+card.name	Name	Ad
+card.relation	Relation	Yakınlığı
+card.phrase	Phrase for “Who is this?”	“Bu kim?” için cümle

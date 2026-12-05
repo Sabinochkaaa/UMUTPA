@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { api, auth, ApiError } from '../api'
 import type { CodeLogin, Family, WhoResult } from '../api/types'
 import { tg } from '../composables/useTelegram'
-import { setUiLang } from '../i18n'
+import { applyServerLang } from '../i18n'
 
 /** Сессия родственника: JWT + семья. В Mini App вход без кода по initData. */
 export const useSession = defineStore('session', () => {
@@ -12,7 +12,7 @@ export const useSession = defineStore('session', () => {
 
   async function loadFamily() {
     family.value = await api.family()
-    setUiLang(family.value.me.language)
+    applyServerLang(family.value.me.language)
     return family.value
   }
 

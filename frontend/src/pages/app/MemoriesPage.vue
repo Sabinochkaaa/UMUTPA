@@ -35,9 +35,11 @@ onMounted(load)
 const DEFAULT_ALBUMS: Record<string, string[]> = {
   kk: ['Отбасы', 'Жастық шақ', 'Жұмыс', 'Үй', 'Мерекелер'],
   ru: ['Семья', 'Молодость', 'Работа', 'Дом', 'Праздники'],
+  tr: ['Aile', 'Gençlik', 'İş', 'Ev', 'Bayramlar'],
+  en: ['Family', 'Youth', 'Work', 'Home', 'Holidays'],
 }
 const albums = computed(() => {
-  const base = DEFAULT_ALBUMS[session.family?.language === 'ru' ? 'ru' : 'kk']
+  const base = DEFAULT_ALBUMS[session.family?.language ?? 'kk'] ?? DEFAULT_ALBUMS.kk
   const used = (items.value ?? []).map((x) => x.album).filter(Boolean)
   return [...new Set([...used, ...base])]
 })

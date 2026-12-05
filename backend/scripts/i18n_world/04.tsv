@@ -1,0 +1,160 @@
+pro.roles.doctor	Doctors	Doktorlar
+pro.roles.volunteer	Volunteers	Gönüllüler
+pro.status.active	Active	Aktif
+pro.status.pending	Awaiting review	İnceleme bekliyor
+pro.status.blocked	Blocked	Engellendi
+pro.phone_state.online	Phone online	Telefon bağlı
+pro.phone_state.offline	Phone offline	Telefon bağlı değil
+pro.phone_state.never	Screen not opened	Ekran açılmadı
+pro.fill_all	Fill in the required fields	Zorunlu alanları doldurun
+pro.check_fields	Check the entered data	Girilen bilgileri kontrol edin
+pro.choose	Choose	Seçin
+pro.create	Create	Oluştur
+pro.send	Send	Gönder
+pro.open	Open	Aç
+pro.search	Search by name or diagnosis	Ada veya tanıya göre ara
+pro.years	{n} years	{n} yaş
+pro.call	Call	Ara
+pro.full_name	Full name	Ad soyad
+pro.phone	Phone	Telefon
+pro.district	District	İlçe
+pro.district_ph	E.g. Almaly	Örn. Almalı
+pro.city	City	Şehir
+pro.address	Address	Adres
+pro.clinic	Clinic	Klinik
+pro.all_clinics	All clinics	Tüm klinikler
+pro.specialty	Specialty	Uzmanlık
+pro.specialty_ph	neurologist, GP, psychiatrist	nörolog, pratisyen, psikiyatrist
+pro.role_label	Role	Rol
+pro.login_title	Staff sign-in	Personel girişi
+pro.login_sub	Clinics, doctors, administrators and volunteers. Your login and password are issued by the administrator or your clinic.	Klinikler, doktorlar, yöneticiler ve gönüllüler. Kullanıcı adı ve şifreyi yönetici veya kliniğiniz verir.
+pro.login_label	Login	Kullanıcı adı
+pro.password_label	Password	Şifre
+pro.sign_in	Sign in	Giriş yap
+pro.bad_credentials	Wrong login or password	Yanlış kullanıcı adı veya şifre
+pro.blocked	The account is blocked. Contact the administrator.	Hesap engellendi. Yöneticiye başvurun.
+pro.too_many	Too many attempts. Wait a minute.	Çok fazla deneme. Bir dakika bekleyin.
+pro.be_volunteer	Become a volunteer	Gönüllü olun
+pro.be_volunteer_sub	Help older people near your home and get a certificate after 30 days	Evinizin yakınındaki yaşlılara yardım edin, 30 günde sertifika alın
+pro.family_login	I am a relative — sign in with the family code	Akrabayım — aile koduyla giriş
+pro.signup_title	Volunteer sign-up	Gönüllü kaydı
+pro.signup_sub	Choose a clinic nearby: it will review you and issue the certificate.	Yakındaki bir kliniği seçin: sizi inceleyip sertifikanızı verecek.
+pro.signup_safety	For the safety of older people, at first you see only the district and the type of help. The name and address open after the clinic's review and the family's consent.	Yaşlıların güvenliği için önce yalnızca ilçeyi ve yardım türünü görürsünüz. Ad ve adres, klinik incelemesi ve ailenin onayından sonra açılır.
+pro.clinic_check	The clinic that will review you	Sizi inceleyecek klinik
+pro.about_you	About you	Hakkınızda
+pro.about_ph	I study at a medical university and am free in the evenings	Tıp fakültesinde okuyorum, akşamları boşum
+pro.password_min	At least 8 characters	En az 8 karakter
+pro.volunteer_rules	I undertake not to disclose the family's data, not to take money or belongings, and to tell the relatives about any change in the older person's well-being.	Ailenin bilgilerini paylaşmamayı, para veya eşya almamayı ve yaşlının sağlığındaki her değişikliği akrabalarına bildirmeyi taahhüt ederim.
+pro.signup_submit	Sign up	Kaydol
+pro.login_taken	This login is already taken	Bu kullanıcı adı alınmış
+pro.admin_title	Administrator	Yönetici
+pro.admin_sub	The whole system: clinics, staff and roles, patients, volunteers	Tüm sistem: klinikler, personel ve roller, hastalar, gönüllüler
+pro.rls_on	Data isolation is on	Veri izolasyonu açık
+pro.rls_off	Data isolation is OFF	Veri izolasyonu KAPALI
+pro.stat.clinics	Clinics	Klinikler
+pro.stat.doctors	Doctors	Doktorlar
+pro.stat.patients	Patients	Hastalar
+pro.stat.families	Families in Umutpa	Umutpa'daki aileler
+pro.stat.prescriptions_active	Active prescriptions	Aktif reçeteler
+pro.stat.appointments_upcoming	Upcoming appointments	Yaklaşan randevular
+pro.stat.volunteers_active	Volunteers	Gönüllüler
+pro.stat.volunteers_pending	Awaiting review	İnceleme bekleyen
+pro.stat.help_requests_open	Open requests	Açık talepler
+pro.stat.certificates	Certificates	Sertifikalar
+pro.clinics	Clinics	Klinikler
+pro.add_clinic	Clinic	Klinik
+pro.clinic_name	Name	Ad
+pro.clinic_name_ph	City Polyclinic No. 12	12 No'lu Şehir Polikliniği
+pro.clinic_login	Clinic account login	Klinik hesabı kullanıcı adı
+pro.account_name	Person in charge	Sorumlu kişi
+pro.account_name_ph	Head of clinic, full name	Klinik müdürü, ad soyad
+pro.create_clinic	Create clinic and account	Klinik ve hesap oluştur
+pro.no_clinics	No clinics yet. Create the first one — it will get its own login and password.	Henüz klinik yok. İlkini oluşturun — kendi kullanıcı adı ve şifresini alacak.
+pro.clinic_counts	doctors {d} · patients {p} · volunteers {v}	doktor {d} · hasta {p} · gönüllü {v}
+pro.deactivate	Close	Kapat
+pro.activate	Open	Aç
+pro.password_once	Account “{name}” created. The password is shown once — hand it over in person.	“{name}” hesabı oluşturuldu. Şifre bir kez gösterilir — şahsen iletin.
+pro.team_title	Staff	Personel
+pro.team_sub_admin	Assign roles and clinics, block users, reset passwords	Rol ve klinik atayın, engelleyin, şifre sıfırlayın
+pro.team_sub_clinic	Your clinic's doctors and volunteers who need review	Kliniğinizin doktorları ve incelenmesi gereken gönüllüler
+pro.add_staff	Staff member	Personel
+pro.add_doctor	Doctor	Doktor
+pro.password_hint	The password will be generated automatically and shown once.	Şifre otomatik oluşturulacak ve bir kez gösterilecek.
+pro.clinic_required	Choose a clinic	Bir klinik seçin
+pro.pending_volunteers	Volunteers awaiting review: {n}	İnceleme bekleyen gönüllüler: {n}
+pro.signed_up	Applied on {date}	Başvuru tarihi {date}
+pro.approve	Reviewed, approve	İncelendi, onayla
+pro.reject	Reject	Reddet
+pro.nobody	Nobody here	Kimse yok
+pro.reset_password	New password	Yeni şifre
+pro.reset_confirm	Reset the password for “{name}”? The old one will stop working.	“{name}” için şifre sıfırlansın mı? Eskisi çalışmayacak.
+pro.block	Block	Engelle
+pro.unblock	Unblock	Engeli kaldır
+pro.block_confirm	Block “{name}”? Sign-in will stop working immediately.	“{name}” engellensin mi? Giriş hemen çalışmayı durduracak.
+pro.self_change	You cannot block yourself or change your own role	Kendinizi engelleyemez veya kendi rolünüzü değiştiremezsiniz
+pro.patients_title	Patients	Hastalar
+pro.attach	Attach by code	Kodla bağla
+pro.new_patient	New patient	Yeni hasta
+pro.all_patients	All	Tümü
+pro.my_patients	Mine	Benimkiler
+pro.no_patients	No patients yet	Henüz hasta yok
+pro.missed_n	missed: {n}	kaçırılan: {n}
+pro.taken_n	taken: {n}	alınan: {n}
+pro.agenda	Appointments this week	Bu haftaki randevular
+pro.agenda_empty	No appointments in the coming week	Önümüzdeki hafta randevu yok
+pro.patient_name	Patient's full name	Hastanın adı soyadı
+pro.birth_year	Year of birth	Doğum yılı
+pro.diagnosis	Diagnosis	Tanı
+pro.diagnosis_ph	Alzheimer's disease, early stage	Alzheimer hastalığı, erken evre
+pro.patient_lang	Reminder language	Hatırlatma dili
+pro.attending	Attending doctor	Sorumlu doktor
+pro.relative_name	Relative: name	Akraba: adı
+pro.relation	Relation	Yakınlığı
+pro.relative_phone	Relative's phone	Akrabanın telefonu
+pro.consent_text	The patient or their legal representative has consented to data processing and reminders via Umutpa.	Hasta veya yasal temsilcisi, verilerin işlenmesine ve Umutpa üzerinden hatırlatmalara onay verdi.
+pro.consent_needed	Confirm the patient's consent	Hastanın onayını teyit edin
+pro.create_patient	Create and get the family code	Oluştur ve aile kodunu al
+pro.patient_created	{name} added	{name} eklendi
+pro.give_code	Give the family code to the relatives. They will sign in to Umutpa and see the prescriptions.	Aile kodunu akrabalara verin. Umutpa'ya girip reçeteleri görecekler.
+pro.copy_invite	Copy invitation	Daveti kopyala
+pro.invite_text	Umutpa: family code {code}. Open {url} or the Telegram bot and enter the code.	Umutpa: aile kodu {code}. {url} adresini veya Telegram botunu açıp kodu girin.
+pro.open_card	Open record	Kartı aç
+pro.attach_title	Does the family already use Umutpa?	Aile zaten Umutpa kullanıyor mu?
+pro.attach_sub	Ask the relatives for the 6-character family code (in “Family”). That is their consent.	Akrabalardan 6 karakterli aile kodunu isteyin (“Aile” bölümü). Bu onların onayıdır.
+pro.family_code	Family code	Aile kodu
+pro.code_6	The code has 6 characters	Kod 6 karakterlidir
+pro.already_attached	The patient is already attached to the clinic	Hasta zaten kliniğe bağlı
+pro.doctor_is	doctor: {name}	doktor: {name}
+pro.detach	Detach	Ayır
+pro.detach_confirm	Detach {name} from the clinic? The data stays with the family.	{name} klinikten ayrılsın mı? Veriler ailede kalır.
+pro.meds	Medicines	İlaçlar
+pro.prescribe	Prescribe	Reçete yaz
+pro.drug	Drug	İlaç
+pro.dose	Dose	Doz
+pro.times	Times	Saatler
+pro.add_time	Time	Saat
+pro.course_days	Course, days	Tedavi süresi, gün
+pro.course_forever	ongoing	sürekli
+pro.instructions	How to take	Nasıl alınır
+pro.instructions_ph	after meals, with water	yemekten sonra, suyla
+pro.to_buy	Needs to be bought	Satın alınmalı
+pro.urgent	Important: call relatives if missed	Önemli: kaçırılırsa akrabaları ara
+pro.rx_hint	Each time becomes a reminder in Telegram and on the older person's screen. The relatives get a message.	Her saat Telegram'da ve yaşlının ekranında hatırlatmaya dönüşür. Akrabalar mesaj alır.
+pro.no_meds	No medicines yet	Henüz ilaç yok
+pro.need_buy	to buy	alınacak
+pro.bought_by	bought by: {name}	alan: {name}
+pro.stopped	canceled	iptal edildi
+pro.stop	Cancel	İptal et
+pro.stop_confirm	Cancel {drug}? Reminders will be turned off.	{drug} iptal edilsin mi? Hatırlatmalar kapanacak.
+pro.appointments	Appointments and referrals	Randevular ve sevkler
+pro.book	Book	Randevu ver
+pro.kind.visit	Visit	Muayene
+pro.kind.referral	Referral	Sevk
+pro.kind.test	Test	Tetkik
+pro.kind_ph.visit	Follow-up visit with a neurologist	Nöroloğa kontrol muayenesi
+pro.kind_ph.referral	Brain MRI	Beyin MR'ı
+pro.kind_ph.test	Complete blood count	Tam kan sayımı
+pro.appt_title	What	Ne
+pro.when	When	Ne zaman
+pro.where	Where	Nerede
+pro.where_ph	room 12, 2nd floor	oda 12, 2. kat
