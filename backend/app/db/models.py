@@ -7,13 +7,14 @@
 
 from __future__ import annotations
 
-from datetime import datetime, time
+from datetime import date, datetime, time
 from typing import Any
 
 from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     ForeignKey,
     Index,
@@ -345,3 +346,232 @@ class SchedulerState(Base):
     last_success_at: Mapped[datetime | None] = mapped_column(TZ)
     last_error: Mapped[str | None] = mapped_column(String(200))
     runs: Mapped[int] = mapped_column(Integer, default=0)
+
+
+# ================================================================ поликлиники, врачи, волонтёры
+#
+# Роли сотрудников: admin (вся система), clinic (аккаунт поликлиники: врачи, пациенты, волонтёры),
+# doctor (пациенты своей поликлиники), volunteer (помощь семьям после проверки и согласия семьи).
+# RLS: app.clinic_id и app.volunteer_id выставляются из токена сотрудника; данные пациента
+# читаются только после проверки связи clinic_patients и app.family_id (см. миграцию 0013).
+
+
+class Clinic(TimestampMixin, Base):
+    __tablename__ = "clinics"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    city: Mapped[str] = mapped_column(String(60), default="")
+    district: Mapped[str] = mapped_column(String(80), default="")
+    address: Mapped[str] = mapped_column(EncryptedText, default="")
+    phone: Mapped[str] = mapped_column(EncryptedText, default="")
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class Staff(TimestampMixin, Base):
+    __tablename__ = "staff"
+    __table_args__ = (
+        CheckConstraint("role IN ('admin','clinic','doctor','volunteer')", name="role"),
+        CheckConstraint("status IN ('active','pending','blocked')", name="status"),
+        Index("ix_staff_clinic_id", "clinic_id"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    role: Mapped[str] = mapped_column(String(10))
+    status: Mapped[str] = mapped_column(String(10), default="active")
+    clinic_id: Mapped[int | None] = mapped_column(ForeignKey("clinics.id", ondelete="SET NULL"))
+    name: Mapped[str] = mapped_column(String(80))
+    specialty: Mapped[str] = mapped_column(String(60), default="")
+    login: Mapped[str | None] = mapped_column(String(60), unique=True)
+    password_hash: Mapped[str | None] = mapped_column(String(200))
+    telegram_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
+    phone: Mapped[str] = mapped_column(EncryptedText, default="")
+    district: Mapped[str] = mapped_column(String(80), default="")
+    about: Mapped[str] = mapped_column(String(300), default="")
+    verified_at: Mapped[datetime | None] = mapped_column(TZ)
+    verified_by: Mapped[int | None] = mapped_column(BigInteger)
+    last_login_at: Mapped[datetime | None] = mapped_column(TZ)
+
+
+class ClinicPatient(Base):
+    """Пациент (семья) прикреплён к поликлинике; doctor_id — лечащий врач."""
+
+    __tablename__ = "clinic_patients"
+    __table_args__ = (
+        UniqueConstraint("clinic_id", "family_id", name="uq_clinic_patients"),
+        Index("ix_clinic_patients_family_id", "family_id"),
+        CheckConstraint("status IN ('active','closed')", name="status"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    clinic_id: Mapped[int] = mapped_column(ForeignKey("clinics.id", ondelete="CASCADE"))
+    family_id: Mapped[int] = mapped_column(ForeignKey("families.id", ondelete="CASCADE"))
+    doctor_id: Mapped[int | None] = mapped_column(ForeignKey("staff.id", ondelete="SET NULL"))
+    status: Mapped[str] = mapped_column(String(10), default="active")
+    created_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now())
+
+
+class PatientCard(TimestampMixin, Base):
+    """Медкарта: одна на семью. Диагноз и заметки зашифрованы."""
+
+    __tablename__ = "patient_cards"
+
+    family_id: Mapped[int] = mapped_column(ForeignKey("families.id", ondelete="CASCADE"), primary_key=True)
+    birth_year: Mapped[int | None] = mapped_column(SmallInteger)
+    diagnosis: Mapped[str] = mapped_column(EncryptedText, default="")
+    stage: Mapped[str] = mapped_column(String(20), default="")
+    allergies: Mapped[str] = mapped_column(EncryptedText, default="")
+    chronic: Mapped[str] = mapped_column(EncryptedText, default="")
+    notes: Mapped[str] = mapped_column(EncryptedText, default="")
+    blood_type: Mapped[str] = mapped_column(String(12), default="")
+    updated_by: Mapped[int | None] = mapped_column(BigInteger)
+
+
+class Prescription(TimestampMixin, Base):
+    """Назначение лекарства. Каждое время приёма — задача type='med' (напоминание в боте и на экране)."""
+
+    __tablename__ = "prescriptions"
+    __table_args__ = (Index("ix_prescriptions_family_id", "family_id"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    family_id: Mapped[int] = mapped_column(ForeignKey("families.id", ondelete="CASCADE"))
+    clinic_id: Mapped[int | None] = mapped_column(ForeignKey("clinics.id", ondelete="SET NULL"))
+    doctor_id: Mapped[int | None] = mapped_column(ForeignKey("staff.id", ondelete="SET NULL"))
+    drug: Mapped[str] = mapped_column(String(80))
+    dose: Mapped[str] = mapped_column(String(60), default="")
+    times: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    instructions: Mapped[str] = mapped_column(EncryptedText, default="")
+    start_date: Mapped[date] = mapped_column(Date)
+    end_date: Mapped[date | None] = mapped_column(Date)
+    to_buy: Mapped[bool] = mapped_column(Boolean, default=False)
+    bought_at: Mapped[datetime | None] = mapped_column(TZ)
+    bought_by: Mapped[str | None] = mapped_column(String(60))
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    task_ids: Mapped[list[int]] = mapped_column(ARRAY(BigInteger), default=list)
+
+
+class MedFile(Base):
+    """Анализы, заключения, направления: файл в Storage (фото или PDF)."""
+
+    __tablename__ = "med_files"
+    __table_args__ = (
+        Index("ix_med_files_family_id", "family_id"),
+        CheckConstraint("kind IN ('analysis','conclusion','referral','other')", name="kind"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    family_id: Mapped[int] = mapped_column(ForeignKey("families.id", ondelete="CASCADE"))
+    doctor_id: Mapped[int | None] = mapped_column(ForeignKey("staff.id", ondelete="SET NULL"))
+    relative_id: Mapped[int | None] = mapped_column(ForeignKey("relatives.id", ondelete="SET NULL"))
+    kind: Mapped[str] = mapped_column(String(12), default="analysis")
+    title: Mapped[str] = mapped_column(EncryptedText, default="")
+    file_key: Mapped[str] = mapped_column(Text)
+    mime: Mapped[str] = mapped_column(String(40))
+    created_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now())
+
+
+class Appointment(TimestampMixin, Base):
+    """Запись на приём или направление на обследование. Напоминание — задача type='meeting'."""
+
+    __tablename__ = "appointments"
+    __table_args__ = (
+        Index("ix_appointments_family_at", "family_id", "at"),
+        Index("ix_appointments_clinic_at", "clinic_id", "at"),
+        CheckConstraint("kind IN ('visit','referral','test')", name="kind"),
+        CheckConstraint("status IN ('planned','done','canceled','missed')", name="status"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    family_id: Mapped[int] = mapped_column(ForeignKey("families.id", ondelete="CASCADE"))
+    clinic_id: Mapped[int | None] = mapped_column(ForeignKey("clinics.id", ondelete="SET NULL"))
+    doctor_id: Mapped[int | None] = mapped_column(ForeignKey("staff.id", ondelete="SET NULL"))
+    kind: Mapped[str] = mapped_column(String(10), default="visit")
+    title: Mapped[str] = mapped_column(String(120))
+    place: Mapped[str] = mapped_column(String(160), default="")
+    at: Mapped[datetime] = mapped_column(TZ)
+    notes: Mapped[str] = mapped_column(EncryptedText, default="")
+    status: Mapped[str] = mapped_column(String(10), default="planned")
+    task_id: Mapped[int | None] = mapped_column(ForeignKey("tasks.id", ondelete="SET NULL"))
+
+
+class HelpRequest(TimestampMixin, Base):
+    """Просьба семьи о помощи волонтёра. Волонтёры видят только район, вид помощи и короткую заметку."""
+
+    __tablename__ = "help_requests"
+    __table_args__ = (
+        Index("ix_help_requests_family_id", "family_id"),
+        Index("ix_help_requests_open", "status", postgresql_where=text("status = 'open'")),
+        CheckConstraint("status IN ('open','matched','closed')", name="status"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    family_id: Mapped[int] = mapped_column(ForeignKey("families.id", ondelete="CASCADE"))
+    district: Mapped[str] = mapped_column(String(80))
+    kinds: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    note: Mapped[str] = mapped_column(String(200), default="")
+    status: Mapped[str] = mapped_column(String(10), default="open")
+    relative_id: Mapped[int | None] = mapped_column(ForeignKey("relatives.id", ondelete="SET NULL"))
+
+
+class VolunteerLink(TimestampMixin, Base):
+    """Волонтёр ↔ семья: requested (предложил помощь) → active (семья согласилась) → ended."""
+
+    __tablename__ = "volunteer_links"
+    __table_args__ = (
+        Index("ix_volunteer_links_family_id", "family_id"),
+        Index("ix_volunteer_links_volunteer_id", "volunteer_id"),
+        Index("uq_volunteer_links_open", "family_id", "volunteer_id", unique=True,
+              postgresql_where=text("status IN ('requested','active')")),
+        CheckConstraint("status IN ('requested','active','declined','ended')", name="status"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    family_id: Mapped[int] = mapped_column(ForeignKey("families.id", ondelete="CASCADE"))
+    volunteer_id: Mapped[int] = mapped_column(ForeignKey("staff.id", ondelete="CASCADE"))
+    request_id: Mapped[int | None] = mapped_column(ForeignKey("help_requests.id", ondelete="SET NULL"))
+    status: Mapped[str] = mapped_column(String(10), default="requested")
+    message: Mapped[str] = mapped_column(String(300), default="")
+    consent_at: Mapped[datetime | None] = mapped_column(TZ)
+    consent_by: Mapped[int | None] = mapped_column(ForeignKey("relatives.id", ondelete="SET NULL"))
+    ended_at: Mapped[datetime | None] = mapped_column(TZ)
+
+
+class VolunteerVisit(Base):
+    """Отметка волонтёра «помог сегодня». Семья подтверждает; без ответа 3 дня — засчитывается."""
+
+    __tablename__ = "volunteer_visits"
+    __table_args__ = (
+        UniqueConstraint("link_id", "day", name="uq_volunteer_visits_day"),
+        Index("ix_volunteer_visits_family_id", "family_id"),
+        Index("ix_volunteer_visits_volunteer_id", "volunteer_id"),
+        CheckConstraint("status IN ('pending','confirmed','rejected')", name="status"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    link_id: Mapped[int] = mapped_column(ForeignKey("volunteer_links.id", ondelete="CASCADE"))
+    family_id: Mapped[int] = mapped_column(ForeignKey("families.id", ondelete="CASCADE"))
+    volunteer_id: Mapped[int] = mapped_column(ForeignKey("staff.id", ondelete="CASCADE"))
+    day: Mapped[date] = mapped_column(Date)
+    note: Mapped[str] = mapped_column(String(300), default="")
+    status: Mapped[str] = mapped_column(String(10), default="pending")
+    reviewed_by: Mapped[int | None] = mapped_column(ForeignKey("relatives.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now())
+
+
+class Certificate(Base):
+    """Сертификат волонтёра за 30+ дней помощи. Публично проверяется по коду (QR), без данных семьи."""
+
+    __tablename__ = "certificates"
+    __table_args__ = (Index("ix_certificates_volunteer_id", "volunteer_id"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    code: Mapped[str] = mapped_column(String(16), unique=True)
+    volunteer_id: Mapped[int] = mapped_column(ForeignKey("staff.id", ondelete="CASCADE"))
+    clinic_id: Mapped[int | None] = mapped_column(ForeignKey("clinics.id", ondelete="SET NULL"))
+    volunteer_name: Mapped[str] = mapped_column(String(80))
+    clinic_name: Mapped[str] = mapped_column(String(120), default="")
+    days: Mapped[int] = mapped_column(SmallInteger)
+    period_start: Mapped[date] = mapped_column(Date)
+    period_end: Mapped[date] = mapped_column(Date)
+    revoked: Mapped[bool] = mapped_column(Boolean, default=False)
+    issued_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now())

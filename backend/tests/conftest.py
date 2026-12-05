@@ -84,7 +84,7 @@ def migrated_db() -> str:
     return _app_url()
 
 
-TABLES = ("families", "processed_updates", "audit_log", "scheduler_state")
+TABLES = ("families", "processed_updates", "audit_log", "scheduler_state", "clinics", "staff")
 
 
 async def truncate() -> None:

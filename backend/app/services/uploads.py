@@ -12,6 +12,7 @@ class Kind(StrEnum):
     image = "image"
     audio = "audio"
     video = "video"
+    document = "document"  # анализы и заключения: PDF или фото
 
 
 @dataclass(frozen=True)
@@ -23,6 +24,8 @@ class Sniffed:
 
 def sniff(data: bytes) -> Sniffed | None:
     head = data[:64]
+    if head.startswith(b"%PDF-"):
+        return Sniffed("application/pdf", "pdf", Kind.document)
     if head.startswith(b"\xff\xd8\xff"):
         return Sniffed("image/jpeg", "jpg", Kind.image)
     if head.startswith(b"\x89PNG\r\n\x1a\n"):
@@ -54,6 +57,8 @@ def validate(data: bytes, *, kind: Kind, max_bytes: int) -> Sniffed:
         # Тот же контейнер, что у аудио: MP4 (кружок Telegram, iPhone) и WebM (запись в браузере).
         mime = "video/mp4" if found.ext == "m4a" else "video/webm"
         return Sniffed(mime, "mp4" if found.ext == "m4a" else "webm", Kind.video)
+    if kind is Kind.document and found is not None and found.kind is Kind.image:
+        return found
     if found is None or found.kind is not kind:
         raise UnsupportedMediaError()
     return found

@@ -3,7 +3,7 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ArrowRight, Check, Send } from 'lucide-vue-next'
+import { ArrowRight, Check, Send, Stethoscope } from 'lucide-vue-next'
 import { i18n } from '../../i18n'
 import { MOCK } from '../../api'
 import { openTelegramBot } from '../../composables/useTelegram'
@@ -51,7 +51,10 @@ const team = [
       </span>
       <div class="flex items-center gap-2">
         <LangSwitch />
-        <RouterLink to="/login" class="press hidden h-12 items-center rounded-full px-4 text-small font-semibold sm:inline-flex hover:bg-surface-2">{{ t('login.enter') }}</RouterLink>
+<RouterLink to="/pro/login" class="press inline-flex size-12 items-center justify-center gap-2 rounded-full border-[1.5px] border-line bg-surface text-small font-semibold hover:bg-surface-2 sm:w-auto sm:px-4" :aria-label="t('pro.staff_enter')" data-testid="staff-login">
+          <Stethoscope class="size-5" aria-hidden="true" /><span class="hidden sm:inline">{{ t('pro.staff_enter') }}</span>
+        </RouterLink>
+                <RouterLink to="/login" class="press hidden h-12 items-center rounded-full px-4 text-small font-semibold sm:inline-flex hover:bg-surface-2">{{ t('login.enter') }}</RouterLink>
       </div>
     </header>
 
@@ -71,6 +74,14 @@ const team = [
             </RouterLink>
           </div>
           <p v-if="MOCK" class="mt-3 text-caption text-muted">{{ t('more.demo_hint', { code: DEMO }) }}</p>
+          <RouterLink to="/pro/login" class="press mt-6 flex items-center gap-3 rounded-card bg-surface/80 p-4 backdrop-blur hover:bg-surface">
+            <span class="grid size-11 shrink-0 place-items-center rounded-full bg-lime text-ink"><Stethoscope class="size-5" aria-hidden="true" /></span>
+            <span class="min-w-0 flex-1">
+              <span class="block font-semibold">{{ t('pro.staff_enter') }}</span>
+              <span class="block text-small text-muted">{{ t('pro.staff_enter_hint') }}</span>
+            </span>
+            <ArrowRight class="size-5 shrink-0" aria-hidden="true" />
+          </RouterLink>
         </div>
         <PhoneMockup />
       </section>

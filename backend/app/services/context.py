@@ -51,3 +51,18 @@ class FamilyCtx(Ctx):
         if self.me is None:
             raise RuntimeError("relative context required")
         return self.me
+
+
+@dataclass
+class ProCtx(Ctx):
+    """Сотрудник: админ, поликлиника, врач или волонтёр. Роль и поликлиника проверены по базе."""
+
+    staff: m.Staff = field(kw_only=True)
+
+    @property
+    def role(self) -> str:
+        return self.staff.role
+
+    @property
+    def is_admin(self) -> bool:
+        return self.staff.role == "admin"

@@ -111,3 +111,18 @@ async def scope_family(session: AsyncSession, family_id: int) -> None:
 async def scope_system(session: AsyncSession) -> None:
     """RLS: системный контекст (планировщик, бот, экран пожилого после проверки токена)."""
     await session.execute(text("SELECT set_config('app.bypass_rls', 'on', true)"))
+
+
+async def scope_clinic(session: AsyncSession, clinic_id: int) -> None:
+    """RLS: сотрудник поликлиники или врач — своя поликлиника и её список пациентов."""
+    await session.execute(text("SELECT set_config('app.clinic_id', :c, true)"), {"c": str(int(clinic_id))})
+
+
+async def scope_staff(session: AsyncSession, staff_id: int) -> None:
+    """Кто действует: для политики журнала аудита (сотрудник видит свои записи)."""
+    await session.execute(text("SELECT set_config('app.staff_id', :s, true)"), {"s": str(int(staff_id))})
+
+
+async def scope_volunteer(session: AsyncSession, staff_id: int) -> None:
+    """RLS: волонтёр — свой профиль, свои связи с семьями, открытые просьбы о помощи."""
+    await session.execute(text("SELECT set_config('app.volunteer_id', :v, true)"), {"v": str(int(staff_id))})

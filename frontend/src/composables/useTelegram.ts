@@ -141,6 +141,9 @@ export function startParamRoute(p: string | undefined): string {
   if (p === 'report_day') return '/app/report?period=day'
   if (p === 'report_week') return '/app/report?period=week'
   if (p === 'people') return '/app/people'
+  if (p === 'care') return '/app/care'
+  if (p === 'volunteers') return '/app/volunteers'
+  if (p === 'pro') return '/pro'
   return '/app'
 }
 

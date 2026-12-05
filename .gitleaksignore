@@ -1,0 +1,2 @@
+# Не секрет: алфавит генератора паролей в старом коммите (в коде уже FAMILY_CODE_ALPHABET.lower())
+7663d7ef7d34ca621c1fa87be031361de19b1f34:backend/app/services/tokens.py:generic-api-key:145

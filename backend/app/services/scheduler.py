@@ -28,7 +28,7 @@ from app.core.logging import get_logger
 from app.db import models as m
 from app.db.session import Database, create_engine, scope_system
 from app.repositories import Repo
-from app.services import elder_mail, mapping, notify, reports
+from app.services import care, elder_mail, mapping, notify, reports
 from app.services.mailer import Mailer
 from app.services.telegram import Telegram
 
@@ -44,6 +44,7 @@ STALE_AFTER = timedelta(minutes=3)
 
 async def tick_family(repo: Repo, f: m.Family, now: datetime, since: datetime, settings: Settings) -> dict[str, int]:
     stats = {"created": 0, "actions": 0}
+    await care.sync_prescriptions(repo, f, now)  # курс лекарства начался или закончился
     fam = mapping.family(f)
     tasks = await repo.tasks(f.id, active_only=True)
     for t, at in sched.slots_between([mapping.task(x) for x in tasks], fam, since, now + timedelta(seconds=1)):
