@@ -1,0 +1,28 @@
+# pip install pre-commit && pre-commit install
+repos:
+  - repo: local
+    hooks:
+      - id: ruff
+        name: ruff (backend)
+        entry: bash -c 'cd backend && uv run ruff check .'
+        language: system
+        files: ^backend/.*\.py$
+        pass_filenames: false
+      - id: mypy
+        name: mypy (backend)
+        entry: bash -c 'cd backend && uv run mypy app scripts'
+        language: system
+        files: ^backend/.*\.py$
+        pass_filenames: false
+      - id: openapi
+        name: OpenAPI snapshot
+        entry: bash -c 'cd backend && uv run python -m scripts.export_openapi --check'
+        language: system
+        files: ^backend/app/.*\.py$
+        pass_filenames: false
+      - id: no-env-files
+        name: no .env files
+        entry: .env files must not be committed
+        language: fail
+        files: (^|/)\.env(\.[a-z]+)?$
+        exclude: \.env\.example$
