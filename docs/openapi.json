@@ -1170,6 +1170,10 @@
           "tz": {
             "title": "Tz",
             "type": "string"
+          },
+          "voice": {
+            "title": "Voice",
+            "type": "string"
           }
         },
         "required": [
@@ -1187,6 +1191,7 @@
           "miss_minutes_normal",
           "offline_minutes",
           "demo_mode",
+          "voice",
           "relatives",
           "me"
         ],
@@ -1338,6 +1343,23 @@
               }
             ],
             "title": "Ui Language"
+          },
+          "voice": {
+            "anyOf": [
+              {
+                "enum": [
+                  "matilda",
+                  "lily",
+                  "brian",
+                  "abyl"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice"
           }
         },
         "title": "FamilyPatchIn",
@@ -1640,6 +1662,23 @@
             "minLength": 1,
             "title": "Text",
             "type": "string"
+          },
+          "voice": {
+            "anyOf": [
+              {
+                "enum": [
+                  "matilda",
+                  "lily",
+                  "brian",
+                  "abyl"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice"
           }
         },
         "required": [
@@ -2442,6 +2481,33 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "VoiceOut": {
+        "properties": {
+          "gender": {
+            "enum": [
+              "female",
+              "male"
+            ],
+            "title": "Gender",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "gender"
+        ],
+        "title": "VoiceOut",
         "type": "object"
       }
     }
@@ -4686,6 +4752,60 @@
           }
         },
         "summary": "Upload Photo",
+        "tags": [
+          "cabinet"
+        ]
+      }
+    },
+    "/api/voices": {
+      "get": {
+        "description": "Четыре голоса озвучки на выбор семьи: PATCH /api/family {voice}.",
+        "operationId": "voices_api_voices_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/VoiceOut"
+                  },
+                  "title": "Response Voices Api Voices Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Voices",
         "tags": [
           "cabinet"
         ]
