@@ -148,6 +148,10 @@ async def synthesize_to_media(text: str, lang: str, timeout: float = 25.0, voice
     data = await synthesize(text, lang, timeout, voice)
     if data is None:
         return None
-    if _sink is not None:
-        return await _sink(data, "mp3")
-    return await asyncio.to_thread(save_media, data, "mp3")
+    try:
+        if _sink is not None:
+            return await _sink(data, "mp3")
+        return await asyncio.to_thread(save_media, data, "mp3")
+    except Exception as exc:  # хранилище недоступно: экран скажет текст голосом браузера
+        log.error("tts audio not saved (storage): %s: %s", type(exc).__name__, exc)
+        return None
