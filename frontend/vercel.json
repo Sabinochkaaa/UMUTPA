@@ -1,4 +1,23 @@
 {
-  "rewrites": [{ "source": "/((?!assets/|icons/|demo/|.*\\.).*)", "destination": "/index.html" }],
-  "headers": [{ "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }]
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://umutpa-production.up.railway.app/api/:path*"
+    },
+    {
+      "source": "/((?!assets/|icons/|demo/|.*\\.).*)",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    }
+  ]
 }
