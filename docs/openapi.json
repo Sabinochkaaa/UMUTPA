@@ -2448,7 +2448,7 @@
   },
   "info": {
     "title": "Umutpa API",
-    "version": "dev"
+    "version": "contract"
   },
   "openapi": "3.1.0",
   "paths": {
