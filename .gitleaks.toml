@@ -6,3 +6,8 @@ useDefault = true
 description = "Тестовые фикстуры и фиктивный dev-ключ шифрования (в staging/production запрещён валидатором)"
 paths = ['''^backend/tests/''']
 regexes = ['''ZGV2LW9ubHkta2V5LWRvLW5vdC11c2UtaW4tcHJvZCE=''']
+
+[[allowlists]]
+description = "Алфавит для генерации паролей сотрудников (не секрет); в коде уже заменён на FAMILY_CODE_ALPHABET.lower()"
+paths = ['''^backend/app/services/tokens\.py$''']
+regexes = ['''23456789abcdefghjkmnpqrstuvwxyz''']

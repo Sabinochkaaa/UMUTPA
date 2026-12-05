@@ -142,7 +142,7 @@ def normalize_family_code(code: str) -> str | None:
 # ---------------------------------------------------------------- пароли сотрудников
 
 SCRYPT_N, SCRYPT_R, SCRYPT_P = 2**14, 8, 1
-PASSWORD_ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz"  # noqa: S105 - алфавит, не пароль
+PASSWORD_ALPHABET = FAMILY_CODE_ALPHABET.lower()  # тот же набор без похожих символов
 
 
 def hash_password(password: str) -> str:
