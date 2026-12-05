@@ -1,0 +1,191 @@
+// Контракт API из ТЗ v4 («API: договорённость для троих»).
+// Все поля в snake_case, время в ISO 8601 с часовым поясом, время задачи "HH:MM" в поясе семьи.
+
+export type Lang = 'kk' | 'ru' | 'tr' | 'en'
+export type UiLang = 'kk' | 'ru'
+export type TaskType = 'med' | 'meeting' | 'task'
+export type TaskIcon = 'pill' | 'doctor' | 'walk' | 'food' | 'water' | 'call' | 'sleep' | 'other'
+export type EventStatus = 'pending' | 'reminded' | 'done' | 'snoozed' | 'missed'
+export type ConfirmedBy = 'voice' | 'button' | 'relative'
+export type PhoneStatus = 'online' | 'offline' | 'never'
+
+export type Repeat =
+  | { type: 'daily' }
+  | { type: 'weekly'; days: number[] } // 1 = понедельник
+  | { type: 'once'; date: string } // YYYY-MM-DD
+
+export interface Relative {
+  id: number
+  name: string
+  relation: string
+  telegram_linked: boolean
+  language: UiLang
+  phone: string | null
+  notify_order: number
+}
+
+export interface Family {
+  id: number
+  code: string
+  elder_name: string
+  elder_photo_url: string | null
+  language: Lang
+  tz: string
+  notes: string
+  elder_token: string
+  last_seen_at: string | null
+  phone_status: PhoneStatus
+  miss_minutes_urgent: number
+  miss_minutes_normal: number
+  offline_minutes: number
+  demo_mode: boolean
+  relatives: Relative[]
+  me: Relative
+}
+
+export interface Task {
+  id: number
+  type: TaskType
+  icon: TaskIcon
+  title: string
+  hint: string
+  photo_url: string | null
+  time: string
+  repeat: Repeat
+  urgent: boolean
+  active: boolean
+  phrase: string
+  repeat_phrase: string
+  audio_url: string | null
+}
+
+export interface TaskEvent {
+  id: number
+  task_id: number
+  scheduled_at: string
+  status: EventStatus
+  confirmed_at: string | null
+  confirmed_by: ConfirmedBy | null
+  confirmed_by_name: string | null
+  reminded_count: number
+  snoozed_until: string | null
+  notified_names: string[]
+  claimed_by_name: string | null
+  task: Task
+}
+
+/** Строка расписания: задача в конкретный момент; event есть, если событие уже создано. */
+export interface ScheduleItem {
+  task: Task
+  scheduled_at: string
+  event: TaskEvent | null
+}
+
+export interface DraftTask {
+  type: TaskType
+  icon: TaskIcon
+  title: string
+  title_relative: string
+  hint: string
+  time: string
+  repeat: Repeat
+  urgent: boolean
+  phrase: string
+  repeat_phrase: string
+  uncertain: ('title' | 'time' | 'repeat' | 'date' | 'hint')[]
+}
+
+export interface Draft {
+  id: number
+  status: 'pending' | 'accepted' | 'rejected'
+  source_text: string
+  tasks: DraftTask[]
+  question: string
+  options: string[]
+  reply: string
+  reply_lang: Lang
+  first_reminder?: string | null
+}
+
+export interface DoneItem { task_id: number; title: string; scheduled: string; confirmed: string; by: ConfirmedBy | null; by_name: string | null; date: string }
+export interface MissedItem { task_id: number; title: string; scheduled: string; notified: string[]; date: string }
+export interface DayBar { date: string; done: number; missed: number }
+export interface Pattern { kind: 'missed_streak' | 'no_misses' | 'late' | 'offline'; task_id: number | null; title: string | null; count: number; detail: string }
+
+export interface Report {
+  period: 'day' | 'week'
+  start: string
+  end: string
+  total: number
+  done: DoneItem[]
+  missed: MissedItem[]
+  pending: number
+  bars: DayBar[]
+  days_without_misses: number
+  missed_week: number
+  patterns: Pattern[]
+  summary: string | null
+  disclaimer: string
+}
+
+export interface Card {
+  id: number
+  name: string
+  relation: string
+  phrase: string
+  photo_url: string | null
+  audio_url: string | null
+  voice_recorded: boolean
+}
+
+export interface Today {
+  items: ScheduleItem[]
+  missed: TaskEvent[] // пропуски, на которые ещё никто не отреагировал
+  next: ScheduleItem | null
+  days_without_misses: number
+  missed_week: number
+}
+
+// ---------- экран пожилого
+
+export interface ElderEvent {
+  id: number
+  task_id: number
+  type: TaskType
+  icon: TaskIcon
+  title: string
+  phrase: string
+  hint: string
+  photo_url: string | null
+  audio_url: string | null
+  scheduled_at: string
+  status: EventStatus
+  play: boolean // сервер просит проиграть (новое или повтор)
+  repeat: boolean // это повтор: звучит короткая фраза
+  can_snooze: boolean
+}
+
+export interface ElderPoll {
+  elder_name: string
+  language: Lang
+  tz: string
+  now: string
+  event: ElderEvent | null
+  next: { time: string; title: string } | null
+  done_today: { title: string; time: string }[]
+  snoozed: { title: string; until: string }[]
+  has_meds: boolean
+  call: { name: string; phone: string } | null
+}
+
+export interface ElderVoiceResult {
+  heard: string | null
+  intent: 'done' | 'later' | 'ask_status' | 'no' | 'unclear'
+  screen: 'done' | 'snoozed' | 'reminder' | 'check' | 'idle'
+  answer: string
+  answer_audio_url: string | null
+}
+
+export interface ElderCheck { text: string; audio_url: string | null }
+export interface AuthResult { token: string; need_code?: false }
+export interface NeedCode { need_code: true }

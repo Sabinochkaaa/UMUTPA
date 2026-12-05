@@ -217,11 +217,25 @@ def nest(flat: dict[str, str]) -> dict:
     return out
 
 
+def extras() -> dict[str, tuple[str, str]]:
+    """Дополнительные строки экранов: scripts/i18n_extra_*.py с EXTRA = {ключ: (ru, kk)}."""
+    import importlib.util
+    out: dict[str, tuple[str, str]] = {}
+    for f in sorted(Path(__file__).parent.glob("i18n_extra_*.py")):
+        spec = importlib.util.spec_from_file_location(f.stem, f)
+        mod = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]
+        spec.loader.exec_module(mod)  # type: ignore[union-attr]
+        for k, v in mod.EXTRA.items():
+            assert k not in D and k not in out, f"duplicate key {k} in {f.name}"
+            out[k] = v
+    return out
+
+
 def main() -> None:
     target = Path(__file__).resolve().parents[2] / "frontend" / "src" / "i18n"
     target.mkdir(parents=True, exist_ok=True)
     for i, lang in enumerate(("ru", "kk")):
-        flat = {k: v[i] for k, v in D.items()}
+        flat = {k: v[i] for k, v in {**D, **extras()}.items()}
         bad = [k for k, v in flat.items() if "|" in v or "@" in v]
         assert not bad, bad
         data = nest(flat)
@@ -231,7 +245,7 @@ def main() -> None:
         data["month"] = {str(n + 1): m for n, m in enumerate(texts.MONTH[lang])}
         data["part"] = {k: v for k, v in texts.PART_OF_DAY[lang].items()}
         (target / f"{lang}.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", "utf-8")
-        print(lang, len(flat) + 7 + 7 + 12 + 4, "строк →", target / f"{lang}.json")
+        print(lang, len(flat), "ключей →", target / f"{lang}.json")
 
 
 if __name__ == "__main__":

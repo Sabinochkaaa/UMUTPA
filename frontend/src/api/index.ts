@@ -1,0 +1,157 @@
+// Один вход для всех экранов. VITE_API_MOCK=1 — демо-режим без сервера:
+// те же ответы по контракту, данные в localStorage (кабинет и экран пожилого
+// в двух вкладках одного браузера видят одно и то же).
+
+import type {
+  AuthResult, Card, Draft, DraftTask, ElderCheck, ElderPoll, ElderVoiceResult, Family,
+  NeedCode, Report, ScheduleItem, Task, TaskEvent, Today, UiLang, Lang,
+} from './types'
+
+export class ApiError extends Error {
+  status: number
+  body?: unknown
+  constructor(status: number, message: string, body?: unknown) {
+    super(message)
+    this.status = status
+    this.body = body
+  }
+}
+
+export interface NewFamily { elder_name: string; language: Lang; relative_name: string; relation: string; tz: string; ui_language: UiLang; init_data?: string }
+export type TaskInput = Omit<Task, 'id' | 'audio_url' | 'phrase' | 'repeat_phrase'> & { phrase?: string }
+export type CardInput = Pick<Card, 'name' | 'relation' | 'phrase'> & { photo_url?: string | null }
+
+export interface Api {
+  authCode(code: string): Promise<AuthResult>
+  authTelegram(initData: string): Promise<AuthResult | NeedCode>
+  linkTelegram(initData: string, code: string, relation: string): Promise<AuthResult>
+  createFamily(body: NewFamily): Promise<AuthResult & { code: string; elder_token: string }>
+
+  family(): Promise<Family>
+  patchFamily(body: Partial<Family> & { ui_language?: UiLang }): Promise<Family>
+
+  tasks(): Promise<Task[]>
+  task(id: number): Promise<Task & { history: { date: string; status: TaskEvent['status'] | null }[] }>
+  createTask(body: TaskInput): Promise<Task>
+  patchTask(id: number, body: Partial<TaskInput> & { regenerate_phrase?: boolean }): Promise<Task>
+  deleteTask(id: number): Promise<void>
+  remindNow(id: number): Promise<TaskEvent>
+
+  createDraft(body: { text?: string; image_data_url?: string }): Promise<Draft>
+  draft(id: number): Promise<Draft>
+  patchDraft(id: number, body: { tasks?: DraftTask[]; answer?: string }): Promise<Draft>
+  confirmDraft(id: number): Promise<Draft & { first_reminder: string | null }>
+  rejectDraft(id: number): Promise<Draft>
+  previewPhrase(text: string): Promise<{ audio_url: string | null }>
+
+  today(): Promise<Today>
+  schedule(from: string, to: string): Promise<ScheduleItem[]>
+  patchEvent(id: number, action: 'done' | 'snooze' | 'ill_call'): Promise<TaskEvent>
+
+  report(period: 'day' | 'week', lang: UiLang): Promise<Report>
+  sendReport(period: 'day' | 'week'): Promise<void>
+
+  cards(): Promise<Card[]>
+  createCard(body: CardInput): Promise<Card>
+  patchCard(id: number, body: Partial<CardInput>): Promise<Card>
+  deleteCard(id: number): Promise<void>
+  cardVoice(id: number, audio: Blob): Promise<Card>
+  suggestCardPhrase(body: { name: string; relation: string; about: string }): Promise<{ phrase: string }>
+  uploadPhoto(file: Blob): Promise<{ url: string }>
+
+  elderPoll(token: string): Promise<ElderPoll>
+  elderAck(token: string, eventId: number): Promise<{ time: string }>
+  elderSnooze(token: string, eventId: number): Promise<{ until: string; minutes: number }>
+  elderVoice(token: string, eventId: number | null, audio: Blob): Promise<ElderVoiceResult>
+  elderCheck(token: string): Promise<ElderCheck>
+  elderCards(token: string): Promise<Card[]>
+  elderSos(token: string): Promise<void>
+}
+
+// ---------------------------------------------------------------- HTTP
+
+const TOKEN_KEY = 'umutpa.jwt'
+export const auth = {
+  get: () => localStorage.getItem(TOKEN_KEY),
+  set: (t: string) => localStorage.setItem(TOKEN_KEY, t),
+  clear: () => localStorage.removeItem(TOKEN_KEY),
+}
+
+async function http<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = {}
+  const token = auth.get()
+  if (token && !path.startsWith('/api/elder/')) headers.Authorization = `Bearer ${token}`
+  let payload: BodyInit | undefined
+  if (body instanceof FormData) payload = body
+  else if (body !== undefined) {
+    headers['Content-Type'] = 'application/json'
+    payload = JSON.stringify(body)
+  }
+  let res: Response
+  try {
+    res = await fetch(path, { method, headers, body: payload })
+  } catch {
+    throw new ApiError(0, 'network')
+  }
+  const data = res.status === 204 ? undefined : await res.json().catch(() => undefined)
+  if (!res.ok) throw new ApiError(res.status, (data as { detail?: string })?.detail ?? res.statusText, data)
+  return data as T
+}
+
+const form = (field: string, blob: Blob, name: string) => {
+  const f = new FormData()
+  f.append(field, blob, name)
+  return f
+}
+const ext = (b: Blob) => (b.type.includes('ogg') ? 'ogg' : b.type.includes('mp4') ? 'm4a' : 'webm')
+
+const httpApi: Api = {
+  authCode: (code) => http('POST', '/api/auth/code', { code }),
+  authTelegram: (init_data) => http('POST', '/api/auth/telegram', { init_data }),
+  linkTelegram: (init_data, code, relation) => http('POST', '/api/auth/telegram/link', { init_data, code, relation }),
+  createFamily: (body) => http('POST', '/api/families', body),
+  family: () => http('GET', '/api/family'),
+  patchFamily: (body) => http('PATCH', '/api/family', body),
+  tasks: () => http('GET', '/api/tasks'),
+  task: (id) => http('GET', `/api/tasks/${id}`),
+  createTask: (body) => http('POST', '/api/tasks', body),
+  patchTask: (id, body) => http('PATCH', `/api/tasks/${id}`, body),
+  deleteTask: (id) => http('DELETE', `/api/tasks/${id}`),
+  remindNow: (id) => http('POST', `/api/tasks/${id}/remind-now`),
+  createDraft: (body) => http('POST', '/api/drafts', body),
+  draft: (id) => http('GET', `/api/drafts/${id}`),
+  patchDraft: (id, body) => http('PATCH', `/api/drafts/${id}`, body),
+  confirmDraft: (id) => http('POST', `/api/drafts/${id}/confirm`),
+  rejectDraft: (id) => http('POST', `/api/drafts/${id}/reject`),
+  previewPhrase: (text) => http('POST', '/api/tts/preview', { text }),
+  today: () => http('GET', '/api/today'),
+  schedule: (from, to) => http('GET', `/api/schedule?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
+  patchEvent: (id, action) => http('PATCH', `/api/events/${id}`, { action }),
+  report: (period, lang) => http('GET', `/api/report?period=${period}&lang=${lang}`),
+  sendReport: (period) => http('POST', `/api/report/send?period=${period}`),
+  cards: () => http('GET', '/api/cards'),
+  createCard: (body) => http('POST', '/api/cards', body),
+  patchCard: (id, body) => http('PATCH', `/api/cards/${id}`, body),
+  deleteCard: (id) => http('DELETE', `/api/cards/${id}`),
+  cardVoice: (id, audio) => http('POST', `/api/cards/${id}/voice`, form('audio', audio, `voice.${ext(audio)}`)),
+  suggestCardPhrase: (body) => http('POST', '/api/cards/suggest-phrase', body),
+  uploadPhoto: (file) => http('POST', '/api/uploads/photo', form('file', file, 'photo.jpg')),
+  elderPoll: (t) => http('GET', `/api/elder/${t}/poll`),
+  elderAck: (t, id) => http('POST', `/api/elder/${t}/events/${id}/ack`),
+  elderSnooze: (t, id) => http('POST', `/api/elder/${t}/events/${id}/snooze`),
+  elderVoice: (t, id, audio) => {
+    const f = form('audio', audio, `answer.${ext(audio)}`)
+    if (id !== null) f.append('event_id', String(id))
+    return http('POST', `/api/elder/${t}/voice`, f)
+  },
+  elderCheck: (t) => http('GET', `/api/elder/${t}/check?type=med`),
+  elderCards: (t) => http('GET', `/api/elder/${t}/cards`),
+  elderSos: (t) => http('POST', `/api/elder/${t}/sos`),
+}
+
+export const MOCK = import.meta.env.VITE_API_MOCK === '1'
+
+let impl: Api = httpApi
+if (MOCK) impl = (await import('./mock')).mockApi
+
+export const api: Api = new Proxy({} as Api, { get: (_t, k) => impl[k as keyof Api] })

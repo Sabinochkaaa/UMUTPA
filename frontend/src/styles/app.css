@@ -1,0 +1,135 @@
+/* Дизайн-система «Тёплый фокус» (ТЗ v4, раздел «Дизайн»). Цвета названы по смыслу:
+   тёмная тема переопределяет переменные, классы dark: почти не нужны. */
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --color-canvas: #F5F4F0;
+  --color-surface: #FFFFFF;
+  --color-surface-2: #ECEBE6;
+  --color-line: #E2E0D9;
+  --color-ink: #111111;
+  --color-muted: #6B6A66;
+  --color-lime: #C3DD6A;
+  --color-lime-ink: #4F6A12;
+  --color-indigo: #5458E8;
+  --color-indigo-soft: #ECECFE;
+  --color-indigo-light: #8E91F7;
+  --color-amber: #FFC24B;
+  --color-coral: #FF5A4E;
+  --color-coral-ink: #C62E24;
+  --color-elder: #FBF8F2;
+  /* «ink» на инверсных карточках: в тёмной теме фон становится светлым, текст тёмным */
+  --color-on-ink: #F5F4F0;
+
+  --radius-card: 28px;
+  --radius-sheet: 32px;
+  --radius-tile: 24px;
+  --radius-thumb: 16px;
+
+  --text-display: 2.5rem;
+  --text-display--line-height: 2.75rem;
+  --text-display--letter-spacing: -0.03em;
+  --text-display--font-weight: 800;
+  --text-h1: 2rem;
+  --text-h1--line-height: 2.25rem;
+  --text-h1--letter-spacing: -0.025em;
+  --text-h1--font-weight: 800;
+  --text-h2: 1.5rem;
+  --text-h2--line-height: 1.75rem;
+  --text-h2--letter-spacing: -0.02em;
+  --text-h2--font-weight: 700;
+  --text-h3: 1.25rem;
+  --text-h3--line-height: 1.5rem;
+  --text-h3--letter-spacing: -0.01em;
+  --text-h3--font-weight: 700;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.5rem;
+  --text-small: 0.9375rem;
+  --text-small--line-height: 1.25rem;
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1rem;
+
+  --text-elder-clock: 4.5rem;
+  --text-elder-clock--line-height: 4.5rem;
+  --text-elder-clock--font-weight: 800;
+  --text-elder-title: 2.5rem;
+  --text-elder-title--line-height: 2.75rem;
+  --text-elder-title--font-weight: 800;
+  --text-elder-phrase: 1.75rem;
+  --text-elder-phrase--line-height: 2.25rem;
+  --text-elder-button: 1.75rem;
+  --text-elder-button--line-height: 2rem;
+  --text-elder-body: 1.5rem;
+  --text-elder-body--line-height: 2rem;
+
+  --shadow-float: 0 8px 32px -8px rgb(17 17 17 / 0.18);
+  --ease-soft: cubic-bezier(0.2, 0, 0, 1);
+
+  --animate-sheet-up: sheet-up 300ms var(--ease-soft) both;
+  --animate-ring: ring 2s var(--ease-soft) infinite;
+  --animate-shimmer: shimmer 1.4s ease-in-out infinite;
+  --animate-pop: pop 250ms var(--ease-soft) both;
+
+  @keyframes sheet-up { from { transform: translateY(24px); opacity: 0 } to { transform: none; opacity: 1 } }
+  @keyframes ring { 0% { box-shadow: 0 0 0 0 rgb(17 17 17 / 0.35) } 100% { box-shadow: 0 0 0 22px rgb(17 17 17 / 0) } }
+  @keyframes shimmer { 0%, 100% { opacity: 1 } 50% { opacity: 0.55 } }
+  @keyframes pop { from { transform: scale(0.85); opacity: 0 } to { transform: none; opacity: 1 } }
+}
+
+@layer base {
+  .dark {
+    --color-canvas: #0B0B0C;
+    --color-surface: #1C1C1E;
+    --color-surface-2: #2C2C2E;
+    --color-line: #38383A;
+    --color-ink: #F5F5F7;
+    --color-muted: #A1A1A6;
+    --color-lime-ink: #C3DD6A;
+    --color-indigo: #8E91F7;
+    --color-indigo-soft: #26265A;
+    --color-coral: #FF6B5F;
+    --color-coral-ink: #FF8A80;
+    --color-on-ink: #0B0B0C;
+  }
+  html {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    font-feature-settings: "cv11", "ss01";
+  }
+  body { min-height: 100dvh; font-size: var(--text-body); line-height: var(--text-body--line-height); }
+  /* Поля ввода не меньше 16 px: иначе iOS увеличивает страницу */
+  input, textarea, select { font-size: max(16px, 1em); }
+  :focus-visible { outline: 3px solid var(--color-indigo); outline-offset: 2px; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+}
+
+@layer utilities {
+  .tabular { font-variant-numeric: tabular-nums; }
+  .press { transition: transform 150ms var(--ease-soft), background-color 150ms var(--ease-soft), opacity 150ms; }
+  .press:active:not(:disabled) { transform: scale(0.97); }
+  .app-h { min-height: var(--tg-viewport-stable-height, 100dvh); }
+  .safe-b { padding-bottom: var(--tg-safe-area-inset-bottom, env(safe-area-inset-bottom)); }
+  .safe-t { padding-top: max(var(--tg-content-safe-area-inset-top, 0px), env(safe-area-inset-top)); }
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .glass { background: rgb(255 255 255 / 0.8); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border: 1px solid rgb(255 255 255 / 0.6); }
+  .dark .glass { background: rgb(28 28 30 / 0.8); border-color: var(--color-line); }
+  .header-gradient { background: linear-gradient(160deg, #5458E8 0%, #8E91F7 100%); }
+  .blob-bg {
+    background:
+      radial-gradient(40% 35% at 20% 20%, rgb(142 145 247 / 0.55), transparent 70%),
+      radial-gradient(35% 30% at 85% 15%, rgb(195 221 106 / 0.6), transparent 70%),
+      radial-gradient(45% 40% at 60% 70%, rgb(255 194 75 / 0.35), transparent 70%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-property: opacity !important; }
+  .press:active:not(:disabled) { transform: none; }
+}
