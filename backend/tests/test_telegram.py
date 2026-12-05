@@ -257,3 +257,48 @@ class TestBotConversation:
         assert ia.small_talk("Сәлем", "kk") is not None
         assert ia.small_talk("Привет, напомни маме в 9 таблетку", "ru") is None
         assert ia.small_talk("Здравствуйте, мама пьёт таблетки утром и вечером каждый день", "ru") is None
+
+
+@pytest.mark.db
+class TestBotOnboarding:
+    async def test_create_family_in_chat(self, env: Env) -> None:
+        def cb(uid: int, data: str) -> dict[str, Any]:
+            return {"update_id": uid, "callback_query": {"id": f"c{uid}", "from": {"id": 92, "first_name": "Медет"},
+                                                         "data": data, "message": {"message_id": 1, "chat": {"id": 92}}}}
+
+        await webhook(env, msg(1, 92, text="Привет"))
+        first = env.tg.sent()[-1]
+        assert "нужна семья" in first["text"]
+        assert first["reply_markup"]["inline_keyboard"][0][0]["callback_data"] == "f:new"
+        await webhook(env, cb(2, "f:new"))
+        assert "Как обращаться" in env.tg.sent()[-1]["text"]
+        await webhook(env, msg(3, 92, text="бабушка Роза"))
+        ask = env.tg.sent()[-1]
+        assert "бабушка Роза" in ask["text"] and "соглашаетесь" in ask["text"]
+        await webhook(env, cb(4, "f:lang:ru"))
+        created = env.tg.sent()[-2]["text"]
+        assert "Семья создана" in created and "/e/" in created
+        assert env.tg.sent()[-1]["reply_markup"]["keyboard"]  # меню внизу чата
+        from .test_api import sql
+
+        rows = await sql("SELECT f.elder_name, f.language, r.telegram_id, r.name FROM families f "
+                         "JOIN relatives r ON r.family_id = f.id")
+        assert [(r.elder_name, r.language, r.telegram_id, r.name) for r in rows] == [("бабушка Роза", "ru", 92, "Медет")]
+        # теперь человек в семье: «Сегодня» работает, повторное создание отклоняется
+        await webhook(env, msg(5, 92, text="📅 Сегодня"))
+        assert "Сегодня" in env.tg.sent()[-1]["text"]
+        await webhook(env, cb(6, "f:lang:ru"))
+        assert len(await sql("SELECT id FROM families")) == 1
+
+    async def test_have_code_and_lang_without_name(self, env: Env) -> None:
+        fam = await new_family(env)
+        cbq = {"update_id": 1, "callback_query": {"id": "c", "from": {"id": 93}, "data": "f:code",
+                                                  "message": {"message_id": 1, "chat": {"id": 93}}}}
+        await webhook(env, cbq)
+        assert "код семьи" in env.tg.sent()[-1]["text"]
+        await webhook(env, msg(2, 93, text=fam["code"]))
+        assert "Готово" in env.tg.sent()[-2]["text"]
+        cbq2 = {"update_id": 3, "callback_query": {"id": "d", "from": {"id": 94}, "data": "f:lang:kk",
+                                                   "message": {"message_id": 1, "chat": {"id": 94}}}}
+        await webhook(env, cbq2)
+        assert "Как обращаться" in env.tg.sent()[-1]["text"]

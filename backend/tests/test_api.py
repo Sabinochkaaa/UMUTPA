@@ -506,7 +506,7 @@ class TestDraftsAndBot:
         msg = {"update_id": 10, "message": {"message_id": 1, "chat": {"id": 9, "type": "private"},
                                             "from": {"id": 9}, "text": "привет всем"}}
         assert await webhook(env, msg) == 200
-        assert "код семьи" in env.tg.sent()[-1]["text"]
+        assert "нужна семья" in env.tg.sent()[-1]["text"]
         r = await env.client.post("/tg/webhook", json=msg, headers={"X-Telegram-Bot-Api-Secret-Token": "bad"})
         assert r.status_code == 403
 
