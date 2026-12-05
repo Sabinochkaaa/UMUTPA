@@ -145,6 +145,9 @@ class Settings(BaseSettings):
     # --- продукт
     demo_miss_seconds: int = 20
     seed_demo: bool = False
+    # Демо-семья «Сәуле апа» (код 7K2Q9M) для показа на живом сайте: создаётся один раз, если её нет.
+    # Данные выдуманные и изолированы RLS, как у любой семьи; поэтому разрешено и в production.
+    demo_family: bool = True
     scheduler_enabled: bool = True
     scheduler_interval_seconds: int = Field(default=15, ge=5, le=60)
     # Регистрировать webhook, команды и кнопку меню Mini App при старте (идемпотентно).

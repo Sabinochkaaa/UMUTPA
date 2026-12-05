@@ -19,6 +19,7 @@ def make_settings(**overrides: object) -> Settings:
         "log_json": True,
         "frontend_dist_dir": "/nonexistent",
         "scheduler_enabled": False,
+        "demo_family": False,
     }
     base.update(overrides)
     return Settings(_env_file=None, **base)  # type: ignore[call-arg]

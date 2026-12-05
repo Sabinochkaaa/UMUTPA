@@ -1,5 +1,6 @@
-"""Демо-семья «Сәуле апа» с неделей истории (раздел 10). Только по флагу SEED_DEMO=1,
-в production запрещено валидатором настроек. Повторный запуск ничего не меняет.
+"""Демо-семья «Сәуле апа» с неделей истории (раздел 10). При старте сервера — если DEMO_FAMILY
+(по умолчанию да, в том числе в production: создаётся один раз, если её нет) или SEED_DEMO=1.
+Сброс (--reset) в production запрещён. Повторный запуск ничего не меняет.
 
 Вход в кабинет демо-семьи — по коду 7K2Q9M; ссылка экрана пожилого видна в кабинете
 (токен случайный и в логи не пишется).
@@ -30,8 +31,8 @@ log = get_logger("seed")
 ICONS = {"Су ішу": "water", "Түскі ас": "food", "Серуен": "walk"}
 
 
-async def seed(db: Database, settings: Settings, *, reset: bool = False) -> bool:
-    if settings.is_production:
+async def seed(db: Database, settings: Settings, *, reset: bool = False, allow_production: bool = False) -> bool:
+    if settings.is_production and (reset or not allow_production):
         raise RuntimeError("seed_demo запрещён в production")
     now = utcnow()
     created = False
@@ -39,6 +40,10 @@ async def seed(db: Database, settings: Settings, *, reset: bool = False) -> bool
         await scope_system(session)
         repo = Repo(session)
         existing = await repo.family_by_code(demo_data.FAMILY_CODE)
+        if existing is not None and not existing.demo_mode:
+            # код совпал с настоящей семьёй (почти невозможно) — её не трогаем
+            log.warning("seed_skipped_real_family")
+            continue
         if existing is not None and not reset:
             filled = await _backfill_photos(repo, existing)
             await session.flush()

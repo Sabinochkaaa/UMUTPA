@@ -5,7 +5,7 @@ import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ArrowLeft, ChevronRight, Mail, Send, Stethoscope, UserPlus } from 'lucide-vue-next'
 import { useSession } from '../../stores/session'
-import { api, ApiError, MOCK } from '../../api'
+import { api, ApiError } from '../../api'
 import type { WhoResult } from '../../api/types'
 import { serverLang } from '../../i18n'
 import { haptic, openTelegramBot } from '../../composables/useTelegram'
@@ -170,7 +170,7 @@ const field = 'h-14 w-full rounded-full border-[1.5px] bg-surface-2 px-5 text-in
         <form class="mt-8" novalidate @submit.prevent="submitCode">
           <CodeInput v-model="code" :label="t('login.code')" :invalid="!!error" @enter="submitCode" />
           <ErrorText :text="error" />
-          <p v-if="MOCK" class="mt-2 text-caption text-muted">
+          <p class="mt-2 text-caption text-muted">
             {{ t('more.demo_hint', { code: '7K2Q9M' }) }}
             <button v-if="code !== '7K2Q9M'" type="button" class="ml-1 min-h-8 font-semibold text-indigo underline underline-offset-2" @click="code = '7K2Q9M'">7K2Q9M</button>
           </p>
