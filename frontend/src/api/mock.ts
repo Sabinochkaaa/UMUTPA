@@ -4,7 +4,7 @@
 // кабинет и экран пожилого в разных вкладках видят одно и то же.
 
 import type { Api } from './index'
-import { ApiError } from './index'
+import { ApiError } from './errors'
 import type {
   Card, Draft, DraftTask, Family, Relative, Report, ScheduleItem, Task, TaskEvent, TaskIcon,
   TaskType, Today, ElderEvent, Pattern,
@@ -150,7 +150,8 @@ async function run<T>(fn: (s: State, now: Date) => T, write = true): Promise<T> 
   tick(s, now)
   const out = fn(s, now)
   if (write) save(s)
-  return structuredClone(out)
+  // JSON, а не structuredClone: тела запросов бывают реактивными прокси Vue
+  return out === undefined ? out : (JSON.parse(JSON.stringify(out)) as T)
 }
 
 const nid = (s: State) => ++s.seq

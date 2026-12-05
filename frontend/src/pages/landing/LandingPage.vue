@@ -1,7 +1,192 @@
 <script setup lang="ts">
-// TODO
+// 5. Лендинг для жюри. Mobile First, от 1024 px две колонки. Основной язык русский, переключатель «Қаз · Рус».
+import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+import { ArrowRight, Check, Send } from 'lucide-vue-next'
+import { i18n } from '../../i18n'
+import { MOCK } from '../../api'
+import { openTelegramBot } from '../../composables/useTelegram'
+import LangSwitch from '../../components/auth/LangSwitch.vue'
+import PhoneMockup from '../../components/landing/PhoneMockup.vue'
+import AgentsDiagram from '../../components/landing/AgentsDiagram.vue'
+
+// без явного выбора лендинг открывается по-русски (выбор не запоминаем)
+if (!localStorage.getItem('umutpa.lang')) {
+  i18n.global.locale.value = 'ru'
+  document.documentElement.lang = 'ru'
+}
+
+const { t } = useI18n()
+const DEMO = '7K2Q9M'
+const demoTo = computed(() => (MOCK ? { path: '/login', query: { code: DEMO } } : '/login'))
+
+const steps = [
+  { n: 1, icon: 'speech' },
+  { n: 2, icon: 'phone' },
+  { n: 3, icon: 'bell' },
+]
+const diffs = [
+  { n: 1, icon: 'pill' },
+  { n: 2, icon: 'phone' },
+  { n: 3, icon: 'heart' },
+]
+const langs = [
+  { v: 'kk', label: 'Қазақша' }, { v: 'ru', label: 'Русский' }, { v: 'tr', label: 'Türkçe' }, { v: 'en', label: 'English' },
+]
+const team = [
+  { role: 'landing.role_server', icon: 'robot' },
+  { role: 'landing.role_ui', icon: 'sparkles' },
+  { role: 'landing.role_ai', icon: 'speech' },
+]
 </script>
 
 <template>
-  <div class="p-5 text-h2">LandingPage</div>
+  <div class="relative min-h-dvh overflow-x-hidden bg-canvas text-ink">
+    <div class="blob-bg pointer-events-none absolute inset-x-0 top-0 h-[720px] opacity-80" aria-hidden="true" />
+
+    <header class="safe-t relative mx-auto flex max-w-[1120px] items-center justify-between gap-3 px-5 pt-4 lg:px-8">
+      <span class="flex items-center gap-2 text-h3">
+        <img src="/app-icon-192.png" alt="" width="36" height="36" class="size-9 rounded-xl" /> Umutpa
+      </span>
+      <div class="flex items-center gap-2">
+        <LangSwitch />
+        <RouterLink to="/login" class="press hidden h-12 items-center rounded-full px-4 text-small font-semibold sm:inline-flex hover:bg-surface-2">{{ t('login.enter') }}</RouterLink>
+      </div>
+    </header>
+
+    <main class="relative">
+      <!-- 1. первый экран -->
+      <section class="mx-auto grid max-w-[1120px] gap-10 px-5 pt-10 pb-16 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:px-8 lg:pt-16 lg:pb-24">
+        <div>
+          <p class="inline-flex rounded-full bg-surface/70 px-4 py-2 text-small font-semibold backdrop-blur">{{ t('landing.eyebrow') }}</p>
+          <h1 class="mt-5 text-[2.75rem] leading-[1.02] font-extrabold tracking-[-0.035em] sm:text-[3.5rem] lg:text-[4rem]">{{ t('landing.hero_a') }}<em class="font-extrabold italic">{{ t('landing.hero_em') }}</em>{{ t('landing.hero_b') }}</h1>
+          <p class="mt-5 max-w-xl text-body text-muted">{{ t('landing.hero_sub') }}</p>
+          <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+            <button type="button" class="press inline-flex min-h-14 items-center justify-center gap-2 rounded-full bg-ink px-6 font-semibold text-on-ink" @click="openTelegramBot()">
+              <Send class="size-5" /> {{ t('action.open_tg') }}
+            </button>
+            <RouterLink :to="demoTo" class="press inline-flex min-h-14 items-center justify-center gap-2 rounded-full border-[1.5px] border-line bg-surface px-6 font-semibold">
+              {{ t('landing.demo') }} <ArrowRight class="size-5" />
+            </RouterLink>
+          </div>
+          <p v-if="MOCK" class="mt-3 text-caption text-muted">{{ t('more.demo_hint', { code: DEMO }) }}</p>
+        </div>
+        <PhoneMockup />
+      </section>
+
+      <!-- 2. проблема -->
+      <!-- TODO перед защитой: сверить цифры с актуальным бюллетенем ВОЗ (Dementia fact sheet); вставить цифру по Казахстану с источником. -->
+      <section class="mx-auto max-w-[1120px] px-5 py-12 lg:px-8">
+        <div class="rounded-sheet bg-ink p-6 text-on-ink sm:p-10">
+          <h2 class="max-w-2xl text-h1">{{ t('landing.problem_title') }}</h2>
+          <div class="mt-8 grid gap-6 sm:grid-cols-3">
+            <div>
+              <p class="tabular text-[3rem] leading-none font-extrabold tracking-tight text-lime">57 млн</p>
+              <p class="mt-2 text-body opacity-80">{{ t('landing.stat1') }}</p>
+            </div>
+            <div>
+              <p class="tabular text-[3rem] leading-none font-extrabold tracking-tight text-lime">≈10 млн</p>
+              <p class="mt-2 text-body opacity-80">{{ t('landing.stat2') }}</p>
+            </div>
+            <div class="rounded-tile border border-dashed border-current/40 p-4">
+              <p class="text-[3rem] leading-none font-extrabold tracking-tight opacity-60">—</p>
+              <p class="mt-2 text-small opacity-80">{{ t('landing.stat_kz') }}</p>
+            </div>
+          </div>
+          <p class="mt-6 text-caption opacity-70">{{ t('landing.stat_source') }}</p>
+        </div>
+      </section>
+
+      <!-- 3. как работает -->
+      <section class="mx-auto max-w-[1120px] px-5 py-12 lg:px-8">
+        <h2 class="text-display">{{ t('landing.how_title') }}</h2>
+        <ol class="mt-8 grid gap-3 md:grid-cols-3">
+          <li v-for="s in steps" :key="s.n" class="rounded-card bg-surface p-6">
+            <div class="flex items-center justify-between">
+              <img :src="`/icons/${s.icon}.webp`" alt="" width="64" height="64" class="size-16" loading="lazy" />
+              <span class="tabular grid size-10 place-items-center rounded-full bg-lime text-body font-bold text-[#111]">{{ s.n }}</span>
+            </div>
+            <h3 class="mt-5 text-h3">{{ t(`landing.step${s.n}_t`) }}</h3>
+            <p class="mt-2 text-body text-muted">{{ t(`landing.step${s.n}_d`) }}</p>
+          </li>
+        </ol>
+      </section>
+
+      <!-- 4. чем отличаемся -->
+      <section class="mx-auto max-w-[1120px] px-5 py-12 lg:px-8">
+        <h2 class="text-display">{{ t('landing.diff_title') }}</h2>
+        <div class="mt-8 grid gap-3 md:grid-cols-3">
+          <article v-for="d in diffs" :key="d.n" class="rounded-card p-6" :class="d.n === 1 ? 'bg-ink text-on-ink' : 'bg-surface'">
+            <img :src="`/icons/${d.icon}.webp`" alt="" width="56" height="56" class="size-14" loading="lazy" />
+            <h3 class="mt-5 text-h3">{{ t(`landing.diff${d.n}_t`) }}</h3>
+            <p class="mt-2 text-body" :class="d.n === 1 ? 'opacity-80' : 'text-muted'">{{ t(`landing.diff${d.n}_d`) }}</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- 5. где здесь ИИ -->
+      <section class="mx-auto grid max-w-[1120px] gap-8 px-5 py-12 lg:grid-cols-[1fr_1.4fr] lg:px-8">
+        <div>
+          <h2 class="text-display">{{ t('landing.ai_title') }}</h2>
+          <p class="mt-4 text-body text-muted">{{ t('landing.ai_sub') }}</p>
+        </div>
+        <AgentsDiagram />
+      </section>
+
+      <!-- 6. безопасность и 7. языки -->
+      <section class="mx-auto grid max-w-[1120px] gap-3 px-5 py-12 lg:grid-cols-2 lg:px-8">
+        <div class="rounded-card bg-surface p-6">
+          <img src="/icons/shield.webp" alt="" width="56" height="56" class="size-14" loading="lazy" />
+          <h2 class="mt-4 text-h2">{{ t('landing.safety_title') }}</h2>
+          <ul class="mt-4 space-y-3">
+            <li v-for="n in 4" :key="n" class="flex items-start gap-3 text-body">
+              <span class="grid size-7 shrink-0 place-items-center rounded-full bg-lime text-[#111]"><Check class="size-4" :stroke-width="3" aria-hidden="true" /></span>
+              {{ t(`landing.safe${n}`) }}
+            </li>
+          </ul>
+        </div>
+        <div class="rounded-card bg-indigo-soft p-6">
+          <img src="/icons/speech.webp" alt="" width="56" height="56" class="size-14" loading="lazy" />
+          <h2 class="mt-4 text-h2">{{ t('landing.langs_title') }}</h2>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <span v-for="l in langs" :key="l.v" :lang="l.v" class="inline-flex h-10 items-center rounded-full bg-surface px-4 text-small font-semibold">{{ l.label }}</span>
+          </div>
+          <p class="mt-5 text-h3">{{ t('landing.langs_text') }}</p>
+        </div>
+      </section>
+
+      <!-- 8. финал -->
+      <section class="mx-auto max-w-[1120px] px-5 pt-12 pb-16 lg:px-8">
+        <div class="relative overflow-hidden rounded-sheet bg-surface p-6 sm:p-10">
+          <div class="blob-bg pointer-events-none absolute inset-0 opacity-50" aria-hidden="true" />
+          <div class="relative">
+            <h2 class="text-h1">{{ t('landing.final_title') }}</h2>
+            <p class="mt-3 max-w-xl text-body text-muted">{{ t('landing.final_text', { code: DEMO }) }}</p>
+            <div class="mt-6 flex flex-col gap-3 sm:flex-row">
+              <button type="button" class="press inline-flex min-h-14 items-center justify-center gap-2 rounded-full bg-ink px-6 font-semibold text-on-ink" @click="openTelegramBot()">
+                <Send class="size-5" /> {{ t('action.open_tg') }}
+              </button>
+              <RouterLink :to="demoTo" class="press inline-flex min-h-14 items-center justify-center gap-2 rounded-full border-[1.5px] border-line bg-surface px-6 font-semibold">
+                {{ t('landing.demo') }} <ArrowRight class="size-5" />
+              </RouterLink>
+            </div>
+          </div>
+        </div>
+
+        <h2 class="mt-14 text-h2">{{ t('landing.team') }}</h2>
+        <!-- TODO: фото и имена участников команды -->
+        <ul class="mt-5 grid gap-3 sm:grid-cols-3">
+          <li v-for="m in team" :key="m.role" class="flex items-center gap-4 rounded-card bg-surface p-4">
+            <span class="grid size-16 shrink-0 place-items-center rounded-full bg-surface-2"><img :src="`/icons/${m.icon}.webp`" alt="" width="36" height="36" class="size-9" loading="lazy" /></span>
+            <div class="min-w-0">
+              <p class="text-body font-semibold">{{ t('landing.member') }}</p>
+              <p class="text-small text-muted">{{ t(m.role) }}</p>
+            </div>
+          </li>
+        </ul>
+        <p class="mt-12 text-caption text-muted">Umutpa · 2026 · 3D-иконки: Microsoft Fluent Emoji (MIT)</p>
+      </section>
+    </main>
+  </div>
 </template>
