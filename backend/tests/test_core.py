@@ -29,6 +29,8 @@ def deployed(**overrides: object) -> dict[str, object]:
         "supabase_service_key": "service",
         "direct_database_url": "postgresql+asyncpg://u:p@pooler:5432/postgres",
         "bot_username": "umutpa_bot",
+        "field_encryption_keys": "ZGV2LW9ubHkta2V5LWRvLW5vdC11c2UtaW4tcHJvZCE=",
+        "telegram_setup_on_start": False,
     }
     values.update(overrides)
     return values
