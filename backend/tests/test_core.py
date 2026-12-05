@@ -9,7 +9,7 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 from pydantic import ValidationError
 
-from app.core.config import Environment
+from app.core.config import Environment, normalize_db_url
 from app.core.logging import configure_logging, mask_path, scrub_text
 from app.main import create_app
 
@@ -44,8 +44,7 @@ class TestSettings:
         assert s.docs_enabled is False
         assert s.ssl_required is True
 
-    @pytest.mark.parametrize("missing", ["openai_api_key", "telegram_bot_token", "jwt_secret",
-                                         "supabase_service_key"])
+    @pytest.mark.parametrize("missing", ["openai_api_key", "telegram_bot_token", "jwt_secret", "supabase_service_key"])
     def test_production_refuses_missing_secret(self, missing: str) -> None:
         with pytest.raises(ValidationError, match="Небезопасное окружение"):
             make_settings(**deployed(**{missing: None}))
@@ -60,10 +59,33 @@ class TestSettings:
         assert value not in repr(a)
 
     def test_plain_postgres_urls_use_asyncpg(self) -> None:
-        s = make_settings(**deployed(database_url="postgresql://u:p@db.example:5432/postgres",
-                                     direct_database_url="postgres://o:p@db.example:5432/postgres"))
+        s = make_settings(
+            **deployed(
+                database_url="postgresql://u:p@db.example:5432/postgres",
+                direct_database_url="postgres://o:p@db.example:5432/postgres",
+            )
+        )
         assert str(s.database_url).startswith("postgresql+asyncpg://u:p@db.example")
         assert s.migrations_database_url.startswith("postgresql+asyncpg://o:p@db.example")
+
+    @pytest.mark.parametrize(
+        "raw",
+        [
+            "postgresql://postgres:pa@ss#w/rd@db.example:5432/postgres",
+            "postgresql://postgres+asyncpg:pa@ss#w/rd@db.example:5432/postgres?",
+            "postgresql+asyncpg://postgres+asyncpg:[pa@ss#w/rd]@db.example:5432/postgres",
+            ' "postgres://postgres:pa%40ss%23w%2Frd@db.example:5432/postgres" ',
+            "DIRECT_DATABASE_URL=postgresql://postgres:pa@ss#w/rd@db.example:5432/postgres",
+        ],
+    )
+    def test_messy_supabase_urls_normalized(self, raw: str) -> None:
+        from sqlalchemy.engine import make_url
+
+        url = make_url(normalize_db_url(raw) or "")
+        assert url.drivername == "postgresql+asyncpg"
+        assert url.username == "postgres"
+        assert url.password == "pa@ss#w/rd"
+        assert url.host == "db.example" and url.port == 5432 and url.database == "postgres"
 
     def test_production_requires_https(self) -> None:
         with pytest.raises(ValidationError, match="https"):

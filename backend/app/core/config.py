@@ -14,9 +14,41 @@ import re
 from enum import StrEnum
 from functools import lru_cache
 from typing import Annotated, Self
+from urllib.parse import quote, unquote
 
 from pydantic import AliasChoices, AnyHttpUrl, Field, PostgresDsn, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+_DB_SCHEME = re.compile(r"^postgres(?:ql)?(?:\+\w+)?://", re.IGNORECASE)
+
+
+def normalize_db_url(raw: str) -> str | None:
+    """Приводит строку подключения из панели Supabase к виду postgresql+asyncpg://.
+
+    Терпит типичные ошибки при вставке: кавычки и `KEY=` вокруг значения,
+    `[пароль]` в квадратных скобках из шаблона, хвостовой `?`, лишний `+asyncpg`
+    в имени пользователя и не экранированные спецсимволы в пароле.
+    Значение нигде не логируется.
+    """
+    v = raw.strip().strip("\"'").strip()
+    if "=" in v.split("://", 1)[0]:
+        v = v.split("=", 1)[1].strip().strip("\"'")
+    if not v:
+        return None
+    m = _DB_SCHEME.match(v)
+    if not m:
+        return v
+    rest = v[m.end() :].rstrip("?")
+    if "@" in rest:
+        userinfo, _, hostpart = rest.rpartition("@")
+        user, sep, password = userinfo.partition(":")
+        user = unquote(user)
+        user = re.sub(r"\+\w+$", "", user)
+        if password.startswith("[") and password.endswith("]"):
+            password = password[1:-1]
+        password = quote(unquote(password), safe="")
+        rest = quote(user, safe=".") + (sep + password if sep else "") + "@" + hostpart
+    return "postgresql+asyncpg://" + rest
 
 
 class Environment(StrEnum):
@@ -47,11 +79,11 @@ class Settings(BaseSettings):
     # --- HTTP
     public_base_url: AnyHttpUrl = AnyHttpUrl("http://localhost:8000")
     cors_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)
-    max_body_bytes: int = 1_000_000          # JSON и формы без файлов
-    max_upload_bytes: int = 10_000_000       # фото и аудио
+    max_body_bytes: int = 1_000_000  # JSON и формы без файлов
+    max_upload_bytes: int = 10_000_000  # фото и аудио
     request_timeout_seconds: float = 60.0
-    enable_docs: bool | None = None          # None → включено везде, кроме production
-    frontend_dist_dir: str = "../frontend/dist"   # собранный Vue; в Docker — /app/static
+    enable_docs: bool | None = None  # None → включено везде, кроме production
+    frontend_dist_dir: str = "../frontend/dist"  # собранный Vue; в Docker — /app/static
 
     # --- база
     database_url: PostgresDsn = PostgresDsn("postgresql+asyncpg://app:app@localhost:5432/app")
@@ -63,7 +95,7 @@ class Settings(BaseSettings):
     db_statement_timeout_ms: int = 15_000
     # Supavisor в transaction mode не поддерживает prepared statements.
     db_disable_prepared_statements: bool = True
-    db_ssl_required: bool | None = None      # None → требовать TLS в staging и production
+    db_ssl_required: bool | None = None  # None → требовать TLS в staging и production
     # CA Supabase (prod-ca-2021.crt) для verify-full; без него — sslmode=require.
     db_ssl_root_cert: str | None = None
 
@@ -93,7 +125,8 @@ class Settings(BaseSettings):
     supabase_url: AnyHttpUrl | None = None
     # SUPABASE_SECRET_KEY — имя нового секретного ключа Supabase (sb_secret_...); оба имени равноправны.
     supabase_service_key: SecretStr | None = Field(
-        default=None, validation_alias=AliasChoices("SUPABASE_SERVICE_KEY", "SUPABASE_SECRET_KEY"))
+        default=None, validation_alias=AliasChoices("SUPABASE_SERVICE_KEY", "SUPABASE_SECRET_KEY")
+    )
     supabase_storage_bucket: str = "media"
 
     sentry_dsn: SecretStr | None = None
@@ -120,14 +153,9 @@ class Settings(BaseSettings):
     @field_validator("database_url", "direct_database_url", mode="before")
     @classmethod
     def _asyncpg_scheme(cls, v: object) -> object:
-        """Строку из Supabase можно вставить как есть: postgres(ql):// → postgresql+asyncpg://."""
+        """Строку из Supabase можно вставить как есть, см. `normalize_db_url`."""
         if isinstance(v, str):
-            v = v.strip()
-            if not v:
-                return None
-            for prefix in ("postgresql://", "postgres://"):
-                if v.startswith(prefix):
-                    return "postgresql+asyncpg://" + v[len(prefix):]
+            return normalize_db_url(v)
         return v
 
     @field_validator("field_encryption_keys", mode="before")
@@ -184,8 +212,9 @@ class Settings(BaseSettings):
         problems: list[str] = []
         if self.telegram_webhook_secret is None and self.jwt_secret is not None:
             # Не задан отдельно — выводим из JWT_SECRET (HMAC): 43 символа [A-Za-z0-9_-], в логи не попадает.
-            digest = hmac.new(self.jwt_secret.get_secret_value().encode(), b"telegram-webhook-secret",
-                              hashlib.sha256).digest()
+            digest = hmac.new(
+                self.jwt_secret.get_secret_value().encode(), b"telegram-webhook-secret", hashlib.sha256
+            ).digest()
             self.telegram_webhook_secret = SecretStr(base64.urlsafe_b64encode(digest).decode().rstrip("="))
         required: dict[str, object] = {
             "OPENAI_API_KEY": self.openai_api_key,
