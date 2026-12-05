@@ -16,7 +16,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from app.api import health
-from app.api.routes import auth, cabinet, calendar, elder, ops
+from app.api.routes import auth, cabinet, calendar, care, elder, ops, pro
 from app.core.config import Settings, get_settings
 from app.core.crypto import configure_cipher
 from app.core.errors import error_body, register_error_handlers
@@ -165,6 +165,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(elder.router)
     app.include_router(ops.router)
     app.include_router(calendar.router)
+    app.include_router(care.router)
+    app.include_router(pro.router)
 
     @app.get("/media/_dev/{key:path}", include_in_schema=False, response_model=None)
     async def dev_media(key: str, request: Request) -> Response:

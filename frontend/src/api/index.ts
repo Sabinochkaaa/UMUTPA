@@ -94,9 +94,17 @@ export const auth = {
   clear: () => localStorage.removeItem(TOKEN_KEY),
 }
 
-async function http<T>(method: string, path: string, body?: unknown): Promise<T> {
+// Токен сотрудника (админ, поликлиника, врач, волонтёр) — отдельный: /api/pro/*
+const PRO_TOKEN_KEY = 'umutpa.pro.jwt'
+export const proAuth = {
+  get: () => localStorage.getItem(PRO_TOKEN_KEY),
+  set: (t: string) => localStorage.setItem(PRO_TOKEN_KEY, t),
+  clear: () => localStorage.removeItem(PRO_TOKEN_KEY),
+}
+
+export async function http<T>(method: string, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = {}
-  const token = auth.get()
+  const token = path.startsWith('/api/pro/') ? proAuth.get() : auth.get()
   if (token && !path.startsWith('/api/elder/')) headers.Authorization = `Bearer ${token}`
   let payload: BodyInit | undefined
   if (body instanceof FormData) payload = body

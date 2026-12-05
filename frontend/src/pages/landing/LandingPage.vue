@@ -51,7 +51,8 @@ const team = [
       </span>
       <div class="flex items-center gap-2">
         <LangSwitch />
-        <RouterLink to="/login" class="press hidden h-12 items-center rounded-full px-4 text-small font-semibold sm:inline-flex hover:bg-surface-2">{{ t('login.enter') }}</RouterLink>
+<RouterLink to="/pro/login" class="press hidden h-12 items-center rounded-full px-4 text-small font-semibold text-muted md:inline-flex hover:bg-surface-2">{{ t('pro.for_clinics') }}</RouterLink>
+                <RouterLink to="/login" class="press hidden h-12 items-center rounded-full px-4 text-small font-semibold sm:inline-flex hover:bg-surface-2">{{ t('login.enter') }}</RouterLink>
       </div>
     </header>
 

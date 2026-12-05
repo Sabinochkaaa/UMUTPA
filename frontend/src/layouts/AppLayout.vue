@@ -7,7 +7,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, RouterLink, RouterView, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useMediaQuery } from '@vueuse/core'
-import { House, CalendarDays, Users, MapPin, ChartPie, Plus, Settings, Bell, ChevronRight, Send } from 'lucide-vue-next'
+import { House, CalendarDays, Users, MapPin, ChartPie, Plus, Settings, Bell, ChevronRight, Send, Stethoscope, HandHeart } from 'lucide-vue-next'
 import { haptic, useBackButton } from '../composables/useTelegram'
 import { usePolling } from '../composables/usePolling'
 import { useFormat } from '../composables/useFormat'
@@ -31,6 +31,11 @@ const tabs = [
   { to: '/app/people', key: 'nav.people', icon: Users },
   { to: '/app/map', key: 'map.title', icon: MapPin },
   { to: '/app/report', key: 'nav.report', icon: ChartPie },
+]
+// Разделы от врача и волонтёров
+const extraTabs = [
+  { to: '/app/care', key: 'care.nav', icon: Stethoscope },
+  { to: '/app/volunteers', key: 'vol.nav', icon: HandHeart },
 ]
 const isActive = (tab: { to: string; exact?: boolean }) => (tab.exact ? route.path === tab.to : route.path.startsWith(tab.to))
 // Вложенные экраны: свой заголовок и BackButton Telegram вместо меню
@@ -151,6 +156,13 @@ const avatarTones = ['bg-indigo-soft text-primary', 'bg-lime text-lime-ink', 'bg
           </RouterLink>
 
           <div class="mx-1 my-3 border-t border-line" />
+          <RouterLink
+            v-for="x in extraTabs" :key="x.to" :to="x.to"
+            class="press flex h-12 items-center gap-3 rounded-2xl px-4 font-medium"
+            :class="isActive({ to: x.to }) ? 'bg-primary text-on-primary' : 'text-muted hover:bg-surface-2 hover:text-ink'"
+          >
+            <component :is="x.icon" class="size-5 shrink-0" /> {{ t(x.key) }}
+          </RouterLink>
           <RouterLink
             to="/app/family" class="press flex h-12 items-center gap-3 rounded-2xl px-4 font-medium"
             :class="isActive({ to: '/app/family' }) ? 'bg-primary text-on-primary' : 'text-muted hover:bg-surface-2 hover:text-ink'"

@@ -271,6 +271,10 @@ async def export(ctx: FamilyCtx) -> dict[str, Any]:
         "audit": [{"action": a.action, "actor_type": a.actor_type, "at": a.created_at.isoformat()}
                   for a in await ctx.repo.audit_for_family(f.id)],
     }
+    from app.services import care, volunteers  # медкарта и волонтёры (импорт здесь: care использует family)
+
+    data["care"] = (await care.family_view(ctx)).model_dump(mode="json")
+    data["volunteers"] = (await volunteers.family_view(ctx)).model_dump(mode="json")
     await ctx.repo.audit(action="family.export", actor_type="relative", actor_id=ctx.relative.id, family_id=f.id)
     return data
 
