@@ -15,7 +15,7 @@ const dayNum = (d: string) => Number(d.slice(8, 10))
     <button
       v-for="d in days" :key="d" type="button"
       class="press relative flex h-16 flex-col items-center justify-center rounded-full text-ink"
-      :class="d === selected ? 'bg-ink text-on-ink' : 'bg-surface'"
+      :class="d === selected ? 'bg-primary text-on-primary' : 'bg-surface'"
       :aria-pressed="d === selected" :aria-current="d === today ? 'date' : undefined"
       :aria-label="`${t(`weekday.${weekdayIso(d)}`)}, ${dayNum(d)} ${t(`month.${Number(d.slice(5, 7))}`)}`"
       @click="haptic.select(); emit('select', d)"

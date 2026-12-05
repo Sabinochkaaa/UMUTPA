@@ -19,12 +19,12 @@ withDefaults(defineProps<{
     :class="[
       size === 'md' ? 'min-h-14 px-6 text-body' : 'min-h-12 px-5 text-small',
       block && 'w-full',
-      variant === 'primary' && 'bg-ink text-on-ink',
-      variant === 'secondary' && 'bg-surface text-ink border-[1.5px] border-line',
+      variant === 'primary' && 'bg-primary text-on-primary shadow-[0_6px_16px_-6px_rgb(91_95_239/0.5)]',
+      variant === 'secondary' && 'bg-indigo-soft text-primary',
       variant === 'ghost' && 'text-ink hover:bg-surface-2',
-      variant === 'lime' && 'bg-lime text-[#111]',
-      variant === 'white' && 'bg-white text-[#111]',
-      variant === 'danger' && 'bg-surface text-coral-ink border-[1.5px] border-line',
+      variant === 'lime' && 'bg-lime text-lime-ink',
+      variant === 'white' && 'bg-white text-ink shadow-soft',
+      variant === 'danger' && 'bg-coral text-coral-ink',
     ]"
   >
     <Loader2 v-if="loading" class="size-5 animate-spin" aria-hidden="true" />

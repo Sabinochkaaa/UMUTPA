@@ -139,7 +139,7 @@ const usesTg = useMainButton({ text: computed(() => t('common.save')), onClick: 
 </script>
 
 <template>
-  <div class="mx-auto max-w-2xl px-5 pt-6 lg:pt-10">
+  <div class="mx-auto max-w-2xl px-5 pt-6 lg:mx-0 lg:max-w-none lg:px-0 lg:pt-0">
     <BackHeader :title="isNew ? t('more.new_card') : card?.name ?? t('nav.people')" fallback="/app/people" />
 
     <Skeleton v-if="loading" :rows="3" h="h-40" />

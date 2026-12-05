@@ -58,7 +58,7 @@ const amber = (k: Field) => (unsure(k) ? 'border-amber' : 'border-transparent')
     </div>
     <p v-if="task.hint && !open" class="mt-3 text-small break-words">{{ t('draft.hint', { text: task.hint }) }}</p>
 
-    <p v-if="task.uncertain.length" class="mt-3 flex items-center gap-2 rounded-full bg-amber px-3 py-1.5 text-caption font-semibold text-[#111]">
+    <p v-if="task.uncertain.length" class="mt-3 flex items-center gap-2 rounded-full bg-amber px-3 py-1.5 text-caption font-semibold text-amber-ink">
       <TriangleAlert class="size-4 shrink-0" :stroke-width="2.5" aria-hidden="true" /> {{ t('draft.unsure') }}
     </p>
 

@@ -131,7 +131,7 @@ const selectCls = 'h-12 rounded-full border-[1.5px] border-transparent bg-surfac
 </script>
 
 <template>
-  <div class="mx-auto max-w-2xl px-5 pt-6 lg:pt-10">
+  <div class="mx-auto max-w-2xl px-5 pt-6 lg:mx-0 lg:max-w-none lg:px-0 lg:pt-0">
     <BackHeader :title="t('nav.family')" fallback="/app" />
 
     <div v-if="loadError" class="rounded-card bg-surface p-5">
@@ -182,12 +182,12 @@ const selectCls = 'h-12 rounded-full border-[1.5px] border-transparent bg-surfac
         <p class="mt-1 text-small text-muted">{{ t('family.order') }}. {{ t('more.order_hint') }}</p>
         <ol class="mt-4 divide-y divide-line">
           <li v-for="r in relatives" :key="r.id" class="flex items-center gap-3 py-3">
-            <span class="tabular grid size-10 shrink-0 place-items-center rounded-full bg-ink text-body font-bold text-on-ink" :aria-label="`${t('family.order')}: ${r.notify_order}`">{{ r.notify_order }}</span>
+            <span class="tabular grid size-10 shrink-0 place-items-center rounded-full bg-primary text-body font-bold text-on-primary" :aria-label="`${t('family.order')}: ${r.notify_order}`">{{ r.notify_order }}</span>
             <div class="min-w-0 flex-1">
               <p class="truncate text-body font-semibold">{{ r.name }}<span v-if="r.id === family.me.id" class="font-normal text-muted"> · {{ t('more.you') }}</span></p>
               <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span class="text-small text-muted">{{ rel(r.relation) }}</span>
-                <span v-if="r.telegram_linked" class="inline-flex h-7 items-center gap-1 rounded-full bg-lime px-2.5 text-caption font-semibold text-[#111]">
+                <span v-if="r.telegram_linked" class="inline-flex h-7 items-center gap-1 rounded-full bg-lime px-2.5 text-caption font-semibold text-ink">
                   <Check class="size-4" :stroke-width="2.5" aria-hidden="true" /> {{ t('family.tg_on') }}
                 </span>
                 <span v-else class="inline-flex h-7 items-center gap-1 rounded-full bg-surface-2 px-2.5 text-caption font-semibold text-ink">

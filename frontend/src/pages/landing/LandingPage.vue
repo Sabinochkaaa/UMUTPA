@@ -60,10 +60,10 @@ const team = [
       <section class="mx-auto grid max-w-[1120px] gap-10 px-5 pt-10 pb-16 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:px-8 lg:pt-16 lg:pb-24">
         <div>
           <p class="inline-flex rounded-full bg-surface/70 px-4 py-2 text-small font-semibold backdrop-blur">{{ t('landing.eyebrow') }}</p>
-          <h1 class="mt-5 text-[2.75rem] leading-[1.02] font-extrabold tracking-[-0.035em] sm:text-[3.5rem] lg:text-[4rem]">{{ t('landing.hero_a') }}<em class="font-extrabold italic">{{ t('landing.hero_em') }}</em>{{ t('landing.hero_b') }}</h1>
+          <h1 class="mt-5 text-[2.75rem] leading-[1.02] font-bold tracking-[-0.035em] sm:text-[3.5rem] lg:text-[4rem]">{{ t('landing.hero_a') }}<em class="font-bold italic">{{ t('landing.hero_em') }}</em>{{ t('landing.hero_b') }}</h1>
           <p class="mt-5 max-w-xl text-body text-muted">{{ t('landing.hero_sub') }}</p>
           <div class="mt-8 flex flex-col gap-3 sm:flex-row">
-            <button type="button" class="press inline-flex min-h-14 items-center justify-center gap-2 rounded-full bg-ink px-6 font-semibold text-on-ink" @click="openTelegramBot()">
+            <button type="button" class="press inline-flex min-h-14 items-center justify-center gap-2 rounded-full bg-primary px-6 font-semibold text-on-primary" @click="openTelegramBot()">
               <Send class="size-5" /> {{ t('action.open_tg') }}
             </button>
             <RouterLink :to="demoTo" class="press inline-flex min-h-14 items-center justify-center gap-2 rounded-full border-[1.5px] border-line bg-surface px-6 font-semibold">
@@ -78,19 +78,19 @@ const team = [
       <!-- 2. проблема -->
       <!-- TODO перед защитой: сверить цифры с актуальным бюллетенем ВОЗ (Dementia fact sheet); вставить цифру по Казахстану с источником. -->
       <section class="mx-auto max-w-[1120px] px-5 py-12 lg:px-8">
-        <div class="rounded-sheet bg-ink p-6 text-on-ink sm:p-10">
+        <div class="rounded-sheet bg-primary p-6 text-on-primary sm:p-10">
           <h2 class="max-w-2xl text-h1">{{ t('landing.problem_title') }}</h2>
           <div class="mt-8 grid gap-6 sm:grid-cols-3">
             <div>
-              <p class="tabular text-[3rem] leading-none font-extrabold tracking-tight text-lime">57 млн</p>
+              <p class="tabular text-[3rem] leading-none font-bold tracking-tight text-white">57 млн</p>
               <p class="mt-2 text-body opacity-80">{{ t('landing.stat1') }}</p>
             </div>
             <div>
-              <p class="tabular text-[3rem] leading-none font-extrabold tracking-tight text-lime">≈10 млн</p>
+              <p class="tabular text-[3rem] leading-none font-bold tracking-tight text-white">≈10 млн</p>
               <p class="mt-2 text-body opacity-80">{{ t('landing.stat2') }}</p>
             </div>
             <div class="rounded-tile border border-dashed border-current/40 p-4">
-              <p class="text-[3rem] leading-none font-extrabold tracking-tight opacity-60">—</p>
+              <p class="text-[3rem] leading-none font-bold tracking-tight opacity-60">—</p>
               <p class="mt-2 text-small opacity-80">{{ t('landing.stat_kz') }}</p>
             </div>
           </div>
@@ -105,7 +105,7 @@ const team = [
           <li v-for="s in steps" :key="s.n" class="rounded-card bg-surface p-6">
             <div class="flex items-center justify-between">
               <img :src="`/icons/${s.icon}.webp`" alt="" width="64" height="64" class="size-16" loading="lazy" />
-              <span class="tabular grid size-10 place-items-center rounded-full bg-lime text-body font-bold text-[#111]">{{ s.n }}</span>
+              <span class="tabular grid size-10 place-items-center rounded-full bg-lime text-body font-bold text-ink">{{ s.n }}</span>
             </div>
             <h3 class="mt-5 text-h3">{{ t(`landing.step${s.n}_t`) }}</h3>
             <p class="mt-2 text-body text-muted">{{ t(`landing.step${s.n}_d`) }}</p>
@@ -117,7 +117,7 @@ const team = [
       <section class="mx-auto max-w-[1120px] px-5 py-12 lg:px-8">
         <h2 class="text-display">{{ t('landing.diff_title') }}</h2>
         <div class="mt-8 grid gap-3 md:grid-cols-3">
-          <article v-for="d in diffs" :key="d.n" class="rounded-card p-6" :class="d.n === 1 ? 'bg-ink text-on-ink' : 'bg-surface'">
+          <article v-for="d in diffs" :key="d.n" class="rounded-card p-6" :class="d.n === 1 ? 'bg-primary text-on-primary' : 'bg-surface'">
             <img :src="`/icons/${d.icon}.webp`" alt="" width="56" height="56" class="size-14" loading="lazy" />
             <h3 class="mt-5 text-h3">{{ t(`landing.diff${d.n}_t`) }}</h3>
             <p class="mt-2 text-body" :class="d.n === 1 ? 'opacity-80' : 'text-muted'">{{ t(`landing.diff${d.n}_d`) }}</p>
@@ -141,7 +141,7 @@ const team = [
           <h2 class="mt-4 text-h2">{{ t('landing.safety_title') }}</h2>
           <ul class="mt-4 space-y-3">
             <li v-for="n in 4" :key="n" class="flex items-start gap-3 text-body">
-              <span class="grid size-7 shrink-0 place-items-center rounded-full bg-lime text-[#111]"><Check class="size-4" :stroke-width="3" aria-hidden="true" /></span>
+              <span class="grid size-7 shrink-0 place-items-center rounded-full bg-lime text-ink"><Check class="size-4" :stroke-width="3" aria-hidden="true" /></span>
               {{ t(`landing.safe${n}`) }}
             </li>
           </ul>
@@ -164,7 +164,7 @@ const team = [
             <h2 class="text-h1">{{ t('landing.final_title') }}</h2>
             <p class="mt-3 max-w-xl text-body text-muted">{{ t('landing.final_text', { code: DEMO }) }}</p>
             <div class="mt-6 flex flex-col gap-3 sm:flex-row">
-              <button type="button" class="press inline-flex min-h-14 items-center justify-center gap-2 rounded-full bg-ink px-6 font-semibold text-on-ink" @click="openTelegramBot()">
+              <button type="button" class="press inline-flex min-h-14 items-center justify-center gap-2 rounded-full bg-primary px-6 font-semibold text-on-primary" @click="openTelegramBot()">
                 <Send class="size-5" /> {{ t('action.open_tg') }}
               </button>
               <RouterLink :to="demoTo" class="press inline-flex min-h-14 items-center justify-center gap-2 rounded-full border-[1.5px] border-line bg-surface px-6 font-semibold">

@@ -186,7 +186,7 @@ async function remove() {
 
 // ---- история: цвет, иконка и слово
 const H_ICON = { pending: Circle, reminded: BellRing, done: Check, snoozed: Clock, missed: X } as const
-const H_BG = { pending: 'bg-surface-2 text-ink', reminded: 'bg-indigo text-white', done: 'bg-lime text-[#111]', snoozed: 'bg-amber text-[#111]', missed: 'bg-coral text-[#111]' } as const
+const H_BG = { pending: 'bg-surface-2 text-ink', reminded: 'bg-indigo-soft text-primary', done: 'bg-lime text-lime-ink', snoozed: 'bg-amber text-amber-ink', missed: 'bg-coral text-coral-ink' } as const
 const historyLabel = (h: { date: string; status: EventStatus | null }) =>
   `${t(`weekday.${weekdayIso(h.date)}`)}: ${h.status ? t(`status.${h.status}`) : t('core.no_data')}`
 
@@ -195,7 +195,7 @@ const input = 'h-12 w-full rounded-thumb border-[1.5px] border-transparent bg-su
 </script>
 
 <template>
-  <div class="mx-auto max-w-2xl px-5 pt-6 pb-32">
+  <div class="mx-auto max-w-2xl px-5 pt-6 pb-32 lg:mx-0 lg:max-w-none lg:px-0 lg:pt-0 lg:pb-0">
     <Toast />
     <header class="mb-6 flex items-center gap-3">
       <TaskIcon :icon="form.icon" :size="56" />

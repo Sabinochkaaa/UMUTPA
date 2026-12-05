@@ -21,7 +21,7 @@ function pick(v: UiLang) {
     <button
       v-for="l in langs" :key="l.v" type="button" :lang="l.v" :aria-label="l.name" :aria-pressed="locale === l.v"
       class="press h-10 min-w-12 rounded-full px-3 text-small font-semibold"
-      :class="locale === l.v ? 'bg-ink text-on-ink' : 'text-ink'"
+      :class="locale === l.v ? 'bg-primary text-on-primary' : 'text-ink'"
       @click="pick(l.v)"
     >{{ l.label }}</button>
   </div>

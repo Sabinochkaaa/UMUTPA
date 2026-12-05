@@ -3,8 +3,8 @@
 // чипами, карточкой «Келесі», планом дня и плитками недели. Тихое обновление раз в 15 с.
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink } from 'vue-router'
-import { Settings, TriangleAlert, Plus, RotateCw } from 'lucide-vue-next'
+import { RouterLink, useRouter } from 'vue-router'
+import { Settings, TriangleAlert, Plus, RotateCw, BellRing, Camera, PenLine, Sparkles } from 'lucide-vue-next'
 import { api } from '../../api'
 import type { TaskType, Today } from '../../api/types'
 import { useSession } from '../../stores/session'
@@ -24,6 +24,20 @@ const { t } = useI18n()
 const f = useFormat()
 const session = useSession()
 const toast = useToast()
+const router = useRouter()
+
+// Композер на компьютере (как «What's on your mind?»): текст уходит агенту через экран «Добавить»
+const draft = ref('')
+const tpl = ['core.tpl_med', 'core.tpl_doctor', 'core.tpl_walk'] as const
+const tplLabel = { 'core.tpl_med': 'add.chips.daily_med', 'core.tpl_doctor': 'add.chips.doctor', 'core.tpl_walk': 'add.chips.walk' } as const
+function insertTpl(key: (typeof tpl)[number]) {
+  const cur = draft.value.trimEnd()
+  draft.value = cur ? `${cur.replace(/[.,;]?$/, '.')} ${t(key)}` : t(key)
+}
+function compose() {
+  const text = draft.value.trim()
+  router.push(text ? { path: '/app/add', query: { text, go: '1' } } : '/app/add')
+}
 
 const family = computed(() => session.family!)
 const tz = computed(() => family.value.tz)
@@ -102,104 +116,144 @@ async function remindNow() {
 </script>
 
 <template>
-  <div class="lg:px-8 lg:pt-6">
+  <div>
     <Toast />
-    <!-- шапка: индиго-градиент -->
-    <header class="header-gradient safe-t px-5 pb-12 text-white lg:rounded-sheet lg:px-8">
+    <!-- шапка: мягкий индиго-градиент, как в референсе -->
+    <header class="header-gradient safe-t px-5 pb-16 text-white lg:hidden">
       <div class="flex items-center gap-3 pt-4">
-        <img v-if="family.elder_photo_url" :src="family.elder_photo_url" alt="" class="size-11 shrink-0 rounded-full object-cover ring-2 ring-white/40" />
-        <span v-else class="grid size-11 shrink-0 place-items-center rounded-full bg-white/20 text-h3">{{ family.elder_name.charAt(0) }}</span>
+        <img v-if="family.elder_photo_url" :src="family.elder_photo_url" alt="" class="size-11 shrink-0 rounded-2xl object-cover ring-2 ring-white/30" />
+        <span v-else class="grid size-11 shrink-0 place-items-center rounded-2xl bg-white/20 text-h3">{{ family.elder_name.charAt(0) }}</span>
         <div class="min-w-0 flex-1">
-          <p class="truncate text-body font-semibold">{{ family.elder_name }}</p>
+          <p class="truncate text-h3 font-semibold">{{ family.elder_name }}</p>
         </div>
-        <RouterLink to="/app/family" class="press grid size-12 shrink-0 place-items-center rounded-full bg-white/20 text-white lg:hidden" :aria-label="t('nav.family')" :title="t('nav.family')">
-          <Settings class="size-[22px]" aria-hidden="true" />
+        <RouterLink to="/app/family" class="press grid size-11 shrink-0 place-items-center rounded-full text-white/90" :aria-label="t('nav.family')" :title="t('nav.family')">
+          <Settings class="size-6" :stroke-width="1.75" aria-hidden="true" />
         </RouterLink>
       </div>
       <div class="mt-3"><PhoneStatusPill :family="family" /></div>
-      <h1 class="mt-6 text-h1 break-words">
-        <span class="font-normal">{{ greeting }},</span><br />
-        <span class="font-extrabold">{{ family.me.name }}</span>
+
+      <h1 class="mt-6 text-h1 font-semibold break-words">
+        <span class="font-normal text-white/85">{{ greeting }},</span>
+        <span class="block">{{ family.me.name }}</span>
       </h1>
-      <p class="mt-2 min-h-6 text-body text-white/80">
-        <template v-if="data">{{ t('today.summary', { n: items.length, m: doneCount }) }}</template>
-      </p>
+
+      <!-- стеклянные плитки, как «Мій баланс / Нові кейси» -->
+      <div v-if="data && items.length" class="mt-5 grid grid-cols-3 gap-2.5">
+        <div class="rounded-tile bg-white/15 px-3 py-3 ring-1 ring-white/20 backdrop-blur-md">
+          <p class="text-h2 tabular">{{ doneCount }}/{{ items.length }}</p>
+          <p class="mt-1 text-caption text-white/80">{{ t('status.done') }}</p>
+        </div>
+        <div class="rounded-tile bg-white/15 px-3 py-3 ring-1 ring-white/20 backdrop-blur-md">
+          <p class="text-h2 tabular">{{ tileClean.num }}</p>
+          <p class="mt-1 text-caption text-white/80 break-words">{{ tileClean.label }}</p>
+        </div>
+        <div class="rounded-tile bg-white/15 px-3 py-3 ring-1 ring-white/20 backdrop-blur-md">
+          <p class="text-h2 tabular">{{ tileMissed.num }}</p>
+          <p class="mt-1 text-caption text-white/80 break-words">{{ tileMissed.label }}</p>
+        </div>
+      </div>
     </header>
 
     <!-- лист поверх шапки -->
-    <section class="relative -mt-6 rounded-t-sheet bg-canvas px-5 pt-6 lg:rounded-sheet lg:px-0">
+    <!-- композер, lg -->
+    <form class="mb-6 hidden rounded-card bg-surface p-4 shadow-soft lg:block" @submit.prevent="compose">
+      <div class="flex items-center gap-3">
+        <img v-if="family.elder_photo_url" :src="family.elder_photo_url" alt="" class="size-11 shrink-0 rounded-full object-cover" />
+        <span v-else class="grid size-11 shrink-0 place-items-center rounded-full bg-indigo-soft text-h3 font-bold text-primary">{{ family.elder_name.charAt(0) }}</span>
+        <label class="relative min-w-0 flex-1">
+          <span class="sr-only">{{ t('nav.add') }}</span>
+          <input
+            v-model="draft" type="text" :placeholder="t('desk.compose', { name: family.elder_name })"
+            class="h-12 w-full rounded-full bg-canvas pr-12 pl-5 text-small text-ink outline-none placeholder:text-muted focus:ring-2 focus:ring-primary/30"
+          />
+          <Sparkles class="pointer-events-none absolute top-1/2 right-4 size-5 -translate-y-1/2 text-primary/60" aria-hidden="true" />
+        </label>
+        <button type="submit" class="press h-12 shrink-0 rounded-full bg-indigo-soft px-6 text-small font-semibold text-primary hover:bg-primary hover:text-on-primary">{{ t('desk.parse') }}</button>
+      </div>
+      <div class="mt-3 flex flex-wrap items-center gap-0.5 border-t border-line pt-3">
+        <RouterLink to="/app/add" class="press inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 text-[0.875rem] font-medium text-muted hover:bg-canvas hover:text-ink">
+          <Camera class="size-[18px] text-primary" aria-hidden="true" /> {{ t('desk.photo') }}
+        </RouterLink>
+        <button
+          v-for="(k, idx) in tpl" :key="k" type="button"
+          class="press h-9 items-center gap-1 rounded-full px-2.5 text-[0.875rem] font-medium text-muted hover:bg-canvas hover:text-ink"
+          :class="idx === 2 ? 'hidden min-[1400px]:inline-flex' : 'inline-flex'" @click="insertTpl(k)"
+        >
+          <span class="font-semibold text-primary">+</span> {{ t(tplLabel[k]) }}
+        </button>
+        <RouterLink to="/app/tasks/new" class="press ml-auto inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 text-[0.875rem] font-medium text-muted hover:bg-canvas hover:text-ink">
+          <PenLine class="size-[18px]" aria-hidden="true" /> {{ t('desk.manual') }}
+        </RouterLink>
+      </div>
+    </form>
+
+    <section class="relative -mt-8 rounded-t-sheet bg-canvas px-5 pt-5 lg:mt-0 lg:rounded-none lg:bg-transparent lg:px-0 lg:pt-0">
       <!-- первая загрузка -->
       <div v-if="!data && !failed" class="space-y-3">
+        <Skeleton :rows="1" h="h-24" />
         <div class="flex gap-2"><div v-for="i in 4" :key="i" class="h-10 w-24 animate-shimmer rounded-full bg-surface-2" /></div>
-        <Skeleton :rows="1" h="h-48" />
-        <Skeleton :rows="3" h="h-28" />
+        <Skeleton :rows="3" h="h-24" />
       </div>
 
       <!-- ошибка загрузки: словами и с выходом -->
-      <div v-else-if="!data" class="rounded-card bg-surface p-5 text-center">
+      <div v-else-if="!data" class="rounded-card bg-surface p-5 text-center shadow-soft">
         <p class="text-body">{{ t('core.load_error') }}</p>
         <Button class="mt-4" variant="secondary" @click="reload()"><RotateCw class="size-5" aria-hidden="true" />{{ t('common.retry') }}</Button>
       </div>
 
       <template v-else>
         <!-- пропуск -->
-        <div v-if="missed" class="mb-6 rounded-card bg-coral p-5 text-[#111]" role="alert">
+        <div v-if="missed" class="mb-5 rounded-card bg-surface p-4 shadow-soft ring-1 ring-coral" role="alert">
           <div class="flex items-start gap-3">
-            <span class="grid size-10 shrink-0 place-items-center rounded-full bg-[#111] text-coral"><TriangleAlert class="size-5" :stroke-width="2.5" aria-hidden="true" /></span>
+            <span class="grid size-11 shrink-0 place-items-center rounded-2xl bg-coral text-coral-ink"><TriangleAlert class="size-5" :stroke-width="2" aria-hidden="true" /></span>
             <div class="min-w-0">
               <p class="text-h3 break-words">{{ t('today.missed', { task: missed.task.title, time: f.hhmm(missed.scheduled_at, tz) }) }}</p>
-              <p v-if="missed.notified_names.length" class="mt-1 text-small font-medium">{{ t('core.notified', { names: missed.notified_names.join(', ') }) }}</p>
+              <p v-if="missed.notified_names.length" class="mt-1 text-small text-muted">{{ t('core.notified', { names: missed.notified_names.join(', ') }) }}</p>
             </div>
           </div>
           <div class="mt-4 grid grid-cols-1 gap-2 min-[400px]:grid-cols-2">
-            <button type="button" class="press flex min-h-12 items-center justify-center rounded-full bg-[#111] px-4 text-small font-semibold text-white disabled:opacity-50" :disabled="!!busy" @click="onMissed('ill_call')">{{ t('action.ill_call') }}</button>
-            <button type="button" class="press flex min-h-12 items-center justify-center rounded-full bg-white/70 px-4 text-small font-semibold text-[#111] disabled:opacity-50" :disabled="!!busy" @click="onMissed('done')">{{ t('action.already_done') }}</button>
+            <button type="button" class="press flex min-h-12 items-center justify-center rounded-full bg-primary px-4 text-small font-semibold text-on-primary disabled:opacity-50" :disabled="!!busy" @click="onMissed('ill_call')">{{ t('action.ill_call') }}</button>
+            <button type="button" class="press flex min-h-12 items-center justify-center rounded-full bg-indigo-soft px-4 text-small font-semibold text-primary disabled:opacity-50" :disabled="!!busy" @click="onMissed('done')">{{ t('action.already_done') }}</button>
           </div>
         </div>
 
         <!-- пусто -->
-        <div v-if="!items.length" class="flex flex-col items-center rounded-card bg-surface px-6 py-10 text-center">
+        <div v-if="!items.length" class="flex flex-col items-center rounded-card bg-surface px-6 py-10 text-center shadow-soft">
           <TaskIcon icon="calendar" :size="96" />
           <h2 class="mt-4 text-h2">{{ t('today.empty_title') }}</h2>
           <p class="mt-2 max-w-sm text-body text-muted">{{ t('today.empty_text') }}</p>
-          <RouterLink to="/app/add" class="press mt-6 inline-flex min-h-14 items-center gap-2 rounded-full bg-ink px-6 font-semibold text-on-ink">
+          <RouterLink to="/app/add" class="press mt-6 inline-flex min-h-14 items-center gap-2 rounded-full bg-primary px-6 font-semibold text-on-primary">
             <Plus class="size-5" aria-hidden="true" /> {{ t('nav.add') }}
           </RouterLink>
         </div>
 
         <template v-else>
-          <!-- чипы -->
-          <div class="no-scrollbar -mx-5 flex snap-x scroll-px-5 gap-2 overflow-x-auto px-5 pb-1 lg:mx-0 lg:px-0" role="group">
-            <Chip v-for="k in filters" :key="k" class="snap-start" :active="filter === k" @click="filter = k">{{ t(`filter.${k}`) }}</Chip>
-          </div>
-
-          <!-- «Келесі»: инверсия -->
-          <div v-if="next" class="relative mt-6 overflow-hidden rounded-card bg-ink p-5 text-on-ink">
-            <span class="inline-flex h-7 items-center rounded-full bg-lime px-3 text-caption font-bold text-[#111]">{{ t('today.next') }}</span>
-            <TaskIcon :icon="next.task.icon" :size="88" class="absolute top-4 right-4 size-[72px] min-[380px]:size-[88px]" />
-            <p class="mt-4 text-h2 tabular">{{ f.hhmm(next.scheduled_at, tz) }}</p>
-            <p class="mt-1 pr-24 text-h3 break-words">{{ next.task.title }}</p>
-            <p v-if="next.task.hint" class="mt-1 text-small opacity-70 break-words">{{ next.task.hint }}</p>
-            <button type="button" class="press mt-5 inline-flex min-h-12 items-center rounded-full bg-lime px-5 text-small font-semibold text-[#111] disabled:opacity-50" :disabled="busy === 'remind'" @click="remindNow">
-              {{ t('action.remind_now') }}
+          <!-- «Келесі»: белая карточка, как «Кардіологічний форум» -->
+          <div v-if="next" class="rounded-card bg-surface p-4 shadow-soft">
+            <div class="flex items-center gap-3.5">
+              <span class="grid size-14 shrink-0 place-items-center rounded-2xl bg-indigo-soft">
+                <TaskIcon :icon="next.task.icon" :size="40" class="size-10" />
+              </span>
+              <div class="min-w-0 flex-1">
+                <p class="text-caption font-medium text-primary">{{ t('today.next') }} · <span class="tabular">{{ f.hhmm(next.scheduled_at, tz) }}</span></p>
+                <p class="mt-0.5 text-h3 break-words">{{ next.task.title }}</p>
+                <p v-if="next.task.hint" class="mt-0.5 text-small text-muted break-words">{{ next.task.hint }}</p>
+              </div>
+            </div>
+            <button type="button" class="press mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-indigo-soft px-5 text-small font-semibold text-primary disabled:opacity-50" :disabled="busy === 'remind'" @click="remindNow">
+              <BellRing class="size-[18px]" aria-hidden="true" /> {{ t('action.remind_now') }}
             </button>
           </div>
 
           <!-- план дня -->
-          <h2 class="mt-8 mb-4 text-h2">{{ t('today.plan') }}</h2>
+          <div class="mt-7 mb-3 flex items-center justify-between gap-3 lg:mt-8">
+            <h2 class="text-h2">{{ t('today.plan') }}</h2>
+          </div>
+          <div class="no-scrollbar -mx-5 mb-4 flex snap-x scroll-px-5 gap-2 overflow-x-auto px-5 pb-1 lg:mx-0 lg:px-0" role="group">
+            <Chip v-for="k in filters" :key="k" class="snap-start" :active="filter === k" @click="filter = k">{{ t(`filter.${k}`) }}</Chip>
+          </div>
           <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
             <TaskRow v-for="i in shown" :key="`${i.task.id}-${i.scheduled_at}`" :item="i" :tz="tz" />
-          </div>
-          <!-- плитки недели -->
-          <div class="mt-8 grid grid-cols-2 gap-3">
-            <div class="flex flex-col justify-between rounded-card bg-lime p-5 text-[#111]">
-              <p class="text-display tabular">{{ tileClean.num }}</p>
-              <p class="mt-2 text-small font-medium">{{ tileClean.label }}</p>
-            </div>
-            <div class="flex flex-col justify-between rounded-card bg-surface p-5">
-              <p class="text-display tabular" :class="(data.missed_week ?? 0) > 0 && 'text-coral-ink'">{{ tileMissed.num }}</p>
-              <p class="mt-2 text-small font-medium text-muted">{{ tileMissed.label }}</p>
-            </div>
           </div>
         </template>
       </template>

@@ -149,7 +149,7 @@ const tgSecondary = tgMain && !!tg?.isVersionAtLeast('7.10')
 </script>
 
 <template>
-  <div class="mx-auto max-w-2xl px-5 pt-6 pb-32">
+  <div class="mx-auto max-w-2xl px-5 pt-6 pb-32 lg:mx-0 lg:max-w-none lg:px-0 lg:pt-0 lg:pb-0">
     <PageTitle :title="t('draft.title')" :subtitle="t('draft.subtitle')" />
 
     <Skeleton v-if="!draft && !loadError" :rows="2" h="h-72" />
@@ -163,7 +163,7 @@ const tgSecondary = tgMain && !!tg?.isVersionAtLeast('7.10')
       <!-- уже подтверждён или отменён -->
       <div v-if="!pending" class="rounded-card bg-surface p-5">
         <p class="text-body">{{ t('core.draft_closed') }}</p>
-        <RouterLink to="/app" class="press mt-4 inline-flex min-h-12 items-center rounded-full bg-ink px-5 font-semibold text-on-ink">{{ t('action.go_home') }}</RouterLink>
+        <RouterLink to="/app" class="press mt-4 inline-flex min-h-12 items-center rounded-full bg-primary px-5 font-semibold text-on-primary">{{ t('action.go_home') }}</RouterLink>
       </div>
 
       <template v-else>

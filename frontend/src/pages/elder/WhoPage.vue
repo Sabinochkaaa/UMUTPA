@@ -93,7 +93,7 @@ onBeforeUnmount(() => audio.stop())
           <img :src="card.photo_url" alt="" class="absolute inset-0 size-full scale-105 rounded-[40px] object-cover opacity-40 blur-2xl" aria-hidden="true" draggable="false" />
           <img :src="card.photo_url" :alt="card.name" class="relative size-full rounded-[40px] object-cover" draggable="false" />
         </template>
-        <div v-else class="relative flex size-full items-center justify-center rounded-[40px] bg-surface-2 text-[6rem] font-extrabold text-muted" aria-hidden="true">
+        <div v-else class="relative flex size-full items-center justify-center rounded-[40px] bg-surface-2 text-[6rem] font-bold text-muted" aria-hidden="true">
           {{ card.name.charAt(0) }}
         </div>
       </div>

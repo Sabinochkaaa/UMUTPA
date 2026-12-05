@@ -1,50 +1,56 @@
-/* Дизайн-система «Тёплый фокус» (ТЗ v4, раздел «Дизайн»). Цвета названы по смыслу:
-   тёмная тема переопределяет переменные, классы dark: почти не нужны. */
+/* Дизайн-система «Тёплый фокус» (ТЗ v4, раздел «Дизайн»). Цвета названы по смыслу.
+   Только светлая тема: тёмной нет ни в браузере, ни в Telegram. */
 @import "tailwindcss";
-@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
-  --color-canvas: #F5F4F0;
+  /* Redesign v2.0: мягкая холодная палитра по референсу (индиго + светло-серый),
+     без чёрных заливок и кислотных цветов. Переходы между поверхностями мягкие. */
+  --color-canvas: #F4F5FA;
   --color-surface: #FFFFFF;
-  --color-surface-2: #ECEBE6;
-  --color-line: #E2E0D9;
-  --color-ink: #111111;
-  --color-muted: #6B6A66;
-  --color-lime: #C3DD6A;
-  --color-lime-ink: #4F6A12;
-  --color-indigo: #5458E8;
-  --color-indigo-soft: #ECECFE;
-  --color-indigo-light: #8E91F7;
-  --color-amber: #FFC24B;
-  --color-coral: #FF5A4E;
-  --color-coral-ink: #C62E24;
-  --color-elder: #FBF8F2;
-  /* «ink» на инверсных карточках: в тёмной теме фон становится светлым, текст тёмным */
-  --color-on-ink: #F5F4F0;
+  --color-surface-2: #EEF0F6;
+  --color-line: #E3E6EE;
+  --color-ink: #1C1E2B;
+  --color-muted: #676C80;
+  --color-faint: #A3A8BC;
+  --color-primary: #5B5FEF;
+  --color-primary-2: #8487F7;
+  --color-on-primary: #FFFFFF;
+  --color-lime: #D9F2E2;
+  --color-lime-ink: #1E7B45;
+  --color-indigo: #5B5FEF;
+  --color-indigo-soft: #EDEEFE;
+  --color-indigo-light: #8487F7;
+  --color-amber: #FFF0D2;
+  --color-amber-ink: #8A5A00;
+  --color-coral: #FDE6E4;
+  --color-coral-strong: #E5484D;
+  --color-coral-ink: #C2352B;
+  --color-elder: #F6F7FB;
+  --color-on-ink: #FFFFFF;
 
-  --radius-card: 28px;
-  --radius-sheet: 32px;
-  --radius-tile: 24px;
+  --radius-card: 22px;
+  --radius-sheet: 28px;
+  --radius-tile: 20px;
   --radius-thumb: 16px;
 
-  --text-display: 2.5rem;
-  --text-display--line-height: 2.75rem;
-  --text-display--letter-spacing: -0.03em;
-  --text-display--font-weight: 800;
-  --text-h1: 2rem;
-  --text-h1--line-height: 2.25rem;
-  --text-h1--letter-spacing: -0.025em;
-  --text-h1--font-weight: 800;
-  --text-h2: 1.5rem;
-  --text-h2--line-height: 1.75rem;
-  --text-h2--letter-spacing: -0.02em;
-  --text-h2--font-weight: 700;
-  --text-h3: 1.25rem;
-  --text-h3--line-height: 1.5rem;
+  --text-display: 2rem;
+  --text-display--line-height: 2.375rem;
+  --text-display--letter-spacing: -0.02em;
+  --text-display--font-weight: 700;
+  --text-h1: 1.75rem;
+  --text-h1--line-height: 2.125rem;
+  --text-h1--letter-spacing: -0.02em;
+  --text-h1--font-weight: 700;
+  --text-h2: 1.25rem;
+  --text-h2--line-height: 1.625rem;
+  --text-h2--letter-spacing: -0.015em;
+  --text-h2--font-weight: 600;
+  --text-h3: 1.0625rem;
+  --text-h3--line-height: 1.375rem;
   --text-h3--letter-spacing: -0.01em;
-  --text-h3--font-weight: 700;
+  --text-h3--font-weight: 600;
   --text-body: 1.0625rem;
   --text-body--line-height: 1.5rem;
   --text-small: 0.9375rem;
@@ -54,10 +60,10 @@
 
   --text-elder-clock: 4.5rem;
   --text-elder-clock--line-height: 4.5rem;
-  --text-elder-clock--font-weight: 800;
+  --text-elder-clock--font-weight: 700;
   --text-elder-title: 2.5rem;
   --text-elder-title--line-height: 2.75rem;
-  --text-elder-title--font-weight: 800;
+  --text-elder-title--font-weight: 700;
   --text-elder-phrase: 1.75rem;
   --text-elder-phrase--line-height: 2.25rem;
   --text-elder-button: 1.75rem;
@@ -65,7 +71,8 @@
   --text-elder-body: 1.5rem;
   --text-elder-body--line-height: 2rem;
 
-  --shadow-float: 0 8px 32px -8px rgb(17 17 17 / 0.18);
+  --shadow-float: 0 8px 28px -10px rgb(40 44 90 / 0.22);
+  --shadow-soft: 0 1px 2px rgb(40 44 90 / 0.04), 0 6px 20px -8px rgb(40 44 90 / 0.08);
   --ease-soft: cubic-bezier(0.2, 0, 0, 1);
 
   --animate-sheet-up: sheet-up 300ms var(--ease-soft) both;
@@ -74,27 +81,14 @@
   --animate-pop: pop 250ms var(--ease-soft) both;
 
   @keyframes sheet-up { from { transform: translateY(24px); opacity: 0 } to { transform: none; opacity: 1 } }
-  @keyframes ring { 0% { box-shadow: 0 0 0 0 rgb(17 17 17 / 0.35) } 100% { box-shadow: 0 0 0 22px rgb(17 17 17 / 0) } }
+  @keyframes ring { 0% { box-shadow: 0 0 0 0 rgb(91 95 239 / 0.35) } 100% { box-shadow: 0 0 0 22px rgb(91 95 239 / 0) } }
   @keyframes shimmer { 0%, 100% { opacity: 1 } 50% { opacity: 0.55 } }
   @keyframes pop { from { transform: scale(0.85); opacity: 0 } to { transform: none; opacity: 1 } }
 }
 
 @layer base {
-  .dark {
-    --color-canvas: #0B0B0C;
-    --color-surface: #1C1C1E;
-    --color-surface-2: #2C2C2E;
-    --color-line: #38383A;
-    --color-ink: #F5F5F7;
-    --color-muted: #A1A1A6;
-    --color-lime-ink: #C3DD6A;
-    --color-indigo: #8E91F7;
-    --color-indigo-soft: #26265A;
-    --color-coral: #FF6B5F;
-    --color-coral-ink: #FF8A80;
-    --color-on-ink: #0B0B0C;
-  }
   html {
+    color-scheme: light;
     background: var(--color-canvas);
     color: var(--color-ink);
     -webkit-text-size-adjust: 100%;
@@ -119,13 +113,12 @@
   .no-scrollbar { scrollbar-width: none; }
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .glass { background: rgb(255 255 255 / 0.8); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border: 1px solid rgb(255 255 255 / 0.6); }
-  .dark .glass { background: rgb(28 28 30 / 0.8); border-color: var(--color-line); }
-  .header-gradient { background: linear-gradient(160deg, #5458E8 0%, #8E91F7 100%); }
+  .header-gradient { background: linear-gradient(180deg, #8A8DF8 0%, #6E72F3 55%, #5B5FEF 100%); }
   .blob-bg {
     background:
-      radial-gradient(40% 35% at 20% 20%, rgb(142 145 247 / 0.55), transparent 70%),
-      radial-gradient(35% 30% at 85% 15%, rgb(195 221 106 / 0.6), transparent 70%),
-      radial-gradient(45% 40% at 60% 70%, rgb(255 194 75 / 0.35), transparent 70%);
+      radial-gradient(45% 40% at 15% 15%, rgb(132 135 247 / 0.35), transparent 70%),
+      radial-gradient(40% 35% at 90% 10%, rgb(180 190 255 / 0.40), transparent 70%),
+      radial-gradient(50% 45% at 60% 75%, rgb(217 242 226 / 0.45), transparent 70%);
   }
 }
 

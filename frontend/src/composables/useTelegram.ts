@@ -52,25 +52,16 @@ export const tg: WebApp | null = window.Telegram?.WebApp?.initData ? window.Tele
 export const inTelegram = tg !== null
 const atLeast = (v: string) => !!tg && tg.isVersionAtLeast(v)
 
-const CANVAS = { light: '#F5F4F0', dark: '#0B0B0C' }
+const CANVAS = '#F5F4F0'
 
-/** Тема кабинета: в Mini App по colorScheme, в браузере по prefers-color-scheme. Экран пожилого не вызывает. */
+/** Тема кабинета: всегда светлая, и в браузере, и в Mini App (тёмной темы нет). Экран пожилого не вызывает. */
 export function applyCabinetTheme() {
-  const media = window.matchMedia('(prefers-color-scheme: dark)')
-  const set = () => {
-    const dark = tg ? tg.colorScheme === 'dark' : media.matches
-    document.documentElement.classList.toggle('dark', dark)
-    if (tg) {
-      const c = dark ? CANVAS.dark : CANVAS.light
-      tg.setHeaderColor(c)
-      tg.setBackgroundColor(c)
-      if (atLeast('7.10')) tg.setBottomBarColor?.(c)
-    }
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? CANVAS.dark : CANVAS.light)
+  if (tg) {
+    tg.setHeaderColor(CANVAS)
+    tg.setBackgroundColor(CANVAS)
+    if (atLeast('7.10')) tg.setBottomBarColor?.(CANVAS)
   }
-  set()
-  if (tg) tg.onEvent('themeChanged', set)
-  else media.addEventListener('change', set)
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', CANVAS)
 }
 
 export function initTelegram() {

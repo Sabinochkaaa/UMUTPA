@@ -9,7 +9,7 @@ const props = defineProps<{ status: EventStatus | null }>()
 const { t } = useI18n()
 const s = computed(() => props.status ?? 'pending')
 const icon = computed(() => ({ pending: Circle, reminded: BellRing, done: Check, snoozed: Clock, missed: X })[s.value])
-const bg = computed(() => ({ pending: 'bg-surface-2 text-ink', reminded: 'bg-indigo text-white', done: 'bg-lime text-[#111]', snoozed: 'bg-amber text-[#111]', missed: 'bg-coral text-[#111]' })[s.value])
+const bg = computed(() => ({ pending: 'bg-surface-2 text-muted', reminded: 'bg-indigo-soft text-primary', done: 'bg-lime text-lime-ink', snoozed: 'bg-amber text-amber-ink', missed: 'bg-coral text-coral-ink' })[s.value])
 </script>
 
 <template>
