@@ -34,7 +34,9 @@ RUN --mount=type=secret,id=ca_bundle,required=false \
 # ---------- 3. Runtime ----------
 FROM python:${PYTHON_VERSION}-slim AS runtime
 # tzdata: свежая база часовых поясов (Казахстан с 2024 года живёт по UTC+5).
+# upgrade: исправления безопасности Debian, вышедшие после сборки базового образа.
 RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
  && apt-get install -y --no-install-recommends tzdata \
  && rm -rf /var/lib/apt/lists/* \
  && groupadd --system --gid 10001 app \
