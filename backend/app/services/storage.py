@@ -35,6 +35,7 @@ class Storage(Protocol):
     async def put(self, key: str, data: bytes, content_type: str) -> str: ...
     async def signed_url(self, key: str, ttl_seconds: int = SIGNED_URL_TTL_SECONDS) -> str: ...
     async def delete(self, keys: list[str]) -> None: ...
+    async def probe(self) -> dict[str, str]: ...
     async def aclose(self) -> None: ...
 
 
@@ -92,6 +93,25 @@ class SupabaseStorage:
         if r.status_code >= 400:
             log.warning("storage_delete_failed", status=r.status_code, count=len(keys))
 
+    async def probe(self) -> dict[str, str]:
+        """Диагностика без секретов: коды ответов Storage на запись, подпись и удаление пробного файла."""
+        key = "_probe/check.txt"
+        out: dict[str, str] = {"bucket": self._bucket}
+        try:
+            r = await self._client.get(f"{self._base}/bucket/{quote(self._bucket)}")
+            out["bucket_status"] = str(r.status_code)
+            r = await self._client.post(f"{self._base}/object/{self._path(key)}", content=b"ok",
+                                        headers={"Content-Type": "text/plain", "x-upsert": "true"})
+            out["upload_status"] = str(r.status_code)
+            if r.status_code >= 400:
+                out["upload_error"] = str(r.json().get("message") or r.json().get("error") or "")[:120]
+            r = await self._client.post(f"{self._base}/object/sign/{self._path(key)}", json={"expiresIn": 60})
+            out["sign_status"] = str(r.status_code)
+            await self.delete([key])
+        except Exception as exc:  # noqa: BLE001 — диагностика не должна падать
+            out["error"] = type(exc).__name__
+        return out
+
     async def aclose(self) -> None:
         await self._client.aclose()
 
@@ -114,6 +134,9 @@ class MemoryStorage:
     async def delete(self, keys: list[str]) -> None:
         for k in keys:
             self.objects.pop(k, None)
+
+    async def probe(self) -> dict[str, str]:
+        return {"bucket": "memory", "upload_status": "200"}
 
     async def aclose(self) -> None:
         return None

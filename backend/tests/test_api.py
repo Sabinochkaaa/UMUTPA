@@ -595,3 +595,12 @@ class TestMisc:
 
 def test_clock_is_utc() -> None:
     assert _time.time() > 0
+
+
+@pytest.mark.db
+async def test_diag_media_needs_login_and_reports_storage(env: Env) -> None:
+    assert (await env.client.get("/api/diag/media")).status_code == 401
+    fam = await new_family(env)
+    r = await env.client.get("/api/diag/media", headers=fam["h"])
+    assert r.status_code == 200
+    assert r.json()["storage"]["upload_status"] == "200"

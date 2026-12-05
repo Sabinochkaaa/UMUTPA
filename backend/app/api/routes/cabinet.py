@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, File, Query, Response, UploadFile, status
+from fastapi import APIRouter, Depends, File, Query, Request, Response, UploadFile, status
 
 from app import schemas as s
 from app.api.context import CabinetCtx
@@ -122,6 +122,16 @@ async def reject_draft(draft_id: int, ctx: CabinetCtx) -> s.DraftOut:
 async def voices(ctx: CabinetCtx) -> list[s.VoiceOut]:
     """Четыре голоса озвучки на выбор семьи: PATCH /api/family {voice}."""
     return [s.VoiceOut(id=k, name=v["name"], gender=v["gender"]) for k, v in VOICES.items()]  # type: ignore[arg-type]
+
+
+@router.get("/diag/media", include_in_schema=False, dependencies=[Depends(limit("voice"))])
+async def diag_media(ctx: CabinetCtx, request: Request) -> dict[str, object]:
+    """Почему нет озвучки: настроен ли ElevenLabs/OpenAI и принимает ли файлы Storage. Без секретов."""
+    from app.services import tts
+    from app.services.openai_client import ai_enabled
+
+    return {"elevenlabs": tts.elevenlabs_enabled(), "openai": ai_enabled(),
+            "storage": await request.app.state.storage.probe()}
 
 
 @router.post("/tts/preview", response_model=s.AudioUrlOut, dependencies=[Depends(limit("voice"))])
