@@ -248,4 +248,6 @@ class Repo:
             keys += [c.photo_key, c.audio_key, c.video_key]
         for x in await self.memories(family_id):
             keys += [x.photo_key, x.audio_key]
+        q = select(m.MedFile.file_key).where(m.MedFile.family_id == family_id)  # анализы и заключения
+        keys += list((await self.s.execute(q)).scalars())
         return [k for k in keys if k]

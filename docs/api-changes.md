@@ -38,3 +38,27 @@
 | `GET /health/live`, `/health/ready`, `/health/scheduler` | Railway и внешний мониторинг |
 | `GET /metrics` | Prometheus; в staging/production только с `Authorization: Bearer $METRICS_TOKEN` |
 | `GET /api/voices` | Четыре голоса озвучки на выбор семьи |
+
+
+## Поликлиники, врачи, волонтёры (миграция 0013)
+
+Существующие эндпоинты не менялись. Новое:
+
+- Сотрудники, `Authorization: Bearer <токен сотрудника>` (audience `umutpa-staff`, токен родственника не подходит):
+  `POST /api/pro/login`, `POST /api/pro/login/telegram`, `GET /api/pro/me`, `POST /api/pro/me/password`,
+  `POST /api/pro/me/telegram`, `GET /api/pro/clinics/public`, `POST /api/pro/volunteers/signup`.
+- Админ и поликлиника: `GET /api/pro/admin/stats` (админ), `GET|POST /api/pro/clinics`, `PATCH /api/pro/clinics/{id}`,
+  `GET|POST /api/pro/staff`, `PATCH /api/pro/staff/{id}`, `POST /api/pro/staff/{id}/reset-password`,
+  `POST /api/pro/staff/{id}/verify`, `POST /api/pro/certificates/{code}/revoke` (админ).
+- Врач: `GET|POST /api/pro/patients`, `POST /api/pro/patients/attach`, `GET|DELETE /api/pro/patients/{id}`,
+  `PUT /api/pro/patients/{id}/doctor`, `PUT /api/pro/patients/{id}/card`, `POST /api/pro/patients/{id}/prescriptions`,
+  `PATCH /api/pro/prescriptions/{id}`, `POST /api/pro/patients/{id}/files`, `DELETE /api/pro/files/{id}`,
+  `POST /api/pro/patients/{id}/appointments`, `PATCH /api/pro/appointments/{id}`, `GET /api/pro/agenda`.
+- Волонтёр: `GET /api/pro/volunteer/requests`, `POST /api/pro/volunteer/requests/{id}/offer`,
+  `GET /api/pro/volunteer/links`, `POST /api/pro/volunteer/links/{id}/visits`, `GET /api/pro/volunteer/progress`,
+  `POST /api/pro/volunteer/certificates`.
+- Родственник (токен кабинета): `GET /api/care`, `POST /api/care/prescriptions/{id}/bought`, `POST|DELETE /api/care/files`,
+  `GET /api/volunteers`, `POST /api/volunteers/requests`, `PATCH /api/volunteers/requests/{id}`,
+  `POST /api/volunteers/links/{id}` (`accept|decline|end`), `POST /api/volunteers/visits/{id}` (`confirm|reject`).
+- Публично: `GET /api/certificates/{code}` — проверка сертификата (без данных семьи).
+- `GET /api/family/export` дополнительно содержит `care` и `volunteers`.

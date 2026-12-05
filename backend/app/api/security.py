@@ -15,7 +15,7 @@ from fastapi import Depends, Header, Request
 
 from app.core.errors import ForbiddenError, UnauthorizedError
 from app.core.logging import get_logger
-from app.services.tokens import Claims, JwtService, TokenError
+from app.services.tokens import Claims, JwtService, StaffClaims, TokenError
 
 log = get_logger("auth")
 
@@ -57,3 +57,21 @@ def verify_webhook_secret(
     ):
         log.warning("webhook_secret_mismatch")
         raise ForbiddenError()
+
+
+async def get_staff_claims(
+    request: Request,
+    jwt_service: Annotated[JwtService, Depends(get_jwt_service)],
+    authorization: Annotated[str | None, Header()] = None,
+) -> StaffClaims:
+    """Токен сотрудника (audience umutpa-staff). Токен родственника здесь не принимается."""
+    if not authorization or not authorization.lower().startswith("bearer "):
+        raise UnauthorizedError()
+    try:
+        return jwt_service.verify_staff(authorization[7:].strip())
+    except TokenError as exc:
+        log.info("staff_jwt_rejected", reason=str(exc))
+        raise UnauthorizedError() from exc
+
+
+StaffClaimsDep = Annotated[StaffClaims, Depends(get_staff_claims)]

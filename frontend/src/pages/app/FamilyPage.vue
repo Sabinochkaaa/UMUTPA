@@ -2,9 +2,9 @@
 // 4.13 Семья и настройки: близкий, голос озвучки, ссылка для телефона + QR (и новая ссылка), родственники,
 // мой телефон, язык интерфейса, «Дополнительно», данные семьи (выгрузка, выход из семьи, удаление), выход.
 import { computed, reactive, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { CalendarPlus, Check, ChevronDown, Copy, Download, LogOut, Mail, RefreshCw, Send, Trash2, UserMinus, UserPlus } from 'lucide-vue-next'
+import { CalendarPlus, HandHeart, Stethoscope, Check, ChevronDown, Copy, Download, LogOut, Mail, RefreshCw, Send, Trash2, UserMinus, UserPlus } from 'lucide-vue-next'
 import { api, ApiError } from '../../api'
 import type { Family, Lang, UiLang, Voice, VoiceId } from '../../api/types'
 import { useSession } from '../../stores/session'
@@ -270,6 +270,11 @@ const selectCls = 'h-12 rounded-full border-[1.5px] border-transparent bg-surfac
     <Skeleton v-else-if="!family" :rows="4" h="h-40" />
 
     <div v-else class="space-y-4">
+      <!-- врач и волонтёры -->
+      <nav class="grid grid-cols-2 gap-3 lg:hidden">
+        <RouterLink to="/app/care" class="press flex items-center gap-3 rounded-card bg-indigo-soft p-4 font-semibold text-primary"><Stethoscope class="size-5 shrink-0" aria-hidden="true" /> {{ t('care.nav') }}</RouterLink>
+        <RouterLink to="/app/volunteers" class="press flex items-center gap-3 rounded-card bg-lime p-4 font-semibold text-lime-ink"><HandHeart class="size-5 shrink-0" aria-hidden="true" /> {{ t('vol.nav') }}</RouterLink>
+      </nav>
       <!-- близкий -->
       <section class="rounded-card bg-surface p-5">
         <div class="mb-4 flex items-center gap-3">

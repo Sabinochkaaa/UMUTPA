@@ -19,6 +19,7 @@ import jwt
 
 ALGORITHM = "HS256"
 AUDIENCE = "umutpa-cabinet"
+STAFF_AUDIENCE = "umutpa-staff"  # сотрудники: другой audience, токен родственника сюда не подходит и наоборот
 FAMILY_CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"  # без 0/O, 1/I/L — как в ТЗ
 FAMILY_CODE_LEN = 6
 ELDER_TOKEN_BYTES = 32
@@ -32,6 +33,15 @@ class TokenError(ValueError):
 class Claims:
     relative_id: int
     family_id: int
+    jti: str
+    expires_at: datetime
+
+
+@dataclass(frozen=True)
+class StaffClaims:
+    staff_id: int
+    role: str
+    clinic_id: int | None
     jti: str
     expires_at: datetime
 
@@ -61,7 +71,18 @@ class JwtService:
         token = jwt.encode(payload, self._secret, algorithm=ALGORITHM, headers={"kid": _kid(self._secret)})
         return token, exp
 
-    def verify(self, token: str) -> Claims:
+    def issue_staff(self, *, staff_id: int, role: str, clinic_id: int | None,
+                    now: datetime | None = None) -> tuple[str, datetime]:
+        now = now or datetime.now(UTC)
+        exp = now + self.ttl
+        payload = {
+            "iss": self._issuer, "aud": STAFF_AUDIENCE, "sub": str(staff_id), "role": role, "clinic": clinic_id,
+            "iat": now, "nbf": now, "exp": exp, "jti": uuid.uuid4().hex,
+        }
+        token = jwt.encode(payload, self._secret, algorithm=ALGORITHM, headers={"kid": _kid(self._secret)})
+        return token, exp
+
+    def _decode(self, token: str, audience: str) -> dict[str, object]:
         try:
             header = jwt.get_unverified_header(token)
         except jwt.PyJWTError as exc:
@@ -72,13 +93,30 @@ class JwtService:
         if key is None:
             raise TokenError("kid")
         try:
-            data = jwt.decode(
-                token, key, algorithms=[ALGORITHM], audience=AUDIENCE, issuer=self._issuer, leeway=10,
+            data: dict[str, object] = jwt.decode(
+                token, key, algorithms=[ALGORITHM], audience=audience, issuer=self._issuer, leeway=10,
                 options={"require": ["exp", "iat", "nbf", "iss", "aud", "sub", "jti"]},
             )
-            return Claims(relative_id=int(data["sub"]), family_id=int(data["fam"]), jti=str(data["jti"]),
-                          expires_at=datetime.fromtimestamp(int(data["exp"]), tz=UTC))
-        except (jwt.PyJWTError, KeyError, ValueError, TypeError) as exc:
+        except jwt.PyJWTError as exc:
+            raise TokenError("invalid") from exc
+        return data
+
+    def verify_staff(self, token: str) -> StaffClaims:
+        data = self._decode(token, STAFF_AUDIENCE)
+        try:
+            clinic = data.get("clinic")
+            return StaffClaims(staff_id=int(str(data["sub"])), role=str(data["role"]),
+                               clinic_id=int(str(clinic)) if clinic is not None else None, jti=str(data["jti"]),
+                               expires_at=datetime.fromtimestamp(int(str(data["exp"])), tz=UTC))
+        except (KeyError, ValueError, TypeError) as exc:
+            raise TokenError("invalid") from exc
+
+    def verify(self, token: str) -> Claims:
+        data = self._decode(token, AUDIENCE)
+        try:
+            return Claims(relative_id=int(str(data["sub"])), family_id=int(str(data["fam"])), jti=str(data["jti"]),
+                          expires_at=datetime.fromtimestamp(int(str(data["exp"])), tz=UTC))
+        except (KeyError, ValueError, TypeError) as exc:
             raise TokenError("invalid") from exc
 
 
@@ -99,3 +137,39 @@ def normalize_family_code(code: str) -> str | None:
     if len(code) != FAMILY_CODE_LEN or any(c not in FAMILY_CODE_ALPHABET for c in code):
         return None
     return code
+
+
+# ---------------------------------------------------------------- пароли сотрудников
+
+SCRYPT_N, SCRYPT_R, SCRYPT_P = 2**14, 8, 1
+PASSWORD_ALPHABET = FAMILY_CODE_ALPHABET.lower()  # тот же набор без похожих символов
+
+
+def hash_password(password: str) -> str:
+    """scrypt из стандартной библиотеки: соль 16 байт, формат scrypt$n$r$p$соль$хеш."""
+    salt = secrets.token_bytes(16)
+    digest = hashlib.scrypt(password.encode(), salt=salt, n=SCRYPT_N, r=SCRYPT_R, p=SCRYPT_P, dklen=32)
+    return f"scrypt${SCRYPT_N}${SCRYPT_R}${SCRYPT_P}${salt.hex()}${digest.hex()}"
+
+
+def check_password(password: str, stored: str | None) -> bool:
+    if not stored:
+        return False
+    try:
+        algo, n, r, p, salt, digest = stored.split("$")
+        if algo != "scrypt":
+            return False
+        got = hashlib.scrypt(password.encode(), salt=bytes.fromhex(salt), n=int(n), r=int(r), p=int(p),
+                             dklen=len(digest) // 2)
+    except (ValueError, TypeError):
+        return False
+    return secrets.compare_digest(got.hex(), digest)
+
+
+def new_password() -> str:
+    """Временный пароль, который админ или поликлиника передаёт сотруднику: xxxx-xxxx-xxxx (≈60 бит)."""
+    return "-".join("".join(secrets.choice(PASSWORD_ALPHABET) for _ in range(4)) for _ in range(3))
+
+
+def new_certificate_code() -> str:
+    return "".join(secrets.choice(FAMILY_CODE_ALPHABET) for _ in range(10))
