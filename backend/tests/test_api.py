@@ -485,7 +485,7 @@ class TestDraftsAndBot:
         msg = {"update_id": 1, "message": {"message_id": 1, "chat": {"id": 333, "type": "private"},
                                            "from": {"id": 333, "first_name": "Дана"}, "text": f"/start {fam['code']}"}}
         assert await webhook(env, msg) == 200
-        assert "Готово" in env.tg.sent()[-1]["text"]
+        assert "Готово" in env.tg.sent()[-2]["text"]
         r = await env.client.get("/api/family", headers=fam["h"])
         assert [x["name"] for x in r.json()["relatives"]] == ["Айгүл", "Дана"]
         msg2 = {"update_id": 2, "message": {"message_id": 2, "chat": {"id": 333, "type": "private"},

@@ -5,27 +5,31 @@
   агента не вызывает повторной доставки.
 - Пишут боту только привязанные родственники; всё остальное — приглашение ввести код.
 - Тексты пользователей и голос не логируются.
+- Всё основное доступно прямо в чате: меню внизу (Сегодня, Календарь, Задачи, Отчёт),
+  календарь с отметкой «сделано» и добавлением напоминания на выбранный день, голосовые.
+  Mini App остаётся для подробного редактирования.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from app import schemas as s
 from app.agents import intake as ia
 from app.agents import reporter
 from app.agents import schedule as sched
+from app.bot import menu as bm
 from app.bot import texts as bt
 from app.core.config import Settings
-from app.core.errors import AppError
+from app.core.errors import AppError, ConflictError, NotFoundError
 from app.core.logging import get_logger
 from app.core.ratelimit import RULES, SlidingWindowLimiter
 from app.db import models as m
 from app.db.session import Database, scope_system
 from app.repositories import Repo
-from app.services import cards, drafts, events, family, mapping, reports
+from app.services import cards, drafts, events, family, mapping, reports, tasks
 from app.services.context import Ctx, FamilyCtx
 from app.services.media import Media
 from app.services.notify import miniapp_link
@@ -35,6 +39,7 @@ from app.services.tokens import normalize_family_code
 log = get_logger("bot")
 
 ALLOWED_UPDATES = ["message", "callback_query", "my_chat_member"]
+PENDING_DAY_TTL = timedelta(minutes=30)
 
 
 def _lang(rel: m.Relative | None, user: dict[str, Any] | None = None) -> str:
@@ -52,6 +57,9 @@ class Bot:
         self.tg = telegram
         self.limiter = limiter
         self.clock = clock
+        # Дата, выбранная в календаре кнопкой «➕ Напоминание»: следующее сообщение — на этот день.
+        # В памяти процесса (одна реплика); после перезапуска родственник просто выберет день снова.
+        self._pending_day: dict[int, tuple[date, datetime]] = {}
 
     # ---------------------------------------------------------------- настройка при старте
 
@@ -104,11 +112,14 @@ class Bot:
         return FamilyCtx(session=session, settings=self.settings, media=self.media, now=self.clock(),
                          family=f, me=rel)
 
-    async def _send(self, chat_id: int, text: str, rows: list[list[Btn]] | None = None) -> None:
+    async def _send(self, chat_id: int, text: str, rows: list[list[Btn]] | None = None,
+                    markup: dict[str, Any] | None = None) -> None:
         payload: dict[str, Any] = {"chat_id": chat_id, "text": text[:MAX_TEXT],
                                    "link_preview_options": {"is_disabled": True}}
         if rows:
             payload["reply_markup"] = keyboard(rows)
+        elif markup:
+            payload["reply_markup"] = markup
         try:
             await self.tg.call("sendMessage", payload)
         except TelegramError:
@@ -162,8 +173,14 @@ class Bot:
                 await self._today(session, chat_id, *linked)
             elif cmd == "/report":
                 await self._report(session, chat_id, *linked)
+            elif cmd == "/week":
+                await self._report(session, chat_id, *linked, period="week")
+            elif cmd == "/calendar":
+                await self._calendar(chat_id, *linked)
+            elif cmd == "/tasks":
+                await self._tasks(session, chat_id, *linked)
             else:
-                await self._send(chat_id, bt.t(lang, "help"), self._open_app(lang))
+                await self._help(chat_id, lang)
             return
         if not private:
             return  # в семейной группе бот только публикует уведомления
@@ -174,12 +191,23 @@ class Bot:
                 await self._send(chat_id, bt.t(lang, "start"))
             return
         f, rel = linked
-        if "voice" in msg or "audio" in msg:
+        action = bm.menu_action(text) if text else None
+        if action == "today":
+            await self._today(session, chat_id, f, rel)
+        elif action == "calendar":
+            await self._calendar(chat_id, f, rel)
+        elif action == "tasks":
+            await self._tasks(session, chat_id, f, rel)
+        elif action == "report":
+            await self._report(session, chat_id, f, rel)
+        elif "voice" in msg or "audio" in msg:
             await self._voice(session, chat_id, f, rel, msg)
         elif "photo" in msg:
             await self._photo(session, chat_id, f, rel, msg)
         elif text:
-            await self._intake(session, chat_id, f, rel, text=text)
+            day = self._take_day(tg_id)
+            await self._intake(session, chat_id, f, rel, text=(bm.date_prefix(day) if day else "") + text,
+                               source=text if day else None)
 
     async def _start(self, session: Any, msg: dict[str, Any], code: str,
                      linked: tuple[m.Family, m.Relative] | None, private: bool) -> None:
@@ -188,7 +216,7 @@ class Bot:
         lang = _lang(linked[1] if linked else None, user)
         if not code:
             if linked:
-                await self._send(chat_id, bt.t(lang, "help"), self._open_app(lang))
+                await self._help(chat_id, lang)
             else:
                 await self._send(chat_id, bt.t(lang, "start"), self._open_app(lang))
             return
@@ -214,7 +242,106 @@ class Bot:
         f = await Repo(session).family(rel.family_id)
         if f is None:
             return
-        await self._send(chat_id, bt.t(rel.language, "linked", name=f.elder_name), self._open_app(rel.language))
+        await self._send(chat_id, bt.t(rel.language, "linked", name=f.elder_name))
+        await self._help(chat_id, rel.language)
+
+    async def _help(self, chat_id: int, lang: str) -> None:
+        """Подсказка и постоянное меню внизу чата. Mini App открывается кнопкой меню бота."""
+        await self._send(chat_id, bt.t(lang, "help"), markup=bm.reply_keyboard(lang))
+
+    def _take_day(self, tg_id: int) -> date | None:
+        found = self._pending_day.pop(tg_id, None)
+        if found is None or self.clock() - found[1] > PENDING_DAY_TTL:
+            return None
+        return found[0]
+
+    async def _day_parts(self, session: Any, f: m.Family, rel: m.Relative,
+                         day: date) -> tuple[str, list[list[Btn]]]:
+        fam = mapping.family(f)
+        start = datetime.combine(day, datetime.min.time(), tzinfo=fam.zone)
+        repo = Repo(session)
+        tasks_ = [mapping.task(t) for t in await repo.tasks(f.id)]
+        evs = [mapping.event(e) for e in await repo.events_between(f.id, start, start + timedelta(days=1))]
+        return bm.day_view(fam, day, tasks_, evs, self.clock(), rel.language)
+
+    async def _calendar(self, chat_id: int, f: m.Family, rel: m.Relative) -> None:
+        today = self.clock().astimezone(mapping.family(f).zone).date()
+        text, rows = bm.month_view(today.year, today.month, today, rel.language)
+        await self._send(chat_id, text, rows)
+
+    async def _tasks(self, session: Any, chat_id: int, f: m.Family, rel: m.Relative,
+                     message_id: int | None = None) -> None:
+        all_tasks = [mapping.task(t) for t in await Repo(session).tasks(f.id)]
+        text, rows = bm.tasks_view(mapping.family(f), all_tasks, rel.language)
+        rows = rows + self._open_app(rel.language)
+        if message_id is None:
+            await self._send(chat_id, text, rows)
+        else:
+            await self._edit(chat_id, message_id, text, rows)
+
+    async def _mark_slot(self, ctx: FamilyCtx, task_id: int, ts: int) -> date:
+        """«Сделано» из календаря или «Сегодня»: событие создаётся, если напоминания ещё не было."""
+        f = ctx.family
+        t = await ctx.repo.task(f.id, task_id)
+        if t is None:
+            raise NotFoundError("Задача не найдена")
+        fam = mapping.family(f)
+        task = mapping.task(t)
+        at = datetime.fromtimestamp(ts, tz=fam.zone)
+        day = at.date()
+        today = ctx.now.astimezone(fam.zone).date()
+        if day > today or not sched.occurs_on(task, day) or sched.slot_utc(task, day, fam.zone) != at:
+            raise ConflictError("Это дело нельзя отметить", code="bad_slot")
+        at_utc = sched.slot_utc(task, day, fam.zone)
+        event_id = await ctx.repo.insert_event_if_absent(f.id, t.id, at_utc)
+        if event_id is None:
+            found = [e for e in await ctx.repo.events_between(f.id, at_utc, at_utc + timedelta(seconds=1))
+                     if e.task_id == t.id]
+            if not found:
+                raise NotFoundError("Событие не найдено")
+            event_id = found[0].id
+        await events.relative_action(ctx.repo, f, ctx.relative, event_id, "done", ctx.now)
+        return day
+
+    async def _menu_callback(self, session: Any, ctx: FamilyCtx, parts: list[str], chat_id: Any,
+                             message_id: Any) -> str:
+        """Кнопки календаря, дня, задач и отчёта. Возвращает текст всплывающей подсказки."""
+        f, rel = ctx.family, ctx.relative
+        lang = rel.language
+        can_edit = isinstance(chat_id, int) and isinstance(message_id, int)
+        kind = parts[0]
+        if kind == "c" and len(parts) == 3:
+            if parts[1] == "m" and (ym := bm.parse_month(parts[2])):
+                today = ctx.now.astimezone(mapping.family(f).zone).date()
+                text, rows = bm.month_view(ym[0], ym[1], today, lang)
+                if can_edit:
+                    await self._edit(chat_id, message_id, text, rows)
+            elif parts[1] == "d" and (day := bm.parse_day(parts[2])):
+                text, rows = await self._day_parts(session, f, rel, day)
+                if can_edit:
+                    await self._edit(chat_id, message_id, text, rows)
+            elif parts[1] == "a" and (day := bm.parse_day(parts[2])) and isinstance(chat_id, int):
+                self._pending_day[rel.telegram_id or 0] = (day, ctx.now)
+                await self._send(chat_id, bm.add_prompt(day, lang))
+        elif kind == "s" and len(parts) == 3 and parts[1].isdigit() and parts[2].isdigit():
+            day = await self._mark_slot(ctx, int(parts[1]), int(parts[2]))
+            if can_edit:
+                text, rows = await self._day_parts(session, f, rel, day)
+                await self._edit(chat_id, message_id, text, rows)
+            return bt.t(lang, "marked_done")
+        elif kind == "t" and len(parts) == 3 and parts[2].isdigit():
+            task_id = int(parts[2])
+            if parts[1] == "r":
+                await tasks.remind_now(ctx, task_id)
+                return bt.t(lang, "reminded_now")
+            if parts[1] in ("off", "on"):
+                await tasks.patch(ctx, task_id, s.TaskPatchIn(active=parts[1] == "on"))
+                if can_edit:
+                    await self._tasks(session, chat_id, f, rel, message_id=message_id)
+                return bt.t(lang, "task_on" if parts[1] == "on" else "task_off")
+        elif kind == "r" and parts[1:] == ["week"] and isinstance(chat_id, int):
+            await self._report(session, chat_id, f, rel, period="week")
+        return ""
 
     async def _today(self, session: Any, chat_id: int, f: m.Family, rel: m.Relative) -> None:
         now = self.clock()
@@ -223,19 +350,24 @@ class Bot:
         from app.services.schedule import day_bounds
 
         start, end = day_bounds(f, now)
-        tasks = [mapping.task(t) for t in await repo.tasks(f.id)]
+        tasks_ = [mapping.task(t) for t in await repo.tasks(f.id)]
         evs = [mapping.event(e) for e in await repo.events_between(f.id, start, end)]
-        slots = sched.slots_between([t for t in tasks if t.active], fam, start, end)
-        text = reporter.render_today(fam, tasks, evs, rel.language, now, slots)
-        await self._send(chat_id, text, self._open_app(rel.language))
+        slots = sched.slots_between([t for t in tasks_ if t.active], fam, start, end)
+        text = reporter.render_today(fam, tasks_, evs, rel.language, now, slots)
+        _, rows = bm.day_view(fam, start.astimezone(fam.zone).date(), tasks_, evs, now, rel.language)
+        await self._send(chat_id, text, rows)
 
-    async def _report(self, session: Any, chat_id: int, f: m.Family, rel: m.Relative) -> None:
+    async def _report(self, session: Any, chat_id: int, f: m.Family, rel: m.Relative, *,
+                      period: str = "day") -> None:
         now = self.clock()
         lang = "kk" if rel.language == "kk" else "ru"
-        report = await reports.build(Repo(session), f, "day", lang, now)
-        await self._send(chat_id, reporter.render_evening(mapping.family(f), report, lang, now),
-                         [[Btn(bt.t(lang, "btn_more"), url=u)]] if (u := miniapp_link(self.settings, "report_day"))
-                         else None)
+        report = await reports.build(Repo(session), f, "week" if period == "week" else "day", lang, now)
+        rows: list[list[Btn]] = []
+        if period != "week":
+            rows.append([Btn(bt.t(lang, "btn_week"), callback_data="r:week")])
+        if u := miniapp_link(self.settings, f"report_{period}"):
+            rows.append([Btn(bt.t(lang, "btn_more"), url=u)])
+        await self._send(chat_id, reporter.render_evening(mapping.family(f), report, lang, now), rows)
 
     # ---------------------------------------------------------------- черновики из сообщений
 
@@ -262,12 +394,30 @@ class Bot:
             await self._send(chat_id, bt.t(rel.language, "agent_down"))
             return
         ctx = self._ctx(session, f, rel)
+        if image_url is None and source is None and (quick := ia.small_talk(text, rel.language)):
+            await self._send(chat_id, quick)
+            return
         try:
             d = await drafts.create(ctx, text=text, image_url=image_url, source=source)
         except AppError:
             await self._send(chat_id, bt.t(rel.language, "agent_down"), self._open_app(rel.language))
             return
-        await self._send(chat_id, self._draft_text(d, f, rel.language), self._draft_rows(d, rel.language))
+        await self._show_draft(session, chat_id, f, rel, d)
+
+    async def _show_draft(self, session: Any, chat_id: int, f: m.Family, rel: m.Relative, d: m.Draft) -> None:
+        """Черновик с задачами — карточка с кнопками; разговор или вопрос о дне — обычный ответ."""
+        parsed = d.parsed or {}
+        if parsed.get("tasks") or parsed.get("question"):
+            await self._send(chat_id, self._draft_text(d, f, rel.language), self._draft_rows(d, rel.language))
+            return
+        d.status = "rejected"  # подтверждать нечего: черновик не висит в списке ожидающих
+        reply = str(parsed.get("reply") or "").strip()
+        if parsed.get("intent") == "status":
+            if reply:
+                await self._send(chat_id, reply)
+            await self._today(session, chat_id, f, rel)
+            return
+        await self._send(chat_id, reply or bt.t(rel.language, "help"))
 
     async def _voice(self, session: Any, chat_id: int, f: m.Family, rel: m.Relative, msg: dict[str, Any]) -> None:
         media = msg.get("voice") or msg.get("audio") or {}
@@ -291,9 +441,12 @@ class Bot:
             return
         if self._limited("voice", rel.telegram_id or 0):
             return
+        await self._send(chat_id, bt.t(rel.language, "listening"))
+        day = self._take_day(rel.telegram_id or 0)
         try:
             heard, draft = await ia.intake_voice(mapping.family(f), data, "voice.ogg", now=self.clock(),
-                                                 relative_lang=rel.language)
+                                                 relative_lang=rel.language,
+                                                 prefix=bm.date_prefix(day) if day else "")
         except ia.AgentUnavailable:
             await self._send(chat_id, bt.t(rel.language, "agent_down"), self._open_app(rel.language))
             return
@@ -303,7 +456,7 @@ class Bot:
         await session.flush()
         await Repo(session).audit(action="draft.create", actor_type="relative", actor_id=rel.id, family_id=f.id,
                                   target_type="draft", target_id=d.id, meta={"voice": True})
-        await self._send(chat_id, self._draft_text(d, f, rel.language), self._draft_rows(d, rel.language))
+        await self._show_draft(session, chat_id, f, rel, d)
 
     async def _photo(self, session: Any, chat_id: int, f: m.Family, rel: m.Relative, msg: dict[str, Any]) -> None:
         sizes = msg.get("photo") or []
@@ -360,6 +513,8 @@ class Bot:
                         if isinstance(chat_id, int) and isinstance(message_id, int):
                             await self._edit(chat_id, message_id, self._draft_text(d, f, rel.language),
                                              self._draft_rows(d, rel.language))
+            elif parts[0] in ("c", "s", "t", "r"):
+                toast = await self._menu_callback(session, ctx, parts, chat_id, message_id)
             elif len(parts) == 3 and parts[0] == "e" and parts[1] in ("done", "ill_call", "snooze") \
                     and parts[2].isdigit():
                 await events.relative_action(ctx.repo, f, rel, int(parts[2]), parts[1], ctx.now)  # type: ignore[arg-type]
