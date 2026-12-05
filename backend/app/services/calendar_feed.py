@@ -1,6 +1,6 @@
 """ICS-лента расписания семьи: подписка в Google, Apple или Outlook календаре.
 
-Каждая активная задача — событие с повтором (RRULE) и напоминанием (VALARM) в момент дела.
+Каждая активная задача — событие с повтором (RRULE) и напоминаниями (VALARM) за 10 минут, за 5 минут и в момент дела.
 Ссылка секретная (HMAC от семьи и ссылки экрана пожилого): новая ссылка экрана меняет и её.
 """
 
@@ -66,7 +66,10 @@ def build(f: m.Family, tasks: list[m.Task], now: datetime) -> str:
         elif rep.get("type") == "weekly":
             days = ",".join(DAYS[d] for d in sorted(rep.get("days") or []) if d in DAYS)
             lines.append(f"RRULE:FREQ=WEEKLY;BYDAY={days}" if days else "RRULE:FREQ=WEEKLY")
-        lines += ["BEGIN:VALARM", "ACTION:DISPLAY", f"DESCRIPTION:{_esc(title)}", "TRIGGER:PT0M", "END:VALARM",
-                  "END:VEVENT"]
+        # три напоминания в телефоне родных: за 10 минут, за 5 минут и в момент дела
+        for trigger in ("-PT10M", "-PT5M", "PT0M"):
+            lines += ["BEGIN:VALARM", "ACTION:DISPLAY", f"DESCRIPTION:{_esc(title)}", f"TRIGGER:{trigger}",
+                      "END:VALARM"]
+        lines.append("END:VEVENT")
     lines.append("END:VCALENDAR")
     return "\r\n".join(_fold(line) for line in lines) + "\r\n"

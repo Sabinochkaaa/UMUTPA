@@ -105,6 +105,20 @@ function onPoll() {
 }
 watch(poll, onPoll)
 
+// «Через 10 минут: …» и «через 5 минут: …» — голосом, один раз на ключ, только на экране ожидания
+const SOON_KEY = 'umutpa.soon'
+function announced(): string[] {
+  try { return JSON.parse(localStorage.getItem(SOON_KEY) || '[]') } catch { return [] }
+}
+watch([() => poll.value?.soon?.key, screen], ([key]) => {
+  const s = poll.value?.soon
+  if (!key || !s || screen.value !== 'idle' || !audio.unlocked.value) return
+  const seen = announced()
+  if (seen.includes(key)) return
+  localStorage.setItem(SOON_KEY, JSON.stringify([...seen, key].slice(-30)))
+  void say(s.audio_url, s.text, true)
+})
+
 // ---------------------------------------------------------------- действия
 
 async function start() {
@@ -246,6 +260,11 @@ function lost() {
   void router.push(`/e/${elder.token.value}/lost`)
 }
 
+function companion(m: 'ask' | 'talk') {
+  audio.stop()
+  void router.push({ path: `/e/${elder.token.value}/talk`, query: { m } })
+}
+
 function about() {
   audio.stop()
   void router.push(`/e/${elder.token.value}/me`)
@@ -341,5 +360,5 @@ onBeforeUnmount(() => {
     </template>
   </MessageScreen>
 
-  <IdleScreen v-else :face="face" @check="check" @who="who" @about="about" @sos="sos" @lost="lost" />
+  <IdleScreen v-else :face="face" @check="check" @who="who" @about="about" @sos="sos" @lost="lost" @companion="companion" />
 </template>

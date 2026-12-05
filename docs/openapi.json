@@ -498,6 +498,71 @@
         "title": "Body_card_voice_api_cards__card_id__voice_post",
         "type": "object"
       },
+      "Body_companion_reply_api_elder__token__companion_post": {
+        "properties": {
+          "audio": {
+            "anyOf": [
+              {
+                "contentMediaType": "application/octet-stream",
+                "format": "binary",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio"
+          },
+          "history": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History"
+          },
+          "memory_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory Id"
+          },
+          "mode": {
+            "enum": [
+              "ask",
+              "talk"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "maxLength": 400,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "title": "Body_companion_reply_api_elder__token__companion_post",
+        "type": "object"
+      },
       "Body_upload_api_care_files_post": {
         "properties": {
           "file": {
@@ -1015,6 +1080,117 @@
           }
         },
         "title": "ClinicPatchIn",
+        "type": "object"
+      },
+      "CompanionMemory": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "year",
+          "photo_url"
+        ],
+        "title": "CompanionMemory",
+        "type": "object"
+      },
+      "CompanionOut": {
+        "description": "Агент-собеседник: что услышали, ответ голосом, о чём шла речь.",
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "audio_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio Url"
+          },
+          "distress": {
+            "title": "Distress",
+            "type": "boolean"
+          },
+          "heard": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heard"
+          },
+          "known": {
+            "title": "Known",
+            "type": "boolean"
+          },
+          "lost": {
+            "default": false,
+            "title": "Lost",
+            "type": "boolean"
+          },
+          "memory": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CompanionMemory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "topic": {
+            "title": "Topic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "heard",
+          "answer",
+          "audio_url",
+          "known",
+          "topic",
+          "distress",
+          "memory"
+        ],
+        "title": "CompanionOut",
         "type": "object"
       },
       "DayBarOut": {
@@ -1673,6 +1849,16 @@
             "title": "Snoozed",
             "type": "array"
           },
+          "soon": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ElderSoonOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "tz": {
             "title": "Tz",
             "type": "string"
@@ -1710,6 +1896,58 @@
           "minutes"
         ],
         "title": "ElderSnoozeOut",
+        "type": "object"
+      },
+      "ElderSoonOut": {
+        "description": "Предупреждение за 10 и за 5 минут: экран скажет его голосом один раз на каждый ключ.",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "audio_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio Url"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "lead": {
+            "title": "Lead",
+            "type": "integer"
+          },
+          "task_id": {
+            "title": "Task Id",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "task_id",
+          "title",
+          "at",
+          "lead",
+          "text",
+          "audio_url"
+        ],
+        "title": "ElderSoonOut",
         "type": "object"
       },
       "ElderVoiceOut": {
@@ -2815,6 +3053,246 @@
           "status"
         ],
         "title": "HistoryItem",
+        "type": "object"
+      },
+      "InsightSignal": {
+        "properties": {
+          "before": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "now": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Now"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "text",
+          "before",
+          "now"
+        ],
+        "title": "InsightSignal",
+        "type": "object"
+      },
+      "InsightTask": {
+        "properties": {
+          "done": {
+            "title": "Done",
+            "type": "integer"
+          },
+          "late": {
+            "title": "Late",
+            "type": "integer"
+          },
+          "missed": {
+            "title": "Missed",
+            "type": "integer"
+          },
+          "rate": {
+            "title": "Rate",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "title",
+          "total",
+          "done",
+          "late",
+          "missed",
+          "rate"
+        ],
+        "title": "InsightTask",
+        "type": "object"
+      },
+      "InsightWeek": {
+        "properties": {
+          "delay_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delay Min"
+          },
+          "distress": {
+            "title": "Distress",
+            "type": "integer"
+          },
+          "done": {
+            "title": "Done",
+            "type": "integer"
+          },
+          "late": {
+            "title": "Late",
+            "type": "integer"
+          },
+          "missed": {
+            "title": "Missed",
+            "type": "integer"
+          },
+          "outside": {
+            "title": "Outside",
+            "type": "integer"
+          },
+          "questions": {
+            "title": "Questions",
+            "type": "integer"
+          },
+          "start": {
+            "title": "Start",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start",
+          "total",
+          "done",
+          "missed",
+          "late",
+          "delay_min",
+          "questions",
+          "distress",
+          "outside"
+        ],
+        "title": "InsightWeek",
+        "type": "object"
+      },
+      "InsightsOut": {
+        "description": "Сводка для врача за 30 дней и «Ранние признаки» (последняя неделя против трёх предыдущих).",
+        "properties": {
+          "ai": {
+            "title": "Ai",
+            "type": "boolean"
+          },
+          "by_relative": {
+            "title": "By Relative",
+            "type": "integer"
+          },
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "done": {
+            "title": "Done",
+            "type": "integer"
+          },
+          "end": {
+            "title": "End",
+            "type": "string"
+          },
+          "frequent": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Frequent",
+            "type": "array"
+          },
+          "late": {
+            "title": "Late",
+            "type": "integer"
+          },
+          "missed": {
+            "title": "Missed",
+            "type": "integer"
+          },
+          "questions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "signals": {
+            "items": {
+              "$ref": "#/components/schemas/InsightSignal"
+            },
+            "title": "Signals",
+            "type": "array"
+          },
+          "start": {
+            "title": "Start",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/InsightTask"
+            },
+            "title": "Tasks",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "weeks": {
+            "items": {
+              "$ref": "#/components/schemas/InsightWeek"
+            },
+            "title": "Weeks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "tasks",
+          "total",
+          "done",
+          "late",
+          "missed",
+          "by_relative",
+          "weeks",
+          "signals",
+          "frequent",
+          "summary",
+          "questions",
+          "disclaimer",
+          "ai"
+        ],
+        "title": "InsightsOut",
         "type": "object"
       },
       "LinkActionIn": {
@@ -4908,6 +5386,50 @@
           "name"
         ],
         "title": "SuggestPhraseIn",
+        "type": "object"
+      },
+      "TalkOut": {
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "distress": {
+            "title": "Distress",
+            "type": "boolean"
+          },
+          "known": {
+            "title": "Known",
+            "type": "boolean"
+          },
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "said": {
+            "title": "Said",
+            "type": "string"
+          },
+          "topic": {
+            "title": "Topic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "mode",
+          "said",
+          "answer",
+          "topic",
+          "known",
+          "distress"
+        ],
+        "title": "TalkOut",
         "type": "object"
       },
       "TaskDetailOut": {
@@ -7524,6 +8046,61 @@
         ]
       }
     },
+    "/api/elder/{token}/companion": {
+      "post": {
+        "description": "Агент-собеседник: вопрос близкого («какой сегодня день?») или разговор по воспоминаниям.",
+        "operationId": "companion_reply_api_elder__token__companion_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 20,
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_companion_reply_api_elder__token__companion_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Companion Reply",
+        "tags": [
+          "elder"
+        ]
+      }
+    },
     "/api/elder/{token}/events/{event_id}/ack": {
       "post": {
         "operationId": "ack_api_elder__token__events__event_id__ack_post",
@@ -8429,6 +9006,76 @@
           }
         },
         "summary": "Patch Geo",
+        "tags": [
+          "cabinet"
+        ]
+      }
+    },
+    "/api/insights": {
+      "get": {
+        "description": "Сводка для врача за 30 дней и «Ранние признаки».",
+        "operationId": "get_insights_api_insights_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "kk",
+                    "ru"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lang"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InsightsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Insights",
         "tags": [
           "cabinet"
         ]
@@ -11082,6 +11729,72 @@
           }
         },
         "summary": "Get Schedule",
+        "tags": [
+          "cabinet"
+        ]
+      }
+    },
+    "/api/talks": {
+      "get": {
+        "description": "О чём спрашивал близкий у агента-собеседника и что тот ответил.",
+        "operationId": "get_talks_api_talks_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 7,
+              "maximum": 31,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TalkOut"
+                  },
+                  "title": "Response Get Talks Api Talks Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Talks",
         "tags": [
           "cabinet"
         ]

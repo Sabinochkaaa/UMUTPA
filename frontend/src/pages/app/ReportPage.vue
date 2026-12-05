@@ -3,7 +3,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Check, Send, Sparkles, X } from 'lucide-vue-next'
+import { Check, ChevronRight, Send, Sparkles, Stethoscope, X } from 'lucide-vue-next'
 import { api, ApiError } from '../../api'
 import type { DoneItem, Report, UiLang } from '../../api/types'
 import { haptic } from '../../composables/useTelegram'
@@ -121,6 +121,16 @@ async function send() {
           <p v-else class="mt-3 text-body text-muted">{{ t('report.agent_down') }}</p>
           <p class="mt-3 text-caption text-muted">{{ report.disclaimer || t('report.disclaimer') }}</p>
         </section>
+
+        <!-- сводка для врача и ранние признаки за 30 дней -->
+        <RouterLink to="/app/doctor" class="press flex items-center gap-4 rounded-card bg-surface p-5 text-ink no-underline" data-test="doctor-link">
+          <Stethoscope class="size-7 shrink-0 text-indigo" aria-hidden="true" />
+          <span class="min-w-0 flex-1">
+            <span class="block text-h3 font-semibold">{{ t('doctor.title') }}</span>
+            <span class="block text-small text-muted">{{ t('doctor.link_hint') }}</span>
+          </span>
+          <ChevronRight class="size-5 shrink-0 text-faint" aria-hidden="true" />
+        </RouterLink>
 
         <section v-if="period === 'week' || report.bars.length" class="rounded-card bg-surface p-5">
           <h2 class="mb-4 text-h3">{{ t('more.week_chart') }}</h2>

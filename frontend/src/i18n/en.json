@@ -73,7 +73,10 @@
     "lost_sent": "Your family knows where you are. Show this screen to someone nearby.",
     "lost_nobody": "The message was not sent. Show this screen to someone nearby and ask them to call.",
     "lost_route": "Way home",
-    "lost_call": "Call {name}"
+    "lost_call": "Call {name}",
+    "ask": "Ask",
+    "talk": "Let's talk",
+    "soon": "In {n} minutes"
   },
   "about": {
     "other": "Other"
@@ -83,6 +86,21 @@
     "p_help": "I have memory problems and can't find my way home. Please help me.",
     "p_addr": "My address",
     "p_call": "Please call my family"
+  },
+  "companion": {
+    "ask_title": "Ask me",
+    "talk_title": "Let's talk",
+    "ask_hint": "Tap and ask out loud, or pick a question.",
+    "talk_hint": "Tap and tell me.",
+    "speak": "Ask by voice",
+    "answer": "Answer by voice",
+    "stop": "Done",
+    "q_day": "What day is it today?",
+    "q_med": "Did I take my pill?",
+    "q_next": "What's next?",
+    "q_who": "Who is coming to see me?",
+    "t_more": "Tell me more",
+    "t_other": "Another memory"
   },
   "weekday": {
     "1": "Monday",

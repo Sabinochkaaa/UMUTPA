@@ -7,9 +7,11 @@ import type { Api } from './index'
 import { ApiError } from './errors'
 import type {
   Card, Draft, DraftTask, Geo, Memory, Family, Relative, Report, ScheduleItem, Task, TaskEvent, TaskIcon,
-  TaskType, Today, ElderEvent, Pattern, Voice,
+  TaskType, Today, ElderEvent, Pattern, Voice, Talk,
 } from './types'
 import { addDays, dateKey, localParts, zonedToUtc, weekdayIso } from '../lib/time'
+import kkDict from '../i18n/kk.json'
+import ruDict from '../i18n/ru.json'
 
 const KEY = 'umutpa.mock.v1'
 const TOKEN = 'demo-elder-7K2Q9M-c2VjcmV0LXRva2Vu'
@@ -32,6 +34,7 @@ interface State {
   cards: Card[]
   memories?: Memory[]
   geo?: Geo
+  talks?: Talk[]
   drafts: Draft[]
   seq: number
 }
@@ -493,6 +496,20 @@ const MOCK_VOICES: Voice[] = [
   { id: 'brian', name: 'Brian', gender: 'male' }, { id: 'abyl', name: 'Abyl', gender: 'male' },
 ]
 
+// за 10 и за 5 минут до дела экран говорит «через 10 минут: …»
+function soonOf(s: State, n: { task_id: number; title: string; at: string } | null, now: Date) {
+  if (!n) return null
+  const left = (Date.parse(n.at) - now.getTime()) / 60_000
+  if (left <= 0 || left > 10) return null
+  const lead = left <= 5 ? 5 : 10
+  const name = s.family.elder_name
+  const text = ({
+    kk: `${name}, ${lead} минуттан кейін: ${n.title}.`, ru: `${name}, через ${lead} минут: ${n.title}.`,
+    tr: `${name}, ${lead} dakika sonra: ${n.title}.`, en: `${name}, in ${lead} minutes: ${n.title}.`,
+  } as Record<string, string>)[s.family.language] ?? ''
+  return { key: `${n.task_id}:${n.at}:${lead}`, task_id: n.task_id, title: n.title, at: n.at, lead, text, audio_url: null }
+}
+
 export const mockApi: Api = {
   authCode: (body) => run((s) => {
     if (body.code.trim().toUpperCase() !== s.family.code) throw new ApiError(404, 'code not found')
@@ -781,6 +798,7 @@ export const mockApi: Api = {
       call: call?.phone ? { name: call.name, phone: call.phone } : null,
       geo: (s.geo ?? mockGeo()).enabled,
       outside: (s.geo ?? mockGeo()).inside === false,
+      soon: soonOf(s, nxt ? { task_id: nxt.task.id, title: nxt.task.title, at: nxt.scheduled_at } : null, now),
     }
   }),
   elderAck: (token, id) => run((s, now) => {
@@ -839,6 +857,86 @@ export const mockApi: Api = {
     return c
   }),
   elderCards: (token) => run((s) => { elderTokenOk(s, token); return s.cards }, false),
+  elderCompanion: (token, mode, input) => run((s, now) => {
+    elderTokenOk(s, token)
+    const name = s.family.elder_name
+    const kk = s.family.language !== 'ru'
+    const said = (input.text ?? (input.audio ? (kk ? 'Бүгін қандай күн?' : 'Какой сегодня день?') : '')).trim()
+    const low = said.toLowerCase()
+    const mem = (s.memories ?? []).find((m) => m.id === input.memoryId) ?? (s.memories ?? [])[0] ?? null
+    const call = [...s.relatives].sort((a, b) => a.notify_order - b.notify_order)[0]?.name ?? ''
+    let answer: string
+    let known = true
+    let topic = 'other'
+    const lost = /адас|қайдамын|где я|заблудил/.test(low)
+    const distress = lost || /қорқ|жалғыз|страшно|боюсь/.test(low)
+    if (mode === 'talk' && !lost) {
+      topic = 'memory'
+      answer = mem
+        ? (said ? (kk ? `${name}, қандай жақсы. Ол кезде сізге не ұнайтын еді?` : `${name}, как хорошо. Что вам тогда больше всего нравилось?`)
+          : (kk ? `${name}, ${mem.title || mem.album} туралы әңгімелесейік. Ол кезде қандай едіңіз?` : `${name}, давайте вспомним: ${mem.title || mem.album}. Каким было то время?`))
+        : (kk ? `${name}, альбом әзірге бос. ${call} суреттер қосады.` : `${name}, альбом пока пуст. ${call} добавит фотографии.`)
+    } else if (lost) {
+      topic = 'place'
+      answer = kk ? `${name}, қорықпаңыз, отбасыңызға хабар бердім. Төмендегі «Мен адасып қалдым» батырмасын басыңыз — жаныңыздағы адам үйге жол табуға көмектеседі.`
+        : `${name}, не бойтесь, я уже сообщил вашим родным. Нажмите большую кнопку «Не знаю, где я» ниже — человек рядом поможет найти дорогу домой.`
+    } else if (distress) {
+      answer = kk ? `${name}, бәрі жақсы, мен осындамын. Отбасыңызға хабар берейін.` : `${name}, всё хорошо, я рядом. Я сообщу вашим родным.`
+    } else if (/күн|день|число/.test(low)) {
+      topic = 'day'
+      const lp = localParts(now, s.family.tz)
+      const [, mo, dd] = lp.date.split('-').map(Number)
+      const dict = kk ? kkDict : ruDict
+      answer = `${name}, ${kk ? 'бүгін' : 'сегодня'} ${dict.weekday[String(weekdayIso(lp.date)) as '1'].toLowerCase()}, ${dd} ${dict.month[String(mo) as '1']}.`
+    } else if (/сағат|час|время/.test(low)) {
+      topic = 'time'
+      answer = `${name}, ${kk ? 'қазір' : 'сейчас'} ${localParts(now, s.family.tz).time}.`
+    } else if (/дәрі|таблет/.test(low)) {
+      topic = 'medicine'
+      answer = kk ? `${name}, таңертеңгі дәріні 9:05-те іштіңіз. Кешкісі сағат 21:00-де.` : `${name}, утреннюю таблетку вы приняли в 9:05. Вечерняя — в 21:00.`
+    } else {
+      known = false
+      answer = kk ? `${name}, мен мұны білмеймін. ${call} қоңырау шалайық.` : `${name}, этого я не знаю. Давайте позвоним: ${call}.`
+    }
+    ;(s.talks ??= []).unshift({ at: now.toISOString(), mode, said, answer, topic, known, distress })
+    return { heard: input.audio ? said : null, answer, audio_url: null, known, topic, distress, lost,
+      memory: mode === 'talk' && mem ? { id: mem.id, title: mem.title || mem.album, year: mem.year, photo_url: mem.photo_url } : null }
+  }),
+  talks: () => run((s) => s.talks ?? [], false),
+  insights: (lang) => run((s) => {
+    const kk = lang === 'kk'
+    const qs = (s.talks ?? []).filter((t) => t.mode === 'ask')
+    const counts = new Map<string, number>()
+    for (const q of qs) counts.set(q.said, (counts.get(q.said) ?? 0) + 1)
+    const today = new Date()
+    const iso = (d: number) => new Date(today.getTime() - d * 86_400_000).toISOString().slice(0, 10)
+    return {
+      start: iso(29), end: iso(0),
+      tasks: [
+        { title: kk ? 'Таңғы дәрі' : 'Утренняя таблетка', total: 30, done: 30, late: 1, missed: 0, rate: 100 },
+        { title: kk ? 'Кешкі дәрі' : 'Вечерняя таблетка', total: 30, done: 25, late: 3, missed: 5, rate: 83 },
+        { title: kk ? 'Серуен' : 'Прогулка', total: 12, done: 11, late: 0, missed: 1, rate: 92 },
+      ],
+      total: 72, done: 66, late: 4, missed: 6, by_relative: 2,
+      weeks: [3, 2, 1, 0].map((w) => ({ start: iso(7 * w + 6), total: 18, done: w ? 17 : 14, missed: w ? 1 : 4, late: w ? 0 : 2, delay_min: w ? 4 : 11, questions: w ? 6 : 19, distress: w ? 0 : 1, outside: w ? 0 : 2 })),
+      signals: kk ? [
+        { kind: 'missed_up', text: 'Өткізіп алу көбейді: апталық еске салулардың 6% → 22%.', before: 6, now: 22 },
+        { kind: 'slower', text: 'Еске салуға баяу жауап береді: әдетте 4 мин, осы аптада 11 мин.', before: 4, now: 11 },
+        { kind: 'repeat_question', text: '«Айгүл қашан келеді?» сұрағын қайталайды — аптасына 9 рет.', before: null, now: 9 },
+      ] : [
+        { kind: 'missed_up', text: 'Пропусков стало больше: 6% → 22% напоминаний за неделю.', before: 6, now: 22 },
+        { kind: 'slower', text: 'Отвечает на напоминания медленнее: обычно через 4 мин, на этой неделе через 11 мин.', before: 4, now: 11 },
+        { kind: 'repeat_question', text: 'Повторяет вопрос «Когда придёт Айгүл?» — 9 раз за неделю.', before: null, now: 9 },
+      ],
+      frequent: [...counts].map(([text, count]) => ({ text, count })).sort((a, b) => b.count - a.count).slice(0, 5),
+      summary: kk ? 'Таңғы дәрі 30 күн бойы үзіліссіз ішілді. Кешкі дәрі 30-дың 5-інде өткізіліп алынды, оның 4-еуі соңғы аптада. Соңғы аптада еске салуға жауап беру 4 минуттан 11 минутқа баяулады, бір сұрақ жиі қайталанады.'
+        : 'Утренняя таблетка принималась без пропусков 30 дней. Вечерняя пропущена 5 раз из 30, из них 4 — на последней неделе. За последнюю неделю ответ на напоминания замедлился с 4 до 11 минут, чаще повторяется один и тот же вопрос.',
+      questions: kk ? ['Кешкі дәріні басқа уақытқа ауыстыруға бола ма?', 'Еске салуға баяу жауап беруі қалыпты ма?', 'Қайталанатын сұрақтарға үйде қалай жауап берген дұрыс?']
+        : ['Можно ли перенести вечерний приём на другое время?', 'Нормально ли, что реакция на напоминания замедлилась?', 'Как лучше отвечать дома на повторяющиеся вопросы?'],
+      disclaimer: kk ? 'Бұл отбасы мен қосымшаның бақылауы, медициналық қорытынды емес. Қорытындыны дәрігер жасайды.' : 'Это наблюдения семьи и приложения, а не медицинское заключение. Выводы делает врач.',
+      ai: true,
+    }
+  }, false),
   elderLost: (token) => run((s) => {
     elderTokenOk(s, token)
     const g = (s.geo ??= mockGeo())

@@ -2,7 +2,7 @@
 // 3.2 Ожидание: часы, день недели и часть дня словами, что дальше, что уже сделано.
 import { computed } from 'vue'
 import { useClock } from '../../composables/elder/useClock'
-import { BookHeart, Check, ChevronRight, Clock, MapPinned, Phone, Pill, Users } from 'lucide-vue-next'
+import { BookHeart, Check, ChevronRight, Clock, MapPinned, MessageCircleQuestion, MessagesSquare, Phone, Pill, Users } from 'lucide-vue-next'
 import type { Card } from '../../api/types'
 import { useElder } from '../../composables/elder/useElder'
 import { localParts } from '../../lib/time'
@@ -10,7 +10,7 @@ import ElderLayout from './ElderLayout.vue'
 import ElderButton from './ElderButton.vue'
 
 defineProps<{ face?: Card | null }>()
-defineEmits<{ check: []; who: [id?: number]; about: []; sos: []; lost: [] }>()
+defineEmits<{ check: []; who: [id?: number]; about: []; sos: []; lost: []; companion: [mode: 'ask' | 'talk'] }>()
 const { poll, tz, t, dateLine, hm, relationWord } = useElder()
 const now = useClock(5_000)
 const clock = computed(() => localParts(now.value, tz.value).time)
@@ -49,6 +49,15 @@ const rows = computed(() => {
         <span class="block text-elder-title font-bold leading-tight tracking-[-0.02em]">{{ t('elder.lost') }}</span>
       </span>
     </button>
+
+    <!-- дело через 10 / 5 минут -->
+    <section v-if="poll?.soon" class="mb-4 flex items-center gap-4 rounded-card bg-amber p-5 text-amber-ink shadow-soft" role="status" data-test="soon">
+      <Clock :size="40" :stroke-width="2.5" class="shrink-0" aria-hidden="true" />
+      <span class="min-w-0">
+        <span class="block text-elder-body font-semibold">{{ t('elder.soon', { n: poll.soon.lead }) }}</span>
+        <span class="block text-elder-title font-bold leading-tight tracking-[-0.02em]">{{ poll.soon.title }}</span>
+      </span>
+    </section>
 
     <section class="rounded-card bg-surface p-5 shadow-soft">
       <template v-if="poll?.next">
@@ -92,6 +101,10 @@ const rows = computed(() => {
       <div class="grid grid-cols-2 gap-4">
         <ElderButton :icon="Users" stack @click="$emit('who')">{{ t('elder.who') }}</ElderButton>
         <ElderButton :icon="BookHeart" stack @click="$emit('about')">{{ t('elder.about') }}</ElderButton>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <ElderButton :icon="MessageCircleQuestion" stack @click="$emit('companion', 'ask')">{{ t('elder.ask') }}</ElderButton>
+        <ElderButton :icon="MessagesSquare" stack @click="$emit('companion', 'talk')">{{ t('elder.talk') }}</ElderButton>
       </div>
       <div v-if="poll?.call || poll?.geo" class="grid gap-4" :class="poll?.call && poll?.geo && !poll?.outside ? 'grid-cols-2' : 'grid-cols-1'">
         <ElderButton v-if="poll?.call" :icon="Phone" :stack="!!poll?.geo && !poll?.outside" :href="`tel:${poll.call.phone}`">{{ t('elder.call', { name: poll.call.name }) }}</ElderButton>

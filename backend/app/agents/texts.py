@@ -104,6 +104,14 @@ REMINDER_TEMPLATE = {
     "tr": "{name}, {task} zamanı.",
     "en": "{name}, time for: {task}.",
 }
+SOON_TEMPLATE = {  # предупреждение на экране близкого за 10 и за 5 минут
+    "kk": "{name}, {lead} минуттан кейін: {title}.",
+    "ru": "{name}, через {lead} минут: {title}.",
+    "tr": "{name}, {lead} dakika sonra: {title}.",
+    "en": "{name}, in {lead} minutes: {title}.",
+}
+SOON_LEADS = (10, 5)
+
 REPEAT_TEMPLATE = {
     "kk": "{name}, {task} күтіп тұр.",
     "ru": "{name}, вас ждёт: {task}.",

@@ -11,7 +11,7 @@ from app import schemas as s
 from app.api.context import CabinetCtx
 from app.core.errors import ServiceUnavailableError
 from app.core.ratelimit import limit
-from app.services import cards, drafts, events, geo, memories, schedule, tasks
+from app.services import cards, companion, drafts, events, geo, insights, memories, schedule, tasks
 from app.services import family as family_service
 from app.services import reports as report_service
 from app.services.media import media_family_id
@@ -197,6 +197,18 @@ async def suggest_phrase(body: s.SuggestPhraseIn, ctx: CabinetCtx) -> s.PhraseOu
 @router.post("/cards", response_model=s.CardOut)
 async def create_card(body: s.CardIn, ctx: CabinetCtx) -> s.CardOut:
     return await cards.create(ctx, body)
+
+
+@router.get("/insights", response_model=s.InsightsOut, dependencies=[Depends(limit("drafts"))])
+async def get_insights(ctx: CabinetCtx, lang: Literal["kk", "ru"] | None = None) -> s.InsightsOut:
+    """Сводка для врача за 30 дней и «Ранние признаки»."""
+    return await insights.build(ctx, lang or ctx.relative.language)
+
+
+@router.get("/talks", response_model=list[s.TalkOut])
+async def get_talks(ctx: CabinetCtx, days: Annotated[int, Query(ge=1, le=31)] = 7) -> list[s.TalkOut]:
+    """О чём спрашивал близкий у агента-собеседника и что тот ответил."""
+    return await companion.recent(ctx, days)
 
 
 @router.get("/geo", response_model=s.GeoOut)

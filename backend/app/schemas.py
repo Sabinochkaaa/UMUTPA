@@ -556,6 +556,17 @@ class ElderEventOut(Out):
     can_snooze: bool
 
 
+class ElderSoonOut(Out):
+    """Предупреждение за 10 и за 5 минут: экран скажет его голосом один раз на каждый ключ."""
+    key: str
+    task_id: int
+    title: str
+    at: datetime
+    lead: int  # 10 или 5
+    text: str
+    audio_url: str | None
+
+
 class ElderPollOut(Out):
     elder_name: str
     language: Lang
@@ -569,6 +580,7 @@ class ElderPollOut(Out):
     call: dict[str, str] | None
     geo: bool = False  # семья включила карту: экран присылает местоположение
     outside: bool = False  # вышел за домашнюю зону: на главном экране крупно «Я заблудился»
+    soon: ElderSoonOut | None = None  # дело через 10 / 5 минут
 
 
 class ElderAckOut(Out):
@@ -591,6 +603,82 @@ class ElderVoiceOut(Out):
 class ElderCheckOut(Out):
     text: str
     audio_url: str | None
+
+
+class CompanionMemory(Out):
+    id: int
+    title: str
+    year: int | None
+    photo_url: str | None
+
+
+class CompanionOut(Out):
+    """Агент-собеседник: что услышали, ответ голосом, о чём шла речь."""
+    heard: str | None
+    answer: str
+    audio_url: str | None
+    known: bool
+    topic: str
+    distress: bool  # семье ушло сообщение о тревоге
+    lost: bool = False  # «где я»: экран предложит кнопку «Мен адасып қалдым»
+    memory: CompanionMemory | None
+
+
+class InsightTask(Out):
+    title: str
+    total: int
+    done: int
+    late: int
+    missed: int
+    rate: int
+
+
+class InsightWeek(Out):
+    start: str
+    total: int
+    done: int
+    missed: int
+    late: int
+    delay_min: int | None
+    questions: int
+    distress: int
+    outside: int
+
+
+class InsightSignal(Out):
+    kind: str
+    text: str
+    before: float | None
+    now: float | None
+
+
+class InsightsOut(Out):
+    """Сводка для врача за 30 дней и «Ранние признаки» (последняя неделя против трёх предыдущих)."""
+    start: str
+    end: str
+    tasks: list[InsightTask]
+    total: int
+    done: int
+    late: int
+    missed: int
+    by_relative: int
+    weeks: list[InsightWeek]
+    signals: list[InsightSignal]
+    frequent: list[dict[str, Any]]
+    summary: str
+    questions: list[str]
+    disclaimer: str
+    ai: bool
+
+
+class TalkOut(Out):
+    at: datetime
+    mode: str
+    said: str
+    answer: str
+    topic: str
+    known: bool
+    distress: bool
 
 
 class DoneItemOut(Out):
