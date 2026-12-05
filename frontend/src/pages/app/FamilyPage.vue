@@ -392,7 +392,7 @@ const selectCls = 'h-12 rounded-full border-[1.5px] border-transparent bg-surfac
           :aria-invalid="!!emailError" aria-describedby="f-email-err"
         />
         <p v-if="emailError" id="f-email-err" class="mt-2 text-small font-medium text-coral-ink">{{ emailError }}</p>
-        <p v-else-if="!family.me.telegram_linked && !family.me.email" class="mt-2 text-small font-medium text-coral-ink">{{ t('family.no_channel') }}</p>
+        <p v-else-if="!family.me.telegram_linked && !form.email.trim()" class="mt-3 rounded-tile bg-amber px-4 py-3 text-small text-amber-ink">{{ t('family.no_channel') }}</p>
       </section>
 
       <!-- язык интерфейса -->
