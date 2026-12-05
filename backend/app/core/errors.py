@@ -30,10 +30,11 @@ class AppError(Exception):
     message: str = "Некорректный запрос"
 
     def __init__(self, message: str | None = None, *, code: str | None = None,
-                 extra: dict[str, Any] | None = None) -> None:
+                 extra: dict[str, Any] | None = None, headers: dict[str, str] | None = None) -> None:
         self.message = message or self.message
         self.code = code or self.code
         self.extra = extra or {}
+        self.headers = headers
         super().__init__(self.message)
 
 
@@ -102,7 +103,7 @@ async def _app_error(_: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, AppError)  # noqa: S101 — регистрируется только для AppError
     if exc.status_code >= 500:
         log.warning("app_error", error_code=exc.code, status=exc.status_code)
-    return _response(exc.status_code, exc.code, exc.message, **exc.extra)
+    return _response(exc.status_code, exc.code, exc.message, headers=exc.headers, **exc.extra)
 
 
 async def _http_error(_: Request, exc: Exception) -> JSONResponse:
