@@ -3,8 +3,8 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Award, CheckCircle2, Clock, HandHeart, MapPin, Phone } from 'lucide-vue-next'
-import { pro, errorCode, type HelpRequest, type Progress, type VolunteerLink } from '../../api/pro'
+import { Award, CheckCircle2, Clock, HandHeart, MapPin, Phone, Trophy } from 'lucide-vue-next'
+import { careApi, pro, errorCode, type HelpRequest, type Progress, type VolunteerLink } from '../../api/pro'
 import { useProSession } from '../../stores/pro'
 import { haptic } from '../../composables/useTelegram'
 import Button from '../../components/ui/Button.vue'
@@ -28,6 +28,11 @@ async function load() {
   }
 }
 onMounted(load)
+// место в публичном рейтинге (ошибка не мешает кабинету)
+const myRank = ref<number | null>(null)
+onMounted(async () => {
+  try { myRank.value = (await careApi.rating()).rows.find((r) => r.volunteer_id === s.me?.id)?.rank ?? null } catch { myRank.value = null }
+})
 const active = computed(() => (links.value ?? []).filter((x) => x.status === 'active'))
 const waiting = computed(() => (links.value ?? []).filter((x) => x.status === 'requested'))
 const percent = computed(() => (progress.value ? Math.min(100, Math.round((progress.value.confirmed_days / progress.value.goal) * 100)) : 0))
@@ -104,6 +109,14 @@ async function issue() {
         </li>
       </ul>
     </section>
+
+    <RouterLink to="/rating" class="press flex items-center gap-4 rounded-card bg-indigo-soft p-5 hover:opacity-90">
+      <span class="grid size-12 shrink-0 place-items-center rounded-2xl bg-surface text-primary"><Trophy class="size-6" aria-hidden="true" /></span>
+      <span class="min-w-0 flex-1">
+        <span class="block font-semibold">{{ myRank ? t('rating.my_rank', { n: myRank }) : t('rating.link') }}</span>
+        <span class="block text-small text-muted">{{ t('rating.open') }}</span>
+      </span>
+    </RouterLink>
 
     <!-- мои семьи -->
     <section v-if="active.length || waiting.length" class="space-y-3">

@@ -114,8 +114,18 @@ DEMO_CLINIC = {"name": "Городская поликлиника №12 (дем�
 CERT_CODE = "DEMOSABINA"
 
 
+# Ещё несколько демо-волонтёров для рейтинга: без входа (пароля нет), помогали семье «Сәуле апа» раньше.
+OTHER_VOLUNTEERS: list[dict[str, str | int]] = [
+    {"login": "demo_arman", "name": "Нуров Арман", "district": "Алатау", "about": "Волонтёр Красного Полумесяца", "days": 21},
+    {"login": "demo_dana", "name": "Сапарова Дана", "district": "Алмалинский", "about": "Студентка КазНМУ", "days": 12},
+    {"login": "demo_aibek", "name": "Тлеуов Айбек", "district": "Бостандыкский", "about": "Работаю, свободен по выходным",
+     "days": 5},
+]
+VISIT_NOTES = ["гуляли в парке", "пили чай, смотрели альбом", "сходили за продуктами", "пели песни"]
+
+
 async def seed_volunteer(db: Database, settings: Settings) -> bool:
-    """Создаёт демо-волонтёра один раз (по логину). Нужна демо-семья; без неё ничего не делает."""
+    """Демо-волонтёры (каждый — один раз, по логину). Нужна демо-семья; без неё ничего не делает."""
     now = utcnow()
     created = False
     async for session in db.session():
@@ -124,42 +134,54 @@ async def seed_volunteer(db: Database, settings: Settings) -> bool:
         fam = await repo.family_by_code(demo_data.FAMILY_CODE)
         if fam is None or not fam.demo_mode:
             continue
-        if (await session.execute(select(m.Staff.id).where(m.Staff.login == VOLUNTEER_LOGIN))).first():
-            continue
         clinic = (await session.execute(select(m.Clinic).where(m.Clinic.name == DEMO_CLINIC["name"]))).scalar()
         if clinic is None:
             clinic = m.Clinic(**DEMO_CLINIC, address="", phone="", active=True)
             session.add(clinic)
             await session.flush()
-        vol = m.Staff(role="volunteer", status="active", clinic_id=clinic.id, login=VOLUNTEER_LOGIN,
-                      password_hash=VOLUNTEER_HASH, specialty="", phone="", verified_at=now, **VOLUNTEER)
-        session.add(vol)
-        await session.flush()
         first = fam.relatives[0] if fam.relatives else None
-        req = m.HelpRequest(family_id=fam.id, district=VOLUNTEER["district"], kinds=["walk", "company"],
-                            note="по будням после обеда", status="matched", relative_id=first.id if first else None)
-        session.add(req)
-        await session.flush()
-        link = m.VolunteerLink(family_id=fam.id, volunteer_id=vol.id, request_id=req.id, status="active",
-                               message="Могу гулять и пить чай с апа по будням", consent_at=now - timedelta(days=31),
-                               consent_by=first.id if first else None)
-        session.add(link)
-        await session.flush()
         today = now.astimezone(demo_data.family().zone).date()
-        days = [today - timedelta(days=n) for n in range(30, 0, -1)]
-        notes = ["гуляли в парке", "пили чай, смотрели альбом", "сходили за продуктами", "пели песни"]
-        for i, d in enumerate(days):
-            session.add(m.VolunteerVisit(link_id=link.id, family_id=fam.id, volunteer_id=vol.id, day=d,
-                                         note=notes[i % len(notes)], status="confirmed",
-                                         reviewed_by=first.id if first else None,
-                                         created_at=now - timedelta(days=30 - i)))
-        session.add(m.Certificate(code=CERT_CODE, volunteer_id=vol.id, clinic_id=clinic.id,
-                                  volunteer_name=vol.name, clinic_name=clinic.name, days=len(days),
-                                  period_start=days[0], period_end=days[-1], revoked=False))
-        await repo.audit(action="staff.seed_demo_volunteer", actor_type="system", target_type="staff",
-                         target_id=vol.id)
-        log.info("seed_volunteer_done", staff_id=vol.id)
-        created = True
+        people: list[dict[str, str | int]] = [
+            {"login": VOLUNTEER_LOGIN, **VOLUNTEER, "days": 30, "hash": VOLUNTEER_HASH, "main": 1}, *OTHER_VOLUNTEERS]
+        for i_person, v in enumerate(people):
+            if (await session.execute(select(m.Staff.id).where(m.Staff.login == v["login"]))).first():
+                continue
+            main = bool(v.get("main"))
+            vol = m.Staff(role="volunteer", status="active", clinic_id=clinic.id, login=str(v["login"]),
+                          password_hash=str(v["hash"]) if "hash" in v else None, name=str(v["name"]),
+                          district=str(v["district"]), about=str(v["about"]),
+                          specialty="", phone="", verified_at=now - timedelta(days=40))
+            session.add(vol)
+            await session.flush()
+            req = m.HelpRequest(family_id=fam.id, district=v["district"], kinds=["walk", "company"],
+                                note="по будням после обеда", status="matched" if main else "closed",
+                                relative_id=first.id if first else None)
+            session.add(req)
+            await session.flush()
+            link = m.VolunteerLink(family_id=fam.id, volunteer_id=vol.id, request_id=req.id,
+                                   status="active" if main else "ended",
+                                   message="Могу гулять и пить чай с апа по будням",
+                                   consent_at=now - timedelta(days=60), consent_by=first.id if first else None,
+                                   ended_at=None if main else now - timedelta(days=31))
+            session.add(link)
+            await session.flush()
+            # у Сабины — последние 30 дней; у остальных — дни раньше, до неё
+            end = today - timedelta(days=1 if main else 31 + i_person)
+            n_days = int(v["days"])
+            days = [end - timedelta(days=n) for n in range(n_days - 1, -1, -1)]
+            for i, d in enumerate(days):
+                session.add(m.VolunteerVisit(link_id=link.id, family_id=fam.id, volunteer_id=vol.id, day=d,
+                                             note=VISIT_NOTES[i % len(VISIT_NOTES)], status="confirmed",
+                                             reviewed_by=first.id if first else None,
+                                             created_at=now - timedelta(days=(today - d).days)))
+            if main:
+                session.add(m.Certificate(code=CERT_CODE, volunteer_id=vol.id, clinic_id=clinic.id,
+                                          volunteer_name=vol.name, clinic_name=clinic.name, days=len(days),
+                                          period_start=days[0], period_end=days[-1], revoked=False))
+            await repo.audit(action="staff.seed_demo_volunteer", actor_type="system", target_type="staff",
+                             target_id=vol.id)
+            log.info("seed_volunteer_done", staff_id=vol.id)
+            created = True
     return created
 
 

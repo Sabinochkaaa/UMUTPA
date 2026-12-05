@@ -310,6 +310,43 @@ async def issue_certificate(ctx: ProCtx) -> p.CertificateOut:
     return cert_view(c)
 
 
+RATING_TOP = 50
+
+
+def _level(days: int) -> str:
+    return "gold" if days >= GOAL_DAYS else "silver" if days >= 14 else "bronze" if days >= 7 else "starter"
+
+
+async def rating(ctx: Ctx) -> p.RatingOut:
+    """Рейтинг проверенных волонтёров по засчитанным дням помощи. Публичный: имя, район, поликлиника,
+    число дней, семей и сертификатов. Кому помогали и что делали, здесь нет."""
+    care = CareRepo(ctx.session)
+    vols = await care.rating_volunteers()
+    ids = [v[0] for v in vols]
+    if not ids:
+        return p.RatingOut(rows=[], volunteers=0, total_days=0)
+    visits = await care.rating_visits(ids)
+    certs = await care.rating_certificates(ids)
+    days: dict[int, set[date]] = {}
+    fams: dict[int, set[int]] = {}
+    for v in visits:
+        if _counted(v, ctx):
+            days.setdefault(v.volunteer_id, set()).add(v.day)
+            fams.setdefault(v.volunteer_id, set()).add(v.family_id)
+    rows = [
+        (len(days.get(vid, ())), int(certs.get(vid, 0)), name, vid, district, clinic)
+        for vid, name, district, clinic in vols
+        if days.get(vid) or certs.get(vid)
+    ]
+    rows.sort(key=lambda r: (-r[0], -r[1], r[2]))
+    out = [
+        p.RatingRow(rank=i + 1, volunteer_id=vid, name=name, district=district or "", clinic_name=clinic or "",
+                    days=d, families=len(fams.get(vid, ())), certificates=c, level=_level(d))  # type: ignore[arg-type]
+        for i, (d, c, name, vid, district, clinic) in enumerate(rows[:RATING_TOP])
+    ]
+    return p.RatingOut(rows=out, volunteers=len(rows), total_days=sum(r[0] for r in rows))
+
+
 async def verify_certificate(ctx: Ctx, code: str) -> p.CertificateOut:
     """Публичная проверка по QR: имя волонтёра, поликлиника, дни. Данных семьи здесь нет."""
     c = await CareRepo(ctx.session).certificate_by_code(code.strip().upper()[:16])

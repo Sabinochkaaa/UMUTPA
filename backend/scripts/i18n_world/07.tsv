@@ -1,0 +1,16 @@
+rating.title	Volunteer leaderboard	Gönüllü sıralaması
+rating.sub	People who regularly visit older neighbours. Only days confirmed by families count.	Yaşlı komşularını düzenli ziyaret edenler. Yalnızca ailelerin onayladığı günler sayılır.
+rating.volunteers	Volunteers: {n}	Gönüllü: {n}
+rating.total_days	Days of help: {n}	Yardım günü: {n}
+rating.empty	Nothing here yet — become the first volunteer	Henüz kimse yok — ilk gönüllü siz olun
+rating.top	Top three	İlk üç
+rating.days	{n} d	{n} gün
+rating.days_short	days	gün
+rating.level.gold	Gold	Altın
+rating.level.silver	Silver	Gümüş
+rating.level.bronze	Bronze	Bronz
+rating.level.starter	Newcomer	Yeni
+rating.how	Gold from 30 days, silver from 14, bronze from 7. No family or elder data is shown.	Altın 30 günden, gümüş 14 günden, bronz 7 günden itibaren. Aile ve yaşlı bilgileri gösterilmez.
+rating.link	Volunteer leaderboard	Gönüllü sıralaması
+rating.my_rank	You are #{n} on the leaderboard	Sıralamada {n}. sıradasınız
+rating.open	Open leaderboard	Sıralamayı aç

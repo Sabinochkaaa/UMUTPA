@@ -889,6 +889,26 @@
     "call": "Daily phone call",
     "home": "Help at home"
   },
+  "rating": {
+    "title": "Volunteer leaderboard",
+    "sub": "People who regularly visit older neighbours. Only days confirmed by families count.",
+    "volunteers": "Volunteers: {n}",
+    "total_days": "Days of help: {n}",
+    "empty": "Nothing here yet — become the first volunteer",
+    "top": "Top three",
+    "days": "{n} d",
+    "days_short": "days",
+    "level": {
+      "gold": "Gold",
+      "silver": "Silver",
+      "bronze": "Bronze",
+      "starter": "Newcomer"
+    },
+    "how": "Gold from 30 days, silver from 14, bronze from 7. No family or elder data is shown.",
+    "link": "Volunteer leaderboard",
+    "my_rank": "You are #{n} on the leaderboard",
+    "open": "Open leaderboard"
+  },
   "desk": {
     "compose": "What should we remind {name} about?",
     "parse": "Read it",

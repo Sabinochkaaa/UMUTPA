@@ -889,6 +889,26 @@
     "call": "Günlük telefon",
     "home": "Ev işleri"
   },
+  "rating": {
+    "title": "Gönüllü sıralaması",
+    "sub": "Yaşlı komşularını düzenli ziyaret edenler. Yalnızca ailelerin onayladığı günler sayılır.",
+    "volunteers": "Gönüllü: {n}",
+    "total_days": "Yardım günü: {n}",
+    "empty": "Henüz kimse yok — ilk gönüllü siz olun",
+    "top": "İlk üç",
+    "days": "{n} gün",
+    "days_short": "gün",
+    "level": {
+      "gold": "Altın",
+      "silver": "Gümüş",
+      "bronze": "Bronz",
+      "starter": "Yeni"
+    },
+    "how": "Altın 30 günden, gümüş 14 günden, bronz 7 günden itibaren. Aile ve yaşlı bilgileri gösterilmez.",
+    "link": "Gönüllü sıralaması",
+    "my_rank": "Sıralamada {n}. sıradasınız",
+    "open": "Sıralamayı aç"
+  },
   "desk": {
     "compose": "{name} için ne hatırlatalım?",
     "parse": "Çözümle",

@@ -3,7 +3,7 @@
 import { onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { HandHeart, Stethoscope } from 'lucide-vue-next'
+import { HandHeart, Stethoscope, Trophy } from 'lucide-vue-next'
 import { ApiError } from '../../api'
 import { errorCode } from '../../api/pro'
 import { useProSession } from '../../stores/pro'
@@ -86,6 +86,7 @@ async function submit() {
           <span class="block text-small text-muted">{{ t('pro.be_volunteer_sub') }}</span>
         </span>
       </RouterLink>
+      <RouterLink to="/rating" class="press mt-3 flex items-center justify-center gap-2 text-small font-semibold text-primary"><Trophy class="size-4" aria-hidden="true" /> {{ t('rating.link') }}</RouterLink>
       <RouterLink to="/login" class="mt-6 text-center text-small font-semibold text-primary">{{ t('pro.family_login') }}</RouterLink>
     </div>
   </AuthShell>

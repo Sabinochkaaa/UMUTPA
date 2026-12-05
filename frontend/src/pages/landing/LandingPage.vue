@@ -2,7 +2,7 @@
 // 5. Лендинг для жюри. Mobile First, от 1024 px две колонки. Основной язык русский, переключатель «Қаз · Рус».
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ArrowRight, Check, Send, Stethoscope } from 'lucide-vue-next'
+import { ArrowRight, Check, Send, Stethoscope, Trophy } from 'lucide-vue-next'
 import { i18n } from '../../i18n'
 import { openTelegramBot } from '../../composables/useTelegram'
 import LangSwitch from '../../components/auth/LangSwitch.vue'
@@ -181,6 +181,9 @@ const team = [
               </button>
               <RouterLink :to="demoTo" class="press inline-flex min-h-14 items-center justify-center gap-2 rounded-full border-[1.5px] border-line bg-surface px-6 font-semibold">
                 {{ t('landing.demo') }} <ArrowRight class="size-5" />
+              </RouterLink>
+              <RouterLink to="/rating" class="press inline-flex min-h-14 items-center justify-center gap-2 rounded-full bg-lime px-6 font-semibold text-ink">
+                <Trophy class="size-5" aria-hidden="true" /> {{ t('rating.link') }}
               </RouterLink>
             </div>
           </div>

@@ -23,7 +23,9 @@ async def _start_and_login(db_url: str) -> dict[str, Any]:
             assert r.status_code == 200, r.text
             cert = await c.get("/api/certificates/DEMOSABINA")
             assert cert.status_code == 200, cert.text
-            return {**r.json(), "cert": cert.json()}
+            rating = await c.get("/api/volunteers/rating")
+            assert rating.status_code == 200, rating.text
+            return {**r.json(), "cert": cert.json(), "rating": rating.json()}
 
 
 async def test_demo_family_created_once_and_login_works(migrated_db: str) -> None:
@@ -37,6 +39,13 @@ async def test_demo_family_created_once_and_login_works(migrated_db: str) -> Non
     assert first["cert"]["volunteer_name"] == "Идрисова Сабина"
     assert first["cert"]["days"] == 30 and first["cert"]["valid"]
     assert again["cert"] == first["cert"]
+    # рейтинг: Сабина первая, без данных семей; повторный старт не добавляет людей
+    rows = first["rating"]["rows"]
+    assert rows[0]["name"] == "Идрисова Сабина"
+    assert rows[0]["days"] == 30 and rows[0]["level"] == "gold" and rows[0]["rank"] == 1
+    assert [r["days"] for r in rows] == sorted((r["days"] for r in rows), reverse=True)
+    assert len(again["rating"]["rows"]) == len(rows) == 4
+    assert not {"family_id", "elder_name", "phone", "address"} & set(rows[0])
 
 
 async def test_seed_rules_in_production() -> None:
@@ -45,3 +54,15 @@ async def test_seed_rules_in_production() -> None:
         await seed(None, prod)  # type: ignore[arg-type]  # без разрешения — нельзя
     with pytest.raises(RuntimeError):
         await seed(None, prod, reset=True, allow_production=True)  # type: ignore[arg-type]  # сброс — никогда
+
+
+async def test_rating_empty_without_volunteers(migrated_db: str) -> None:
+    """Без волонтёров рейтинг пустой, а не ошибка."""
+    await truncate()
+    app = create_app(make_settings(database_url=migrated_db, demo_family=False, jwt_secret="j" * 40,
+                                   rate_limit_enabled=False, db_disable_prepared_statements=True))
+    async with app.router.lifespan_context(app):
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+            r = await c.get("/api/volunteers/rating")
+            assert r.status_code == 200
+            assert r.json() == {"rows": [], "volunteers": 0, "total_days": 0}
