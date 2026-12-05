@@ -14,6 +14,8 @@ from .agents.schedule import occurs_on, slot_utc
 from .agents.types import Event, Family, PhoneOutage, Relative, Task
 
 FAMILY_CODE = "7K2Q9M"
+ELDER_PHOTO = "/demo/saule.webp"  # картинки лежат во frontend/public/demo
+PILL_PHOTO = "/demo/pill-box.webp"
 
 
 def family() -> Family:
@@ -57,13 +59,13 @@ HINTS_RU = {1: "Белая коробка на кухне", 5: "Вместе с 
             7: "Поликлиника №4, кабинет 12"}
 
 CARDS = [
-    {"name": "Айгүл", "relation": "daughter", "phrase_kk": "Айгүл, сіздің қызыңыз. Астанада тұрады.",
+    {"name": "Айгүл", "photo": "/demo/aigul.webp", "relation": "daughter", "phrase_kk": "Айгүл, сіздің қызыңыз. Астанада тұрады.",
      "phrase_ru": "Айгуль, ваша дочь. Живёт в Астане.", "voice": "recorded"},
-    {"name": "Ерлан", "relation": "son", "phrase_kk": "Ерлан, сіздің ұлыңыз. Алматыда тұрады.",
+    {"name": "Ерлан", "photo": "/demo/erlan.webp", "relation": "son", "phrase_kk": "Ерлан, сіздің ұлыңыз. Алматыда тұрады.",
      "phrase_ru": "Ерлан, ваш сын. Живёт в Алматы.", "voice": "tts"},
-    {"name": "Дана", "relation": "granddaughter", "phrase_kk": "Дана, сіздің немереңіз. Мектепте оқиды.",
+    {"name": "Дана", "photo": "/demo/dana.webp", "relation": "granddaughter", "phrase_kk": "Дана, сіздің немереңіз. Мектепте оқиды.",
      "phrase_ru": "Дана, ваша внучка. Учится в школе.", "voice": "tts"},
-    {"name": "Гүлнар", "relation": "neighbor", "phrase_kk": "Гүлнар, сіздің көршіңіз. Қарсы пәтерде тұрады.",
+    {"name": "Гүлнар", "photo": "/demo/gulnar.webp", "relation": "neighbor", "phrase_kk": "Гүлнар, сіздің көршіңіз. Қарсы пәтерде тұрады.",
      "phrase_ru": "Гульнар, ваша соседка. Живёт в квартире напротив.", "voice": "tts"},
 ]
 

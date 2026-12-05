@@ -329,3 +329,26 @@ async def test_storage_creates_missing_bucket():
     await st.ensure_bucket()
     assert calls == [("GET", "/storage/v1/bucket/media"), ("POST", "/storage/v1/bucket")]
     await st.aclose()
+
+
+async def test_demo_backfill_sets_missing_photos_only():
+    from types import SimpleNamespace as NS
+
+    from scripts.seed_demo import _backfill_photos
+
+    fam = NS(id=1, elder_photo_key=None)
+    pill, walk = NS(type="med", photo_key=None), NS(type="task", photo_key=None)
+    cards = [NS(name="Айгүл", photo_key=None), NS(name="Ерлан", photo_key="1/photo/own.webp"), NS(name="X", photo_key=None)]
+
+    class Repo:
+        async def tasks(self, _fid):
+            return [pill, walk]
+
+        async def cards(self, _fid):
+            return cards
+
+    assert await _backfill_photos(Repo(), fam) == 3
+    assert fam.elder_photo_key == "/demo/saule.webp" and pill.photo_key == "/demo/pill-box.webp"
+    assert walk.photo_key is None
+    assert [c.photo_key for c in cards] == ["/demo/aigul.webp", "1/photo/own.webp", None]
+    assert await _backfill_photos(Repo(), fam) == 0

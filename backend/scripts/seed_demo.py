@@ -39,7 +39,8 @@ async def seed(db: Database, settings: Settings, *, reset: bool = False) -> bool
         repo = Repo(session)
         existing = await repo.family_by_code(demo_data.FAMILY_CODE)
         if existing is not None and not reset:
-            log.info("seed_skipped_exists")
+            filled = await _backfill_photos(repo, existing)
+            log.info("seed_skipped_exists", photos_filled=filled)
             return False
         keep_token, keep_chat, keep_tg = None, None, {}
         if existing is not None:
@@ -54,7 +55,8 @@ async def seed(db: Database, settings: Settings, *, reset: bool = False) -> bool
         f = m.Family(code=demo_data.FAMILY_CODE, elder_token_hash=hash_token(token), elder_token_enc=token,
                      elder_name=df.elder_name, language=df.language, tz=df.tz, notes=df.notes, demo_mode=True,
                      demo_miss_seconds=settings.demo_miss_seconds, consent_at=now, phone_alerted=False,
-                     miss_minutes_urgent=15, miss_minutes_normal=30, offline_minutes=5, chat_id=keep_chat)
+                     miss_minutes_urgent=15, miss_minutes_normal=30, offline_minutes=5, chat_id=keep_chat,
+                     elder_photo_key=demo_data.ELDER_PHOTO)
         f.relatives = [m.Relative(name=r.name, relation=r.relation, language=r.language, phone=r.phone,
                                   notify_order=r.notify_order, telegram_id=keep_tg.get(r.notify_order))
                        for r in demo_data.relatives()]
@@ -68,6 +70,7 @@ async def seed(db: Database, settings: Settings, *, reset: bool = False) -> bool
             # Шаблон напоминателя («…, уақыт болды. Ақ қорап асүйде.»); mp3 сервер создаст при первом показе.
             row = m.Task(family_id=f.id, type=t.type, icon=icon, title=t.title, hint=t.hint, time=t.time,
                          repeat=t.repeat, urgent=t.urgent, active=True,
+                         photo_key=demo_data.PILL_PHOTO if t.type == "med" else None,
                          phrase=texts.template_phrase(df.language, df.elder_name, t.title, t.hint),
                          repeat_phrase=texts.template_phrase(df.language, df.elder_name, t.title, repeat=True))
             session.add(row)
@@ -85,10 +88,25 @@ async def seed(db: Database, settings: Settings, *, reset: bool = False) -> bool
             session.add(m.PhoneOutage(family_id=f.id, started_at=o.start, ended_at=o.end))
         for c in demo_data.CARDS:
             session.add(m.PeopleCard(family_id=f.id, name=c["name"], relation=c["relation"],
-                                     phrase=c["phrase_kk"], voice_recorded=False))
+                                     phrase=c["phrase_kk"], photo_key=c["photo"], voice_recorded=False))
         await repo.audit(action="family.seed_demo", actor_type="system", family_id=f.id)
         log.info("seed_done", family_id=f.id, events=len(events))
     return True
+
+
+async def _backfill_photos(repo: Repo, f: m.Family) -> int:
+    """Демо-семья, созданная до появления фото: проставить картинки, ничего больше не трогая."""
+    n = 0
+    if f.elder_photo_key is None:
+        f.elder_photo_key, n = demo_data.ELDER_PHOTO, n + 1
+    for t in await repo.tasks(f.id):
+        if t.type == "med" and t.photo_key is None:
+            t.photo_key, n = demo_data.PILL_PHOTO, n + 1
+    photos = {c["name"]: c["photo"] for c in demo_data.CARDS}
+    for c in await repo.cards(f.id):
+        if c.photo_key is None and c.name in photos:
+            c.photo_key, n = photos[c.name], n + 1
+    return n
 
 
 async def _main() -> None:
