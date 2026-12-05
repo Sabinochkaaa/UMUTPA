@@ -18,7 +18,11 @@ depends_on: str | Sequence[str] | None = None
 def upgrade() -> None:
     op.execute("ALTER TABLE relatives ADD COLUMN IF NOT EXISTS email TEXT")
     op.execute("ALTER TABLE relatives ADD COLUMN IF NOT EXISTS email_hash VARCHAR(64)")
-    op.execute("CREATE UNIQUE INDEX IF NOT EXISTS uq_relatives_email_hash ON relatives (email_hash)")
+    op.execute("""
+        DO $$ BEGIN
+            ALTER TABLE relatives ADD CONSTRAINT uq_relatives_email_hash UNIQUE (email_hash);
+        EXCEPTION WHEN duplicate_object OR duplicate_table THEN NULL;
+        END $$""")
     op.execute("ALTER TABLE people_cards ADD COLUMN IF NOT EXISTS video_key TEXT")
     op.execute("ALTER TABLE notifications ADD COLUMN IF NOT EXISTS channel VARCHAR(10) NOT NULL DEFAULT 'tg'")
     op.execute("ALTER TABLE notifications ALTER COLUMN chat_id DROP NOT NULL")
@@ -29,6 +33,6 @@ def downgrade() -> None:
     op.execute("ALTER TABLE notifications ALTER COLUMN chat_id SET NOT NULL")
     op.execute("ALTER TABLE notifications DROP COLUMN IF EXISTS channel")
     op.execute("ALTER TABLE people_cards DROP COLUMN IF EXISTS video_key")
-    op.execute("DROP INDEX IF EXISTS uq_relatives_email_hash")
+    op.execute("ALTER TABLE relatives DROP CONSTRAINT IF EXISTS uq_relatives_email_hash")
     op.execute("ALTER TABLE relatives DROP COLUMN IF EXISTS email_hash")
     op.execute("ALTER TABLE relatives DROP COLUMN IF EXISTS email")
