@@ -1,7 +1,9 @@
 """Первый администратор с входом по логину и паролю (сайт /pro/login).
 
-    python -m scripts.create_admin <login> "<Имя>"            # создать; пароль печатается один раз
+    python -m scripts.create_admin <login> "<Имя>"            # создать; пароль вводится с клавиатуры дважды
     python -m scripts.create_admin <login> --reset            # новый пароль существующему сотруднику
+
+Пароль не печатается и не попадает в логи: его вводят скрыто (getpass), не короче 10 символов.
 
 Без скрипта: Telegram id из ADMIN_TELEGRAM_IDS входит в /pro из Mini App, аккаунт админа создаётся сам.
 """
@@ -9,6 +11,7 @@
 from __future__ import annotations
 
 import asyncio
+import getpass
 import sys
 
 from app.core.config import get_settings
@@ -19,15 +22,16 @@ from app.db.session import Database, scope_system
 from app.repositories import Repo
 from app.repositories.care import CareRepo
 from app.schemas_pro import _login
-from app.services.tokens import hash_password, new_password
+from app.services.tokens import hash_password
+
+MIN_PASSWORD = 10
 
 
-async def run(login: str, name: str, *, reset: bool) -> str:
+async def run(login: str, name: str, password: str, *, reset: bool) -> None:
     settings = get_settings()
     configure_logging(settings.log_level, json=settings.log_json)
     configure_cipher(settings.encryption_keys)
     db = Database(settings)
-    password = new_password()
     try:
         async for session in db.session():
             await scope_system(session)
@@ -49,7 +53,6 @@ async def run(login: str, name: str, *, reset: bool) -> str:
             await Repo(session).audit(action=action, actor_type="system", target_type="staff", target_id=x.id)
     finally:
         await db.dispose()
-    return password
 
 
 def main() -> None:
@@ -58,8 +61,13 @@ def main() -> None:
         raise SystemExit(__doc__)
     login = _login(args[0]) or ""
     name = args[1] if len(args) > 1 else "Администратор"
-    password = asyncio.run(run(login, name, reset="--reset" in sys.argv))
-    print(f"Логин: {login}\nПароль: {password}\nСмените пароль после первого входа.")
+    password = getpass.getpass("Пароль: ")
+    if len(password) < MIN_PASSWORD:
+        raise SystemExit(f"Пароль короче {MIN_PASSWORD} символов")
+    if getpass.getpass("Ещё раз: ") != password:
+        raise SystemExit("Пароли не совпадают")
+    asyncio.run(run(login, name, password, reset="--reset" in sys.argv))
+    print(f"Готово: логин {login}. Входите на /pro/login.")
 
 
 if __name__ == "__main__":
