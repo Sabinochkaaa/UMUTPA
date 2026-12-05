@@ -192,6 +192,13 @@ class TestIsolation:
                                   headers=a["h"])
         assert r.status_code == 400
 
+    async def test_every_table_has_rls(self, env: Env) -> None:
+        rows = await sql("SELECT c.relname, c.relrowsecurity FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace"
+                         " WHERE n.nspname = 'public' AND c.relkind = 'r'")
+        assert rows and all(r.relrowsecurity for r in rows), [r.relname for r in rows if not r.relrowsecurity]
+        policies = {r.tablename for r in await sql("SELECT tablename FROM pg_policies WHERE schemaname = 'public'")}
+        assert {r.relname for r in rows} <= policies
+
     async def test_rls_blocks_rows_without_family_scope(self, env: Env, migrated_db: str) -> None:
         a = await new_family(env, "A")
         b = await new_family(env, "B")
