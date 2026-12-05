@@ -1,4 +1,6 @@
 import { body, fail, findFamily, ok, str, TASK_TYPES } from "@/lib/api";
+import { prepareTask } from "@/lib/ai";
+import { deleteAudio } from "@/lib/audio";
 import { newEvent, phoneOnline } from "@/lib/schedule";
 import { mutate, read } from "@/lib/store";
 import type { TaskType } from "@/lib/types";
@@ -19,21 +21,37 @@ export async function PATCH(req: Request, ctx: Ctx) {
   if (b.time !== undefined && !/^([01]\d|2[0-3]):[0-5]\d$/.test(str(b.time, 5))) {
     return fail("Укажите время в формате ЧЧ:ММ");
   }
+  const title = str(b.title, 120) || task.title;
+  const hint = typeof b.hint === "string" ? str(b.hint, 200) : task.hint;
+  const newPhrase = str(b.phrase, 240);
+  const textChanged = title !== task.title || hint !== task.hint;
+  const phraseChanged = newPhrase !== "" && newPhrase !== task.phrase;
+
   mutate(() => {
-    if (str(b.title, 120)) task.title = str(b.title, 120);
-    if (typeof b.hint === "string") task.hint = str(b.hint, 200);
+    task.title = title;
+    task.hint = hint;
     if (b.time !== undefined) task.time = str(b.time, 5);
-    if (str(b.phrase, 240)) task.phrase = str(b.phrase, 240);
     if ((TASK_TYPES as readonly string[]).includes(b.type as string)) task.type = b.type as TaskType;
     if (typeof b.urgent === "boolean") task.urgent = b.urgent;
     if (typeof b.active === "boolean") task.active = b.active;
   });
+
+  // новая фраза или изменённая задача — заново фраза и озвучка
+  if (phraseChanged || textChanged) {
+    const r = await prepareTask(
+      family,
+      { ...task, phrase: phraseChanged ? newPhrase : task.phrase },
+      { regeneratePhrase: textChanged && !phraseChanged }
+    );
+    mutate(() => Object.assign(task, r));
+  }
   return ok({ task });
 }
 
 export async function DELETE(_req: Request, ctx: Ctx) {
   const { family, task } = await find(ctx);
   if (!family || !task) return fail("Задача не найдена", 404);
+  deleteAudio(task.audioUrl);
   mutate((db) => {
     db.tasks = db.tasks.filter((t) => t.id !== task.id);
     db.events = db.events.filter((e) => e.taskId !== task.id);

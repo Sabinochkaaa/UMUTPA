@@ -1,6 +1,7 @@
 import { fail, findFamily, ok } from "@/lib/api";
+import { prepareCard, prepareTask } from "@/lib/ai";
 import { templatePhrase } from "@/lib/phrase";
-import { mutate, newId } from "@/lib/store";
+import { mutate, newId, read } from "@/lib/store";
 import { addDays, localParts, zonedToUtc } from "@/lib/time";
 import type { PersonCard, Task, TaskEvent, TaskType } from "@/lib/types";
 
@@ -108,5 +109,18 @@ export async function POST(_req: Request, { params }: Ctx) {
   });
 
   if (!counts) return fail("Демо-данные добавляются только в пустое расписание", 409);
+
+  // фразы от агента и озвучка: параллельно, чтобы демо было готово за несколько секунд
+  const db = read();
+  const tasks = db.tasks.filter((t) => t.familyCode === family.code);
+  const cards = db.cards.filter((c) => c.familyCode === family.code);
+  const [tr, cr] = await Promise.all([
+    Promise.all(tasks.map((t) => prepareTask(family, t, { regeneratePhrase: true }))),
+    Promise.all(cards.map((c) => prepareCard(family, c))),
+  ]);
+  mutate(() => {
+    tasks.forEach((t, i) => Object.assign(t, tr[i]));
+    cards.forEach((c, i) => (c.audioUrl = cr[i]));
+  });
   return ok(counts, 201);
 }

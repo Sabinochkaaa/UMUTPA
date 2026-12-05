@@ -7,6 +7,7 @@ import { api, useUiLang } from "@/lib/client";
 import { UI } from "@/lib/i18n";
 import type { EventStatus, Family, PersonCard, Task, TaskType } from "@/lib/types";
 import { LangSwitch } from "../../LangSwitch";
+import { AgentIntake, AiBadge, AudioButton, CardVoice, RephraseButton, ReportSummary } from "./Agent";
 
 type T = (typeof UI)["ru"];
 type TaskRow = Task & { today: { eventId: string; status: EventStatus; at: string | null } | null };
@@ -32,7 +33,12 @@ export default function FamilyPage() {
   const [cards, setCards] = useState<PersonCard[]>([]);
   const [report, setReport] = useState<Report | null>(null);
   const [note, setNote] = useState("");
+  const [aiOn, setAiOn] = useState<boolean | null>(null);
   const base = `/api/f/${code}`;
+
+  useEffect(() => {
+    api<{ enabled: boolean }>("/api/ai/status").then((r) => setAiOn(r.enabled), () => setAiOn(false));
+  }, []);
 
   const refresh = useCallback(async () => {
     try {
@@ -107,6 +113,7 @@ export default function FamilyPage() {
           <div className="row">
             <span className={`pill ${online ? "good" : "bad"}`}>{online ? t.phoneOn : t.phoneOff}</span>
             <span className="muted small-text">{t.lastSeen}: {lastSeen}</span>
+            <AiBadge t={t} on={aiOn} />
           </div>
         </div>
         <div className="row">
@@ -134,6 +141,7 @@ export default function FamilyPage() {
 
       {tab === "schedule" && (
         <>
+          <AgentIntake t={t} base={base} enabled={aiOn === true} onSaved={refresh} />
           <TaskForm t={t} onAdd={(b) => run(() => api(`${base}/tasks`, { method: "POST", body: JSON.stringify(b) }))} />
           <div className="panel">
             {tasks.length === 0 ? (
@@ -158,9 +166,15 @@ export default function FamilyPage() {
                           </span>
                         )}
                       </div>
-                      <div className="muted small-text">«{task.phrase}»</div>
+                      <div className="muted small-text">«{task.phrase}»{!task.audioUrl && ` (${t.noAudio})`}</div>
                     </div>
                     <div className="actions">
+                      <AudioButton url={task.audioUrl} label={t.listen} />
+                      {aiOn && (
+                        <button className="small" onClick={() => run(() => api(`${base}/tasks/${task.id}/audio`, { method: "POST" }))}>
+                          {t.revoice}
+                        </button>
+                      )}
                       <button className="small" onClick={() => run(() => api(`${base}/tasks/${task.id}`, { method: "POST" }), t.sent)}>
                         {t.remindNow}
                       </button>
@@ -216,6 +230,9 @@ export default function FamilyPage() {
                     <strong>{c.name}</strong>
                     <span className="muted small-text">{c.relation}</span>
                     <span className="small-text">«{c.phrase}»</span>
+                    {c.voiceRecorded && <span className="pill good">{t.voiceOwn}</span>}
+                    <AudioButton url={c.audioUrl} label={t.listen} />
+                    <CardVoice t={t} base={base} cardId={c.id} onSaved={refresh} />
                     <button className="small danger" onClick={() => run(() => api(`${base}/cards/${c.id}`, { method: "DELETE" }))}>
                       {t.del}
                     </button>
@@ -230,6 +247,7 @@ export default function FamilyPage() {
       {tab === "report" && report && (
         <div className="panel">
           <h2 style={{ fontSize: 18 }}>{t.reportTitle}</h2>
+          <ReportSummary t={t} base={base} lang={lang} version={`${report.totals.done}-${report.totals.missed}`} />
           <div className="totals">
             <div><b style={{ color: "var(--good)" }}>{report.totals.done}</b>{t.done}</div>
             <div><b style={{ color: "var(--bad)" }}>{report.totals.missed}</b>{t.missed}</div>
@@ -258,7 +276,14 @@ export default function FamilyPage() {
       )}
 
       {tab === "settings" && (
-        <Settings key={family.code} t={t} family={family} onSave={(b) => run(() => api(base, { method: "PATCH", body: JSON.stringify(b) }), t.saved)} />
+        <>
+          <Settings key={family.code} t={t} family={family} onSave={(b) => run(() => api(base, { method: "PATCH", body: JSON.stringify(b) }), t.saved)} />
+          {aiOn && (
+            <div className="panel">
+              <RephraseButton t={t} base={base} onDone={refresh} />
+            </div>
+          )}
+        </>
       )}
     </main>
   );
@@ -283,7 +308,7 @@ function TaskForm({ t, onAdd }: { t: T; onAdd: (b: Record<string, unknown>) => P
 
   return (
     <form className="panel" onSubmit={submit}>
-      <h2 style={{ fontSize: 18 }}>{t.addTask}</h2>
+      <h2 style={{ fontSize: 18 }}>{t.manualTitle}</h2>
       <div className="grid">
         <label className="f" htmlFor="tType">
           {t.type}

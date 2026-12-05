@@ -91,6 +91,32 @@ const ru = {
   saved: "Сохранено",
   logout: "Выйти",
   error: "Не получилось. Попробуйте ещё раз.",
+  aiTitle: "Расскажите, что нужно делать",
+  aiHint: "Напишите своими словами на казахском, русском, турецком или английском, или приложите фото рецепта. Агент составит черновик, вы проверите и подтвердите.",
+  aiPh: "Маме утром в 9 таблетку от давления, белая коробка на кухне. Завтра в 15:00 к врачу.",
+  aiPhoto: "Фото рецепта",
+  aiParse: "Разобрать",
+  aiParsing: "Агент разбирает сообщение…",
+  aiOff: "ИИ выключен: нет ключа OpenAI на сервере. Пользуйтесь формой ниже.",
+  aiOn: "ИИ включён",
+  draftTitle: "Черновик: проверьте и подтвердите",
+  draftCheck: "Проверьте",
+  confirm: "Подтвердить и добавить",
+  saving: "Готовим фразы и озвучку…",
+  cancel: "Отмена",
+  removeRow: "Убрать",
+  manualTitle: "Или добавьте вручную",
+  listen: "Прослушать",
+  revoice: "Озвучить заново",
+  noAudio: "без озвучки",
+  summaryTitle: "Вывод агента",
+  summaryLoading: "Агент готовит вывод…",
+  summaryTemplate: "Вывод без ИИ, по шаблону",
+  recordVoice: "Записать свой голос",
+  voiceOwn: "голос родственника",
+  rephrase: "Пересоставить фразы и озвучку",
+  rephraseHint: "Нужно после смены языка или имени. Записи голоса родственников не меняются.",
+  rephrasing: "Пересоставляем…",
 };
 
 const kk: typeof ru = {
@@ -177,6 +203,32 @@ const kk: typeof ru = {
   saved: "Сақталды",
   logout: "Шығу",
   error: "Сәтсіз болды. Қайталап көріңіз.",
+  aiTitle: "Не істеу керегін айтып беріңіз",
+  aiHint: "Қазақ, орыс, түрік немесе ағылшын тілінде өз сөзіңізбен жазыңыз немесе рецепттің фотосын тіркеңіз. Агент жоба жасайды, сіз тексеріп, растайсыз.",
+  aiPh: "Анама таңғы 9-да қан қысымының дәрісі, ақ қорап ас үйде. Ертең 15:00-де дәрігерге.",
+  aiPhoto: "Рецепт фотосы",
+  aiParse: "Талдау",
+  aiParsing: "Агент хабарламаны талдап жатыр…",
+  aiOff: "ЖИ өшірулі: серверде OpenAI кілті жоқ. Төмендегі форманы пайдаланыңыз.",
+  aiOn: "ЖИ қосулы",
+  draftTitle: "Жоба: тексеріп, растаңыз",
+  draftCheck: "Тексеріңіз",
+  confirm: "Растау және қосу",
+  saving: "Сөздер мен дыбыс дайындалып жатыр…",
+  cancel: "Болдырмау",
+  removeRow: "Алып тастау",
+  manualTitle: "Немесе қолмен қосыңыз",
+  listen: "Тыңдау",
+  revoice: "Қайта дыбыстау",
+  noAudio: "дыбыссыз",
+  summaryTitle: "Агенттің қорытындысы",
+  summaryLoading: "Агент қорытынды дайындап жатыр…",
+  summaryTemplate: "ЖИ-сіз, үлгі бойынша қорытынды",
+  recordVoice: "Өз дауысыңызды жазу",
+  voiceOwn: "туысының дауысы",
+  rephrase: "Сөздер мен дыбысты қайта құру",
+  rephraseHint: "Тілді немесе есімді өзгерткеннен кейін керек. Туыстардың дауыс жазбалары өзгермейді.",
+  rephrasing: "Қайта құрылып жатыр…",
 };
 
 export const UI: Record<UiLang, typeof ru> = { ru, kk };
@@ -184,30 +236,35 @@ export const UI: Record<UiLang, typeof ru> = { ru, kk };
 export const ELDER: Record<
   Lang,
   { start: string; startHint: string; done: string; later: string; repeat: string; who: string; back: string;
-    nothing: string; next: string; doneToday: string; thanks: string; offline: string; days: string[]; speech: string }
+    nothing: string; next: string; doneToday: string; thanks: string; offline: string; days: string[]; speech: string;
+    speak: string; listening: string; thinking: string; micDenied: string }
 > = {
   ru: {
     start: "Начать день", startHint: "Нажмите, чтобы включить звук", done: "Сделал", later: "Позже", repeat: "Повтори",
     who: "Кто это?", back: "Назад", nothing: "Сейчас дел нет", next: "Дальше", doneToday: "Сегодня сделано",
     thanks: "Спасибо!", offline: "Нет связи. Проверьте интернет.",
     days: ["Воскресенье", "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"], speech: "ru-RU",
+    speak: "Сказать", listening: "Слушаю…", thinking: "Минутку…", micDenied: "Нет доступа к микрофону. Нажмите кнопку.",
   },
   kk: {
     start: "Күнді бастау", startHint: "Дыбысты қосу үшін басыңыз", done: "Істедім", later: "Кейін", repeat: "Қайтала",
     who: "Бұл кім?", back: "Артқа", nothing: "Қазір іс жоқ", next: "Келесі", doneToday: "Бүгін орындалды",
     thanks: "Рақмет!", offline: "Байланыс жоқ. Интернетті тексеріңіз.",
     days: ["Жексенбі", "Дүйсенбі", "Сейсенбі", "Сәрсенбі", "Бейсенбі", "Жұма", "Сенбі"], speech: "kk-KZ",
+    speak: "Айту", listening: "Тыңдап тұрмын…", thinking: "Бір сәт…", micDenied: "Микрофонға рұқсат жоқ. Батырманы басыңыз.",
   },
   tr: {
     start: "Güne başla", startHint: "Sesi açmak için dokunun", done: "Yaptım", later: "Sonra", repeat: "Tekrarla",
     who: "Bu kim?", back: "Geri", nothing: "Şu an yapılacak iş yok", next: "Sırada", doneToday: "Bugün yapılanlar",
     thanks: "Teşekkürler!", offline: "Bağlantı yok. İnterneti kontrol edin.",
     days: ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"], speech: "tr-TR",
+    speak: "Konuş", listening: "Dinliyorum…", thinking: "Bir saniye…", micDenied: "Mikrofon izni yok. Düğmeye basın.",
   },
   en: {
     start: "Start the day", startHint: "Tap to turn the sound on", done: "Done", later: "Later", repeat: "Repeat",
     who: "Who is this?", back: "Back", nothing: "Nothing to do right now", next: "Next", doneToday: "Done today",
     thanks: "Thank you!", offline: "No connection. Check the internet.",
     days: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], speech: "en-US",
+    speak: "Speak", listening: "Listening…", thinking: "One moment…", micDenied: "No microphone access. Press the button.",
   },
 };

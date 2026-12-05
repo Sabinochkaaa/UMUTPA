@@ -1,4 +1,5 @@
 import { body, fail, findFamily, ok, str } from "@/lib/api";
+import { prepareCard } from "@/lib/ai";
 import { mutate, newId, read } from "@/lib/store";
 import type { PersonCard } from "@/lib/types";
 
@@ -34,8 +35,10 @@ export async function POST(req: Request, { params }: Ctx) {
     relation,
     phrase: str(b.phrase, 200) || `${name}, ${relation}`,
     audioUrl: null,
+    voiceRecorded: false,
     createdAt: new Date().toISOString(),
   };
+  card.audioUrl = await prepareCard(family, card);
   mutate((db) => db.cards.push(card));
   return ok({ card }, 201);
 }

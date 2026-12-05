@@ -1,5 +1,5 @@
 import { body, fail, findFamily, ok, str, TASK_TYPES } from "@/lib/api";
-import { templatePhrase } from "@/lib/phrase";
+import { prepareTask } from "@/lib/ai";
 import { tick } from "@/lib/schedule";
 import { mutate, newId, read } from "@/lib/store";
 import { localParts } from "@/lib/time";
@@ -59,10 +59,12 @@ export async function POST(req: Request, { params }: Ctx) {
     date: repeat === "once" ? date : null,
     urgent: typeof b.urgent === "boolean" ? b.urgent : type === "med",
     active: true,
-    phrase: str(b.phrase, 240) || templatePhrase(family.lang, family.elderName, title, hint),
+    phrase: str(b.phrase, 240),
     audioUrl: null,
     createdAt: new Date().toISOString(),
   };
+  // фраза от агента-напоминателя (или по шаблону) и готовое аудио — заранее, до времени напоминания
+  Object.assign(task, await prepareTask(family, task));
   mutate((db) => db.tasks.push(task));
   return ok({ task }, 201);
 }

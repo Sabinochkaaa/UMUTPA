@@ -58,6 +58,8 @@ export interface PersonCard {
   relation: string;
   phrase: string;
   audioUrl: string | null;
+  /** true, если audioUrl — запись голоса самого родственника, а не озвучка. */
+  voiceRecorded?: boolean;
   createdAt: string;
 }
 

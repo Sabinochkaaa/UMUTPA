@@ -29,6 +29,10 @@ export default function ElderPage() {
   const [thanks, setThanks] = useState(false);
   const [cards, setCards] = useState<PersonCard[] | null>(null);
   const [cardIndex, setCardIndex] = useState(0);
+  const [aiOn, setAiOn] = useState(false);
+  const [mic, setMic] = useState<"" | "rec" | "wait">("");
+  const [answer, setAnswer] = useState<{ text: string; heard: string | null } | null>(null);
+  const recRef = useRef<MediaRecorder | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const langRef = useRef<Lang>("ru");
 
@@ -75,6 +79,10 @@ export default function ElderPage() {
     return () => clearInterval(id);
   }, [started, poll]);
 
+  useEffect(() => {
+    api<{ enabled: boolean }>("/api/ai/status").then((r) => setAiOn(r.enabled), () => setAiOn(false));
+  }, []);
+
   // Язык кнопки «Начать день» известен только после первого ответа сервера
   useEffect(() => {
     api<{ family: { lang: Lang } }>(base)
@@ -111,6 +119,60 @@ export default function ElderPage() {
       setOffline(true);
     }
   }
+
+  /**
+   * Голосовой ответ: запись до 6 секунд, затем сервер распознаёт речь,
+   * агент понимает намерение, а ответ строится по базе.
+   */
+  async function talk() {
+    if (mic === "rec") {
+      recRef.current?.stop();
+      return;
+    }
+    if (mic) return;
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      setAnswer({ text: L.micDenied, heard: null });
+      return;
+    }
+    const type = ["audio/webm", "audio/mp4", "audio/ogg"].find((m) => MediaRecorder.isTypeSupported?.(m)) ?? "";
+    const rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+    const chunks: Blob[] = [];
+    rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    rec.onstop = async () => {
+      stream.getTracks().forEach((tr) => tr.stop());
+      setMic("wait");
+      const blob = new Blob(chunks, { type: rec.mimeType || type || "audio/webm" });
+      const fd = new FormData();
+      fd.append("audio", blob, "speech");
+      try {
+        const res = await fetch(`${base}/voice`, { method: "POST", body: fd });
+        const r = (await res.json()) as { answer?: string; answerAudioUrl?: string | null; heard?: string | null; error?: string };
+        const text = r.answer ?? r.error ?? L.micDenied;
+        setAnswer({ text, heard: r.heard ?? null });
+        say(text, r.answerAudioUrl);
+        setTimeout(() => setAnswer(null), 6000);
+        await poll();
+      } catch {
+        setOffline(true);
+      }
+      setMic("");
+    };
+    recRef.current = rec;
+    window.speechSynthesis?.cancel();
+    audioRef.current?.pause();
+    rec.start();
+    setMic("rec");
+    setTimeout(() => rec.state === "recording" && rec.stop(), 6000);
+  }
+
+  const micButton = aiOn ? (
+    <button className={`mic ${mic === "rec" ? "on" : ""}`} onClick={talk} disabled={mic === "wait"}>
+      {mic === "rec" ? L.listening : mic === "wait" ? L.thinking : `🎤 ${L.speak}`}
+    </button>
+  ) : null;
 
   async function openCards() {
     try {
@@ -186,7 +248,12 @@ export default function ElderPage() {
       {offline && <div className="banner">{L.offline}</div>}
 
       <div className="main">
-        {thanks ? (
+        {answer ? (
+          <>
+            <div className="phrase">{answer.text}</div>
+            {answer.heard && <div className="heard">«{answer.heard}»</div>}
+          </>
+        ) : thanks ? (
           <div className="phrase">{L.thanks}</div>
         ) : active ? (
           <>
@@ -196,6 +263,7 @@ export default function ElderPage() {
               <button onClick={() => say(active.phrase, active.audioUrl)}>{L.repeat}</button>
               <button onClick={() => act("snooze")}>{L.later}</button>
             </div>
+            {micButton}
           </>
         ) : (
           <>
@@ -215,6 +283,7 @@ export default function ElderPage() {
           </ul>
         </div>
       )}
+      {!active && micButton}
       {!active && <button onClick={openCards}>{L.who}</button>}
     </main>
   );
