@@ -8,7 +8,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, time, timedelta, timezone
+from datetime import UTC, date, datetime, time, timedelta
 
 from .agents.schedule import occurs_on, slot_utc
 from .agents.types import Event, Family, PhoneOutage, Relative, Task
@@ -31,12 +31,12 @@ def relatives() -> list[Relative]:
     ]
 
 
-def _next_wednesday(today):
+def _next_wednesday(today: date) -> date:
     days = (2 - today.weekday()) % 7 or 7
     return today + timedelta(days=days)
 
 
-def tasks(today) -> list[Task]:
+def tasks(today: date) -> list[Task]:
     """today — локальная дата семьи. Терапевт: ближайшая среда."""
     return [
         Task(1, "med", "Қысым дәрісі", time(9, 0), {"type": "daily"}, "Ақ қорап асүйде", urgent=True),
@@ -124,6 +124,6 @@ def week_events(now: datetime) -> tuple[list[Event], list[PhoneOutage]]:
             events.append(e)
     # позавчера 19:10–19:55 телефон не на связи
     day = today - timedelta(days=2)
-    start = datetime.combine(day, time(19, 10), tzinfo=tz).astimezone(timezone.utc)
+    start = datetime.combine(day, time(19, 10), tzinfo=tz).astimezone(UTC)
     outage = PhoneOutage(start, start + timedelta(minutes=45))
     return events, [outage]

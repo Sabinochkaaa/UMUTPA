@@ -75,6 +75,9 @@ class Settings(BaseSettings):
     bot_username: str = ""
     miniapp_short_name: str = ""
 
+    jwt_ttl_seconds: int = Field(default=24 * 3600, ge=300, le=7 * 24 * 3600)
+    # ТЗ допускает 24 ч; держим 1 ч: initData нужна только для обмена на JWT при открытии Mini App.
+    initdata_max_age_seconds: int = Field(default=3600, ge=60, le=24 * 3600)
     jwt_secret: SecretStr | None = None
     # Предыдущий ключ: токены, подписанные им, принимаются до истечения — ротация без разлогина.
     jwt_secret_previous: SecretStr | None = None
@@ -90,6 +93,7 @@ class Settings(BaseSettings):
     demo_miss_seconds: int = 20
     seed_demo: bool = False
     scheduler_enabled: bool = True
+    rate_limit_enabled: bool = True
 
     @field_validator("cors_origins", mode="before")
     @classmethod
