@@ -110,6 +110,7 @@ async function send() {
           <div aria-hidden="true">
             <p class="tabular text-display">{{ doneCount }} / {{ total }}</p>
             <p class="text-body text-muted">{{ t('status.done').toLowerCase() }}</p>
+            <p v-if="report.late" class="mt-1 inline-flex rounded-full bg-amber px-2.5 py-0.5 text-caption font-semibold text-amber-ink">{{ t('report.late_n', { n: report.late }) }}</p>
           </div>
         </section>
 
@@ -135,10 +136,11 @@ async function send() {
           <h2 class="text-h2">{{ t('status.done') }}</h2>
           <ul v-if="report.done.length" class="mt-3 divide-y divide-line">
             <li v-for="(d, i) in doneList" :key="`${d.task_id}-${d.date}-${i}`" class="flex items-start gap-3 py-3">
-              <span class="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-lime text-ink"><Check class="size-4" :stroke-width="3" aria-hidden="true" /></span>
+              <span class="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full text-ink" :class="d.late ? 'bg-amber' : 'bg-lime'"><Check class="size-4" :stroke-width="3" aria-hidden="true" /></span>
               <p class="min-w-0 text-body">
                 <span class="font-semibold">{{ d.title }}</span>
                 <span class="tabular text-muted"> · {{ when(d.date, d.confirmed) }}<template v-if="byLabel(d)"> · {{ byLabel(d) }}</template></span>
+                <span v-if="d.late" class="ml-1.5 inline-flex rounded-full bg-amber px-2 py-0.5 align-middle text-caption font-semibold text-amber-ink">{{ t('report.late') }}</span>
               </p>
             </li>
           </ul>

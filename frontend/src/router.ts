@@ -14,6 +14,7 @@ const app: RouteRecordRaw[] = [
   { path: 'people', component: () => import('./pages/app/PeoplePage.vue') },
   { path: 'people/new', component: () => import('./pages/app/CardPage.vue'), meta: { nested: true } },
   { path: 'people/:id', component: () => import('./pages/app/CardPage.vue'), meta: { nested: true } },
+  { path: 'map', component: () => import('./pages/app/MapPage.vue'), meta: { nested: true } },
   { path: 'memories', component: () => import('./pages/app/MemoriesPage.vue'), meta: { nested: true } },
   { path: 'report', component: () => import('./pages/app/ReportPage.vue') },
   { path: 'family', component: () => import('./pages/app/FamilyPage.vue'), meta: { nested: true } },

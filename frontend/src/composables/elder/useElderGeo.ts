@@ -1,0 +1,60 @@
+// Экран близкого присылает местоположение, если семья включила карту.
+// Не чаще раза в минуту (или сразу, если сдвинулся больше чем на 100 м), с зарядом телефона.
+// Разрешение браузер спрашивает один раз — после касания «Күнді бастау».
+import { onBeforeUnmount, watch, type Ref } from 'vue'
+import { api } from '../../api'
+
+type BatteryLike = { level: number; charging: boolean }
+const MIN_GAP = 60_000
+const MOVED_M = 100
+
+function meters(a: GeolocationCoordinates, b: { lat: number; lng: number }) {
+  const r = Math.PI / 180
+  const x = (b.lng - a.longitude) * r * Math.cos(((a.latitude + b.lat) / 2) * r)
+  const y = (b.lat - a.latitude) * r
+  return Math.sqrt(x * x + y * y) * 6_371_000
+}
+
+export function useElderGeo(enabled: Ref<boolean>, token: Ref<string>, started: Ref<boolean>) {
+  let watchId: number | null = null
+  let last: { lat: number; lng: number; at: number } | null = null
+  let battery: BatteryLike | null = null
+
+  async function send(c: GeolocationCoordinates) {
+    const now = Date.now()
+    if (last && now - last.at < MIN_GAP && meters(c, last) < MOVED_M) return
+    last = { lat: c.latitude, lng: c.longitude, at: now }
+    try {
+      await api.elderLocation(token.value, {
+        lat: c.latitude, lng: c.longitude, accuracy: Math.round(c.accuracy || 0),
+        battery: battery ? Math.round(battery.level * 100) : null, charging: battery ? battery.charging : null,
+      })
+    } catch { /* нет сети — следующая точка придёт через минуту */ }
+  }
+
+  function start() {
+    if (watchId !== null || !navigator.geolocation) return
+    const nav = navigator as Navigator & { getBattery?: () => Promise<BatteryLike> }
+    nav.getBattery?.().then((b) => { battery = b }).catch(() => {})
+    watchId = navigator.geolocation.watchPosition((p) => void send(p.coords), () => {}, {
+      enableHighAccuracy: true, maximumAge: 30_000, timeout: 60_000,
+    })
+  }
+  function stop() {
+    if (watchId !== null) navigator.geolocation.clearWatch(watchId)
+    watchId = null
+  }
+
+  // запускаем, когда семья включила карту и близкий уже коснулся экрана
+  // (или разрешение уже выдано раньше — тогда и без касания)
+  async function sync() {
+    if (!enabled.value) { stop(); return }
+    if (started.value) { start(); return }
+    try {
+      const st = await navigator.permissions?.query({ name: 'geolocation' as PermissionName })
+      if (st?.state === 'granted') start()
+    } catch { /* Safari без permissions API — ждём касания */ }
+  }
+  watch([enabled, started], () => void sync(), { immediate: true })
+  onBeforeUnmount(stop)
+}

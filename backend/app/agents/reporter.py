@@ -17,6 +17,7 @@ from typing import Literal
 from ..bot import texts as bt
 from ..services.openai_client import data_field, strict_object, structured, with_fallback
 from . import texts
+from . import watchdog as wd
 from .types import Event, Family, PhoneOutage, Relative, Task
 
 Period = Literal["day", "week"]
@@ -36,6 +37,7 @@ class DoneItem:
     by: str | None          # button / voice / relative
     by_name: str | None
     date: str
+    late: bool = False      # сделано после «пропущено» (семью уже оповестили) или позже срока
 
 
 @dataclass
@@ -75,6 +77,7 @@ class Report:
     bars: list[DayBar]                 # 7 столбиков недели
     days_without_misses: int           # плитка «6 / 7»
     missed_week: int                   # плитка «2 · пропущено за неделю»
+    late: int = 0                      # из сделанных — с опозданием
     patterns: list[Pattern] = field(default_factory=list)
     summary: str | None = None
     disclaimer: str = ""
@@ -151,9 +154,13 @@ def build_report(family: Family, tasks: list[Task], events: list[Event], relativ
         title = by_task[e.task_id].title if e.task_id in by_task else "—"
         local = e.scheduled_at.astimezone(family.zone)
         if e.status == "done" and e.confirmed_at:
+            task = by_task.get(e.task_id)
+            # «Позже» самого близкого — не опоздание: срок считаем от отложенного времени
+            due = (e.snoozed_until or e.scheduled_at) + (wd.miss_after(family, task) if task else timedelta(minutes=30))
+            late = bool(e.notified) or e.confirmed_at > due
             done.append(DoneItem(e.task_id, title, texts.fmt_hhmm(local),
                                  texts.fmt_time(e.confirmed_at.astimezone(family.zone)),
-                                 e.confirmed_by, e.confirmed_by_name, local.date().isoformat()))
+                                 e.confirmed_by, e.confirmed_by_name, local.date().isoformat(), late))
         elif e.status == "missed":
             missed.append(MissedItem(e.task_id, title, texts.fmt_hhmm(local),
                                      [names[i] for i in e.notified if i in names], local.date().isoformat()))
@@ -171,6 +178,7 @@ def build_report(family: Family, tasks: list[Task], events: list[Event], relativ
         total=len(in_period), done=done, missed=missed, pending=pending, bars=bars,
         days_without_misses=sum(1 for b in bars if b.missed == 0),
         missed_week=sum(b.missed for b in bars),
+        late=sum(1 for d in done if d.late),
         patterns=find_patterns(family, by_task, events, today, outages or [], now),
         disclaimer=("Бұл бақылау ғана, медициналық кеңес емес." if lang == "kk"
                     else "Это наблюдение, а не медицинский совет."),
@@ -206,6 +214,7 @@ def _facts(family: Family, report: Report, now: datetime) -> dict:
         "done": len(report.done), "total": report.total,
         "missed": [{"title": m.title, "time": m.scheduled, "day": rel_day(m.date)} for m in report.missed],
         "late_or_by_relative": [d.title for d in report.done if d.by == "relative"],
+        "done_late": [f"{d.title} {d.scheduled}→{d.confirmed}" for d in report.done if d.late],
         "patterns": [
             {"kind": p.kind, "title": p.title, "count": p.count,
              **({"when": rel_day(p.detail), "time": p.detail[11:]} if p.kind == "offline" else {})}
@@ -252,7 +261,10 @@ def render_evening(family: Family, report: Report, lang: str, now: datetime) -> 
     else:
         head = bt.t(ui, "report_head", date=texts.date_line(local, ui, with_part=False).lower(),
                     elder=family.elder_name)
-    lines = [head, "", bt.t(ui, "report_done", done=len(report.done), total=report.total)]
+    done_line = bt.t(ui, "report_done", done=len(report.done), total=report.total)
+    if report.late:
+        done_line += " " + bt.t(ui, "report_late", n=report.late)
+    lines = [head, "", done_line]
     if report.missed:
         items = ", ".join(f"{m.title} · {m.scheduled}" for m in report.missed)
         lines.append(bt.t(ui, "report_missed", items=items))

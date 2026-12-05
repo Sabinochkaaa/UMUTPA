@@ -247,6 +247,17 @@ def main() -> None:
         (target / f"{lang}.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", "utf-8")
         print(lang, len(flat), "ключей →", target / f"{lang}.json")
 
+    # экран близкого на турецком и английском: только его строки, остальное — запасной русский
+    from scripts.i18n_elder_tr_en import ELDER
+
+    for i, lang in enumerate(("tr", "en")):
+        data = nest({k: v[i] for k, v in ELDER.items()})
+        data["weekday"] = {str(n + 1): w for n, w in enumerate(texts.WEEKDAY[lang])}
+        data["month"] = {str(n + 1): m for n, m in enumerate(texts.MONTH[lang])}
+        data["part"] = {k: v for k, v in texts.PART_OF_DAY[lang].items()}
+        (target / f"{lang}.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", "utf-8")
+        print(lang, len(ELDER), "ключей экрана близкого →", target / f"{lang}.json")
+
 
 if __name__ == "__main__":
     main()

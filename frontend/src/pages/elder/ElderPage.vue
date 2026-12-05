@@ -12,6 +12,7 @@ import { usePolling } from '../../composables/usePolling'
 import { useRecorder } from '../../composables/useRecorder'
 import { useElder } from '../../composables/elder/useElder'
 import { useElderShell } from '../../composables/elder/useElderShell'
+import { useElderGeo } from '../../composables/elder/useElderGeo'
 import { localParts, shortTime } from '../../lib/time'
 import StartScreen from '../../components/elder/StartScreen.vue'
 import IdleScreen from '../../components/elder/IdleScreen.vue'
@@ -37,6 +38,8 @@ usePolling(elder.refresh, 10_000)
 
 // После «Кто это?» звук уже разблокирован — второй раз «Күнді бастау» не нужен
 const screen = ref<Screen>(audio.unlocked.value ? 'idle' : 'start')
+// Карта: семья включила — экран присылает местоположение (разрешение после первого касания)
+useElderGeo(computed(() => !!poll.value?.geo), elder.token, computed(() => audio.unlocked.value))
 const current = ref<ElderEvent | null>(null)
 const note = ref('')
 const needTap = ref(false)

@@ -4,7 +4,7 @@
 
 import type {
   AuthResult, Card, CodeLogin, Draft, DraftTask, ElderCheck, ElderPoll, ElderVoiceResult, EmailTicket, Family,
-  Memory, MemoryInput, NeedCode, Report, WhoResult, ScheduleItem, Task, TaskEvent, Today, UiLang, Lang, Voice, VoiceId,
+  Geo, GeoPatch, Memory, MemoryInput, NeedCode, Report, WhoResult, ScheduleItem, Task, TaskEvent, Today, UiLang, Lang, Voice, VoiceId,
 } from './types'
 
 import { ApiError } from './errors'
@@ -74,6 +74,9 @@ export interface Api {
   elderCheck(token: string): Promise<ElderCheck>
   elderCards(token: string): Promise<Card[]>
   elderMemories(token: string): Promise<Memory[]>
+  elderLocation(token: string, body: { lat: number; lng: number; accuracy: number; battery?: number | null; charging?: boolean | null }): Promise<{ enabled: boolean; inside?: boolean | null }>
+  geo(): Promise<Geo>
+  patchGeo(body: GeoPatch): Promise<Geo>
   memories(): Promise<Memory[]>
   createMemory(body: MemoryInput): Promise<Memory>
   patchMemory(id: number, body: MemoryInput): Promise<Memory>
@@ -170,6 +173,9 @@ const httpApi: Api = {
   elderCheck: (t) => http('GET', `/api/elder/${t}/check?type=med`),
   elderCards: (t) => http('GET', `/api/elder/${t}/cards`),
   elderMemories: (t) => http('GET', `/api/elder/${t}/memories`),
+  elderLocation: (t, body) => http('POST', `/api/elder/${t}/location`, body),
+  geo: () => http('GET', '/api/geo'),
+  patchGeo: (body) => http('PATCH', '/api/geo', body),
   memories: () => http('GET', '/api/memories'),
   createMemory: (body) => http('POST', '/api/memories', body),
   patchMemory: (id, body) => http('PATCH', `/api/memories/${id}`, body),

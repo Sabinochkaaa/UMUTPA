@@ -577,6 +577,7 @@ class DoneItemOut(Out):
     by: ConfirmedBy | None
     by_name: str | None
     date: str
+    late: bool = False  # сделано после пропуска или позже срока
 
 
 class MissedItemOut(Out):
@@ -612,6 +613,7 @@ class ReportOut(Out):
     bars: list[DayBarOut]
     days_without_misses: int
     missed_week: int
+    late: int = 0
     patterns: list[PatternOut]
     summary: str | None
     disclaimer: str

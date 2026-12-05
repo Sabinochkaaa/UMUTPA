@@ -4,9 +4,9 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRouter } from 'vue-router'
-import { Settings, TriangleAlert, Plus, RotateCw, BellRing, Camera, PenLine, Sparkles, Video } from 'lucide-vue-next'
+import { Settings, TriangleAlert, Plus, RotateCw, BellRing, Camera, PenLine, Sparkles, Video, MapPin, ChevronRight } from 'lucide-vue-next'
 import { api } from '../../api'
-import type { Card, TaskType, Today } from '../../api/types'
+import type { Card, Geo, TaskType, Today } from '../../api/types'
 import { useMyCircle } from '../../composables/useMyCircle'
 import { useSession } from '../../stores/session'
 import { useFormat } from '../../composables/useFormat'
@@ -119,6 +119,20 @@ async function remindNow() {
 const myCircle = useMyCircle()
 const peopleCards = ref<Card[] | null>(null)
 void api.cards().then((c) => { peopleCards.value = c }).catch(() => {})
+// «Где сейчас»: статус карты прямо на главной
+const geo = ref<Geo | null>(null)
+async function loadGeo() { try { geo.value = await api.geo() } catch { /* карта не главное */ } }
+void loadGeo()
+usePolling(loadGeo, 60_000)
+const geoLine = computed(() => {
+  const g = geo.value
+  if (!g?.enabled) return t('map.off_title', { name: session.family?.elder_name ?? '' })
+  if (!g.last) return t('map.no_home')
+  const n = Math.round((Date.now() - new Date(g.last.at).getTime()) / 60_000)
+  const when = n < 1 ? t('map.now') : t('map.ago', { n })
+  const where = g.inside === false ? t('map.outside') : g.inside ? t('map.inside') : t('map.no_home')
+  return `${where} · ${when}${g.last.battery != null ? ' · ' + t('map.battery', { n: g.last.battery }) : ''}`
+})
 const noChannel = computed(() => !!session.family && !session.family.relatives.some((r) => r.telegram_linked || !!r.email))
 const askCircle = computed(() => peopleCards.value !== null && !myCircle.hasMine(peopleCards.value))
 </script>
@@ -231,6 +245,19 @@ const askCircle = computed(() => peopleCards.value !== null && !myCircle.hasMine
           <p class="mt-1 text-small text-muted">{{ t('today.no_channel_text') }}</p>
           <RouterLink to="/app/family" class="press mt-3 inline-flex min-h-12 items-center rounded-full bg-primary px-5 text-small font-semibold text-on-primary">{{ t('today.no_channel_btn') }}</RouterLink>
         </div>
+
+        <!-- где сейчас близкий -->
+        <RouterLink to="/app/map" class="press mb-5 flex items-center gap-3.5 rounded-card bg-surface p-4 shadow-soft"
+          :class="geo?.inside === false ? 'ring-2 ring-coral' : ''">
+          <span class="grid size-12 shrink-0 place-items-center rounded-full" :class="geo?.inside === false ? 'bg-coral text-coral-ink' : 'bg-indigo-soft text-primary'">
+            <MapPin class="size-6" aria-hidden="true" />
+          </span>
+          <span class="min-w-0 flex-1">
+            <span class="block text-h3">{{ t('map.where', { name: session.family?.elder_name ?? '' }) }}</span>
+            <span class="block truncate text-small text-muted">{{ geoLine }}</span>
+          </span>
+          <ChevronRight class="size-5 shrink-0 text-muted" aria-hidden="true" />
+        </RouterLink>
 
         <!-- свой кружок для «Кто это?» -->
         <div v-if="askCircle" class="mb-5 flex items-center gap-3.5 rounded-card bg-surface p-4 shadow-soft">

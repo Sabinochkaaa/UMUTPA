@@ -27,7 +27,7 @@ def build_csp(settings: Settings) -> str:
         "script-src": f"'self' https://telegram.org{debug_cdn}",
         "style-src": "'self' 'unsafe-inline' https://fonts.googleapis.com",
         "font-src": "'self' https://fonts.gstatic.com",
-        "img-src": f"'self' data: blob:{storage}",
+        "img-src": f"'self' data: blob: https://tile.openstreetmap.org{storage}",  # карта: тайлы OSM
         "media-src": f"'self' blob: data:{storage}",
         "connect-src": f"'self'{storage}",
         "worker-src": "'self'",

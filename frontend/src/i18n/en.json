@@ -1,0 +1,102 @@
+{
+  "common": {
+    "ok": "OK",
+    "cancel": "Cancel",
+    "listen": "Listen"
+  },
+  "greet": {
+    "morning": "Good morning",
+    "day": "Good afternoon",
+    "evening": "Good evening",
+    "night": "Good night"
+  },
+  "error": {
+    "network": "No connection. Check the internet and try again."
+  },
+  "elder": {
+    "start": "Start the day",
+    "start_hint": "Tap once in the morning. The screen stays on all day.",
+    "greet": "{greet}, {name}!",
+    "rest": "You can rest now",
+    "next": "Next: {time} — {task}",
+    "all_done": "That's all for today. Have a nice evening!",
+    "done_today": "Done today",
+    "done_row": "✓ {task} · {time}",
+    "snoozed_row": "{task} · moved to {time}",
+    "done": "Done",
+    "again": "Again",
+    "answer_voice": "Answer by voice",
+    "listening": "Listening…",
+    "say_hint": "Say “yes” or “later”",
+    "processing": "One moment…",
+    "unclear": "I didn't catch that. If it's done, tap “Done”.",
+    "great": "Great, {name}!",
+    "marked_at": "Marked at {time}",
+    "snoozed": "OK, I'll remind you in {n} minutes",
+    "check_med": "Did I take my pill?",
+    "who": "Who is this?",
+    "call": "Call {name}",
+    "home": "Home",
+    "prev": "Back",
+    "next_card": "Next",
+    "counter": "{i} / {n}",
+    "tap_to_listen": "Tap to listen",
+    "no_internet": "No internet",
+    "bad_link": "This link doesn't work. Ask your family for a new one.",
+    "no_mic": "No microphone access. Tap “Done”.",
+    "sos": "I need help",
+    "sos_sent": "Your family knows. They will call you soon.",
+    "sos_nobody": "We couldn't reach your family. Call yourself: emergency 112.",
+    "call_112": "Call 112",
+    "about": "About me",
+    "albums": "Albums",
+    "about_empty": "Your family will soon add photos and stories from your life here.",
+    "video_play": "Watch the video",
+    "face_of_day": "Do you recognise them?",
+    "rel": {
+      "daughter": "Your daughter",
+      "son": "Your son",
+      "granddaughter": "Your granddaughter",
+      "grandson": "Your grandson",
+      "husband": "Your husband",
+      "wife": "Your wife",
+      "sister": "Your sister",
+      "brother": "Your brother",
+      "neighbor": "Your neighbour",
+      "friend": "Your friend",
+      "doctor": "Your doctor"
+    }
+  },
+  "about": {
+    "other": "Other"
+  },
+  "weekday": {
+    "1": "Monday",
+    "2": "Tuesday",
+    "3": "Wednesday",
+    "4": "Thursday",
+    "5": "Friday",
+    "6": "Saturday",
+    "7": "Sunday"
+  },
+  "month": {
+    "1": "January",
+    "2": "February",
+    "3": "March",
+    "4": "April",
+    "5": "May",
+    "6": "June",
+    "7": "July",
+    "8": "August",
+    "9": "September",
+    "10": "October",
+    "11": "November",
+    "12": "December"
+  },
+  "part": {
+    "morning": "Morning",
+    "day": "Afternoon",
+    "evening": "Evening",
+    "night": "Night"
+  }
+}

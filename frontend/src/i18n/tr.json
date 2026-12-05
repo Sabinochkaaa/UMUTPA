@@ -1,0 +1,102 @@
+{
+  "common": {
+    "ok": "Tamam",
+    "cancel": "Vazgeç",
+    "listen": "Dinle"
+  },
+  "greet": {
+    "morning": "Günaydın",
+    "day": "İyi günler",
+    "evening": "İyi akşamlar",
+    "night": "İyi geceler"
+  },
+  "error": {
+    "network": "Bağlantı yok. İnterneti kontrol edip tekrar deneyin."
+  },
+  "elder": {
+    "start": "Güne başla",
+    "start_hint": "Sabah bir kez dokunun. Ekran gün boyu açık kalacak.",
+    "greet": "{greet}, {name}!",
+    "rest": "Şimdi dinlenebilirsiniz",
+    "next": "Sıradaki: {time} — {task}",
+    "all_done": "Bugünlük hepsi bu. İyi akşamlar!",
+    "done_today": "Bugün yapılanlar",
+    "done_row": "✓ {task} · {time}",
+    "snoozed_row": "{task} · {time} saatine ertelendi",
+    "done": "Tamam, yaptım",
+    "again": "Tekrar",
+    "answer_voice": "Sesle cevap ver",
+    "listening": "Dinliyorum…",
+    "say_hint": "«Evet» ya da «sonra» deyin",
+    "processing": "Bir saniye…",
+    "unclear": "Anlayamadım. Yaptıysanız «Tamam, yaptım»a basın.",
+    "great": "Harika, {name}!",
+    "marked_at": "{time} olarak işaretlendi",
+    "snoozed": "Tamam, {n} dakika sonra hatırlatırım",
+    "check_med": "İlacımı içtim mi?",
+    "who": "Bu kim?",
+    "call": "Ara: {name}",
+    "home": "Ana ekran",
+    "prev": "Geri",
+    "next_card": "İleri",
+    "counter": "{i} / {n}",
+    "tap_to_listen": "Dinlemek için dokunun",
+    "no_internet": "İnternet yok",
+    "bad_link": "Bağlantı çalışmıyor. Yakınınızdan yenisini isteyin.",
+    "no_mic": "Mikrofona erişim yok. «Tamam, yaptım»a basın.",
+    "sos": "Yardım lazım",
+    "sos_sent": "Aileniz haberdar. Birazdan sizi arayacaklar.",
+    "sos_nobody": "Ailenize haber verilemedi. Kendiniz arayın: acil 112.",
+    "call_112": "112'yi ara",
+    "about": "Hayatım",
+    "albums": "Albümler",
+    "about_empty": "Yakınlarınız yakında buraya hayatınızdan fotoğraflar ve hikâyeler ekleyecek.",
+    "video_play": "Videoyu izle",
+    "face_of_day": "Tanıdınız mı?",
+    "rel": {
+      "daughter": "Kızınız",
+      "son": "Oğlunuz",
+      "granddaughter": "Kız torununuz",
+      "grandson": "Erkek torununuz",
+      "husband": "Eşiniz",
+      "wife": "Eşiniz",
+      "sister": "Kız kardeşiniz",
+      "brother": "Erkek kardeşiniz",
+      "neighbor": "Komşunuz",
+      "friend": "Arkadaşınız",
+      "doctor": "Doktorunuz"
+    }
+  },
+  "about": {
+    "other": "Diğer"
+  },
+  "weekday": {
+    "1": "Pazartesi",
+    "2": "Salı",
+    "3": "Çarşamba",
+    "4": "Perşembe",
+    "5": "Cuma",
+    "6": "Cumartesi",
+    "7": "Pazar"
+  },
+  "month": {
+    "1": "Ocak",
+    "2": "Şubat",
+    "3": "Mart",
+    "4": "Nisan",
+    "5": "Mayıs",
+    "6": "Haziran",
+    "7": "Temmuz",
+    "8": "Ağustos",
+    "9": "Eylül",
+    "10": "Ekim",
+    "11": "Kasım",
+    "12": "Aralık"
+  },
+  "part": {
+    "morning": "Sabah",
+    "day": "Öğle",
+    "evening": "Akşam",
+    "night": "Gece"
+  }
+}

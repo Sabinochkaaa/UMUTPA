@@ -4,7 +4,7 @@
 import { computed, reactive, ref } from 'vue'
 import { useOnline } from '@vueuse/core'
 import { api, ApiError } from '../../api'
-import type { ElderEvent, ElderPoll, UiLang } from '../../api/types'
+import type { ElderEvent, ElderPoll, Lang, UiLang } from '../../api/types'
 import { i18n } from '../../i18n'
 import { localParts, partOfDay, shortTime } from '../../lib/time'
 
@@ -96,11 +96,10 @@ async function ack(id: number): Promise<string | null> {
 }
 
 const online = useOnline()
-/** Интерфейс на языке семьи; для tr/en подписи по-русски. */
-const lang = computed<UiLang>(() => {
+/** Экран — на языке близкого: казахский, русский, турецкий или английский. */
+const lang = computed<Lang>(() => {
   const l = poll.value?.language
-  if (l === 'kk') return 'kk'
-  if (l) return 'ru'
+  if (l) return l
   return (i18n.global.locale.value as UiLang) === 'ru' ? 'ru' : 'kk'
 })
 /** Язык самой фразы (для голоса браузера) */

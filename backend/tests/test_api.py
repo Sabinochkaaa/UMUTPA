@@ -477,6 +477,8 @@ class TestNotificationChain:
         await tick(env)
         texts = [m["text"] for m in env.tg.sent()]
         assert len(texts) == 2 and "позже срока" in texts[1]
+        rep = (await env.client.get("/api/report?period=day", headers=fam["h"])).json()
+        assert rep["late"] == 1 and rep["done"][0]["late"] is True  # не «7/7 как ни в чём не бывало»
 
     async def test_offline_and_back_online(self, env: Env) -> None:
         fam = await new_family(env, tg_id=111)

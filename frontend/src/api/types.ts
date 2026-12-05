@@ -119,7 +119,7 @@ export interface Draft {
   first_reminder?: string | null
 }
 
-export interface DoneItem { task_id: number; title: string; scheduled: string; confirmed: string; by: ConfirmedBy | null; by_name: string | null; date: string }
+export interface DoneItem { task_id: number; title: string; scheduled: string; confirmed: string; by: ConfirmedBy | null; by_name: string | null; date: string; late?: boolean }
 export interface MissedItem { task_id: number; title: string; scheduled: string; notified: string[]; date: string }
 export interface DayBar { date: string; done: number; missed: number }
 export interface Pattern { kind: 'missed_streak' | 'no_misses' | 'late' | 'offline'; task_id: number | null; title: string | null; count: number; detail: string }
@@ -138,6 +138,7 @@ export interface Report {
   patterns: Pattern[]
   summary: string | null
   disclaimer: string
+  late?: number
 }
 
 export interface Card {
@@ -192,6 +193,8 @@ export interface ElderPoll {
   snoozed: { title: string; until: string }[]
   has_meds: boolean
   call: { name: string; phone: string } | null
+  /** Семья включила карту: экран присылает местоположение. */
+  geo?: boolean
 }
 
 export interface ElderVoiceResult {
@@ -231,3 +234,14 @@ export interface MemoryInput {
   year?: number | null
   photo_url?: string | null
 }
+
+/** Карта: где близкий, домашняя зона, путь за 12 часов. */
+export interface GeoPoint { lat: number; lng: number; accuracy: number; at: string; battery?: number | null }
+export interface Geo {
+  enabled: boolean
+  home: { lat: number; lng: number; radius: number } | null
+  last: GeoPoint | null
+  inside: boolean | null
+  track: GeoPoint[]
+}
+export interface GeoPatch { enabled?: boolean; home_lat?: number; home_lng?: number; radius?: number; clear_home?: boolean }

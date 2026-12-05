@@ -6,7 +6,7 @@
 import type { Api } from './index'
 import { ApiError } from './errors'
 import type {
-  Card, Draft, DraftTask, Memory, Family, Relative, Report, ScheduleItem, Task, TaskEvent, TaskIcon,
+  Card, Draft, DraftTask, Geo, Memory, Family, Relative, Report, ScheduleItem, Task, TaskEvent, TaskIcon,
   TaskType, Today, ElderEvent, Pattern, Voice,
 } from './types'
 import { addDays, dateKey, localParts, zonedToUtc, weekdayIso } from '../lib/time'
@@ -31,6 +31,7 @@ interface State {
   events: MEvent[]
   cards: Card[]
   memories?: Memory[]
+  geo?: Geo
   drafts: Draft[]
   seq: number
 }
@@ -162,6 +163,15 @@ async function run<T>(fn: (s: State, now: Date) => T, write = true): Promise<T> 
 }
 
 const nid = (s: State) => ++s.seq
+// Демо-карта: прогулка по Алматы, дом — у парка
+function mockGeo(): Geo {
+  const home = { lat: 43.2389, lng: 76.8897, radius: 300 }
+  const now = Date.now()
+  const path: [number, number][] = [[0, 0], [0.0006, 0.0004], [0.0012, 0.0011], [0.0019, 0.0016], [0.0025, 0.0024], [0.0031, 0.0035], [0.0036, 0.0041]]
+  const track = path.map(([a, b], i) => ({ lat: home.lat + a, lng: home.lng + b, accuracy: 18, at: new Date(now - (path.length - i) * 4 * 60_000).toISOString(), battery: 64 - i }))
+  return { enabled: true, home, last: track[track.length - 1], inside: false, track }
+}
+
 const notFound = () => new ApiError(404, 'not found')
 
 // ---------------------------------------------------------------- расписание и дежурный
@@ -688,6 +698,23 @@ export const mockApi: Api = {
   }),
   deleteCard: (id) => run((s) => { s.cards = s.cards.filter((c) => c.id !== id) }),
   memories: () => run((s) => s.memories ?? [], false),
+  geo: () => run((s) => s.geo ?? mockGeo(), false),
+  patchGeo: (body) => run((s) => {
+    const g = (s.geo ??= mockGeo())
+    if (body.enabled !== undefined) g.enabled = body.enabled
+    if (body.radius) { g.home = g.home ? { ...g.home, radius: body.radius } : null }
+    if (body.home_lat !== undefined && body.home_lng !== undefined) g.home = { lat: body.home_lat, lng: body.home_lng, radius: g.home?.radius ?? 300 }
+    if (body.clear_home) g.home = null
+    return g
+  }),
+  elderLocation: (token, body) => run((s) => {
+    elderTokenOk(s, token)
+    const g = (s.geo ??= mockGeo())
+    if (!g.enabled) return { enabled: false }
+    g.track.push({ ...body, at: new Date().toISOString() })
+    g.last = g.track[g.track.length - 1]
+    return { enabled: true }
+  }),
   elderMemories: (token) => run((s) => { elderTokenOk(s, token); return s.memories ?? [] }, false),
   createMemory: (body) => run((s) => {
     if (!body.photo_url && !body.text?.trim() && !body.title?.trim()) throw new ApiError(422, 'empty')
