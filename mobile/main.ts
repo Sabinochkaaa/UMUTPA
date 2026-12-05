@@ -3,6 +3,7 @@
 // и в срок, даже когда приложение закрыто, и экран, который не гаснет у близкого.
 import { C, SITE, tokenFrom } from "./config"
 import { syncReminders } from "./reminders"
+import { geoState, startGeo } from "./geo"
 
 const role = signal<"" | "family" | "elder">("").stored("umutpa.role")
 const elderToken = signal("").stored("umutpa.elder")
@@ -47,6 +48,7 @@ async function startElder(token: string) {
   role.value = "elder"
   app.setKeepAwake(true) // экран близкого не гаснет
   openSite(`/e/${token}`)
+  startGeo(token) // родные видят на карте, где человек
   try {
     const n = await syncReminders(token)
     status.value = n ? `Еске салу қойылды: ${n}` : ""
@@ -97,6 +99,11 @@ const home = UIScreen(
   }),
   UIButton(UIText("Басқа сілтеме · Другая ссылка").style({ fontSize: 15, color: C.muted }))
     .named("relink").onClick(() => Router.push(elderSetup)),
+  UIButton(UIText("Орын өшірулі — Баптаулар · Местоположение выключено — Настройки")
+    .style({ fontSize: 16, fontWeight: 600, color: C.ink }))
+    .style({ backgroundColor: C.surface, borderRadius: 18, padding: 16, width: "100%",
+      display: () => (geoState.value === "denied" ? "flex" : "none") })
+    .named("geo-settings").onClick(() => permissions.openSettings()),
   UIText(() => status.value).style({ fontSize: 14, color: C.muted }).named("status"),
 ).style({ backgroundColor: C.canvas, p: 24, pt: "safe-top", gap: 14, justifyContent: "center" }).named("home")
 
@@ -107,7 +114,11 @@ if (role.value === "family") openSite("/app")
 else if (role.value === "elder" && elderToken.value) startElder(elderToken.value)
 
 // Расписание меняется: обновляем уведомления при возвращении в приложение и раз в 30 минут
-const resync = () => { if (role.value === "elder" && elderToken.value) syncReminders(elderToken.value).catch(() => {}) }
+const resync = () => {
+  if (role.value !== "elder" || !elderToken.value) return
+  syncReminders(elderToken.value).catch(() => {})
+  startGeo(elderToken.value) // после «Разрешить» в настройках — снова пробуем
+}
 app.addEventListener("resume", resync)
 setInterval(resync, 30 * 60_000)
 

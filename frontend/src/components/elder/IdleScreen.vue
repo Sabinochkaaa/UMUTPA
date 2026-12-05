@@ -1,18 +1,27 @@
 <script setup lang="ts">
 // 3.2 Ожидание: часы, день недели и часть дня словами, что дальше, что уже сделано.
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useClock } from '../../composables/elder/useClock'
-import { BookHeart, Check, ChevronRight, Clock, MapPinned, MessageCircleQuestion, MessagesSquare, Phone, Pill, Users } from 'lucide-vue-next'
+import { BookHeart, Check, ChevronRight, Clock, MapPin, MapPinned, MessageCircleQuestion, MessagesSquare, Phone, Pill, Users } from 'lucide-vue-next'
 import type { Card } from '../../api/types'
 import { useElder } from '../../composables/elder/useElder'
 import { localParts } from '../../lib/time'
+import { inAppBrowser, type GeoState } from '../../composables/elder/useElderGeo'
 import ElderLayout from './ElderLayout.vue'
 import ElderButton from './ElderButton.vue'
 
-defineProps<{ face?: Card | null }>()
-defineEmits<{ check: []; who: [id?: number]; about: []; sos: []; lost: []; companion: [mode: 'ask' | 'talk'] }>()
+const props = defineProps<{ face?: Card | null; geo?: GeoState }>()
+const emit = defineEmits<{ geo: []; check: []; who: [id?: number]; about: []; sos: []; lost: []; companion: [mode: 'ask' | 'talk'] }>()
 const { poll, tz, t, dateLine, hm, relationWord } = useElder()
 const now = useClock(5_000)
+// семья включила карту, а точки не уходят: большая кнопка «разрешить» и подсказка, что делать
+const geoOff = computed(() => !!props.geo && props.geo !== 'off' && props.geo !== 'ok')
+const inApp = inAppBrowser()
+const help = ref(false)
+function allowGeo() {
+  if (props.geo === 'denied') help.value = !help.value
+  emit('geo') // снова спросить: если запрет снят в настройках — сразу заработает
+}
 const clock = computed(() => localParts(now.value, tz.value).time)
 
 // Не больше трёх последних строк: кнопки остаются на своих местах внизу
@@ -49,6 +58,27 @@ const rows = computed(() => {
         <span class="block text-elder-title font-bold leading-tight tracking-[-0.02em]">{{ t('elder.lost') }}</span>
       </span>
     </button>
+
+    <!-- геопозиция не уходит родным -->
+    <section v-if="geoOff" class="mb-4 rounded-card bg-surface p-5 shadow-soft" data-test="geo">
+      <p class="flex items-center gap-3 text-elder-body font-semibold">
+        <MapPin :size="32" :stroke-width="2.5" class="shrink-0 text-coral-ink" aria-hidden="true" />
+        {{ geo === 'asking' ? t('elder.geo_asking') : t('elder.geo_off') }}
+      </p>
+      <p v-if="inApp" class="mt-2 text-elder-body text-muted" data-test="geo-inapp">{{ t('elder.geo_inapp') }}</p>
+      <button
+        v-if="geo !== 'asking'" type="button" data-test="geo-allow"
+        class="press mt-3 min-h-16 w-full rounded-card bg-ink px-5 text-elder-body font-bold text-white"
+        @click="allowGeo"
+      >
+        {{ t('elder.geo_allow') }}
+      </button>
+      <ol v-if="geo === 'denied' && help" class="mt-3 list-decimal space-y-2 pl-6 text-elder-body text-muted" data-test="geo-help">
+        <li>{{ t('elder.geo_help_ios') }}</li>
+        <li>{{ t('elder.geo_help_android') }}</li>
+        <li>{{ t('elder.geo_help_reload') }}</li>
+      </ol>
+    </section>
 
     <!-- дело через 10 / 5 минут -->
     <section v-if="poll?.soon" class="mb-4 flex items-center gap-4 rounded-card bg-amber p-5 text-amber-ink shadow-soft" role="status" data-test="soon">
