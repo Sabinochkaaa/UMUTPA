@@ -12,7 +12,7 @@ import os
 import uuid
 from pathlib import Path
 
-from .openai_client import Models, ai_enabled, client
+from .openai_client import Models, ai_enabled, breaker, client
 
 log = logging.getLogger("ai")
 
@@ -32,7 +32,7 @@ VOICE_INSTRUCTIONS = {
 async def synthesize(text: str, lang: str, timeout: float = 25.0) -> bytes | None:
     """mp3 или None, если ключа нет или сервис не ответил (тогда экран говорит
     голосом браузера, а напоминание всё равно показывается)."""
-    if not ai_enabled() or not text.strip():
+    if not ai_enabled() or not text.strip() or not breaker.allow():
         return None
     try:
         resp = await client().audio.speech.create(
@@ -44,9 +44,11 @@ async def synthesize(text: str, lang: str, timeout: float = 25.0) -> bytes | Non
             speed=0.9,
             timeout=timeout,
         )
+        breaker.record_success()
         return resp.content
-    except Exception as exc:  # noqa: BLE001
-        log.warning("tts failed: %s", exc)
+    except Exception as exc:
+        breaker.record_failure()
+        log.warning("tts failed: %s", type(exc).__name__)
         return None
 
 
