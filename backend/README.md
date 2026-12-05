@@ -1,6 +1,6 @@
 # Umutpa backend
 
-FastAPI + PostgreSQL (Supabase) + APScheduler + aiogram + OpenAI. Источник истины по API и данным — `docs/spec/TZ_v4.md`.
+FastAPI + PostgreSQL (Supabase) + APScheduler + Telegram Bot API + OpenAI. Источник истины по API и данным — `docs/spec/TZ_v4.md`.
 
 ## Быстрый старт
 
@@ -26,7 +26,27 @@ app/
   repositories/  доступ к БД (только параметризованные запросы ORM)
   db/            engine, сессия-на-запрос, модели
   agents/        ИИ-агенты (чистые функции, без БД)
-  bot/           aiogram: команды, кнопки, тексты
+  bot/           тексты бота (обработчик webhook — services/bot.py)
 ```
 
-Подробности: `docs/architecture.md`, эксплуатация: `docs/runbook.md`.
+Подробности: [архитектура](../docs/architecture.md), [эксплуатация и деплой](../docs/runbook.md),
+[безопасность](../docs/security.md), [персональные данные](../docs/privacy-and-data-flow.md),
+[изменения API](../docs/api-changes.md), [OpenAPI](../docs/openapi.json).
+
+## Тесты
+
+Интеграционные тесты (`-m db`) применяют миграции к `TEST_DATABASE_URL` и подключаются
+ролью `app_backend`, то есть через RLS. Роли базы нужен `CREATEROLE` (в CI — суперпользователь контейнера).
+
+```bash
+uv run pytest -q --cov=app            # всё, порог покрытия в CI — 80%
+uv run pytest -q -m "not db"          # без базы
+uv run python -m scripts.export_openapi   # обновить docs/openapi.json после изменения API
+```
+
+## Полезное
+
+```bash
+uv run python -m app.core.crypto       # ключ для FIELD_ENCRYPTION_KEYS
+SEED_DEMO=1 uv run python -m scripts.seed_demo   # демо-семья, код 7K2Q9M (не в production)
+```
