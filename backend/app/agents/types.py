@@ -31,6 +31,7 @@ class Family:
     offline_minutes: int = 5
     demo_mode: bool = False
     demo_miss_seconds: int = 20
+    voice: str = ""                 # голос озвучки (services.tts.VOICES), "" — по умолчанию
 
     @property
     def zone(self) -> ZoneInfo:

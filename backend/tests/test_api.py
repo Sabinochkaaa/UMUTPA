@@ -58,7 +58,8 @@ async def tick(env: Env) -> dict[str, Any]:
 async def sql(query: str, **params: Any) -> list[Any]:
     engine = create_async_engine(TEST_DATABASE_URL)
     async with engine.begin() as conn:
-        rows = (await conn.execute(text(query), params)).all()
+        res = await conn.execute(text(query), params)
+        rows = res.all() if res.returns_rows else []
     await engine.dispose()
     return list(rows)
 
@@ -121,6 +122,20 @@ class TestFamilyAndAuth:
         r = await env.client.post("/api/auth/telegram/link", json={"init_data": init_data(env, 555),
                                                                     "code": other["code"]})
         assert r.status_code == 409
+
+    async def test_voice_choice_drops_old_audio(self, env: Env) -> None:
+        fam = await new_family(env)
+        r = await env.client.get("/api/voices", headers=fam["h"])
+        assert [v["id"] for v in r.json()] == ["matilda", "lily", "brian", "abyl"]
+        assert {v["gender"] for v in r.json()} == {"female", "male"}
+        await new_task(env, fam)
+        await sql("UPDATE tasks SET audio_key = '1/audio/old.mp3', repeat_audio_key = '1/audio/old2.mp3'")
+        r = await env.client.patch("/api/family", json={"voice": "brian"}, headers=fam["h"])
+        assert r.status_code == 200 and r.json()["voice"] == "brian"
+        (row,) = await sql("SELECT audio_key, repeat_audio_key FROM tasks")
+        assert row.audio_key is None and row.repeat_audio_key is None
+        r = await env.client.patch("/api/family", json={"voice": "robot"}, headers=fam["h"])
+        assert r.status_code == 422
 
     async def test_link_claims_relative_with_same_name(self, env: Env) -> None:
         """Айгүл завела семью на сайте, потом открыла бота: это она же, а не второй родственник."""

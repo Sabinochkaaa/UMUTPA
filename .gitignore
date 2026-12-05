@@ -50,3 +50,4 @@ backend/media/
 .coverage
 coverage.xml
 htmlcov/
+voice-samples/

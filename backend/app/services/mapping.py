@@ -11,7 +11,7 @@ def family(f: m.Family) -> at.Family:
         id=f.id, elder_name=f.elder_name, language=f.language, tz=f.tz, notes=f.notes or "",
         last_seen_at=f.last_seen_at, miss_minutes_urgent=f.miss_minutes_urgent,
         miss_minutes_normal=f.miss_minutes_normal, offline_minutes=f.offline_minutes,
-        demo_mode=f.demo_mode, demo_miss_seconds=f.demo_miss_seconds,
+        demo_mode=f.demo_mode, demo_miss_seconds=f.demo_miss_seconds, voice=f.voice or "",
     )
 
 

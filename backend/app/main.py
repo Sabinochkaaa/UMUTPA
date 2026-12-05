@@ -11,8 +11,8 @@ from contextlib import asynccontextmanager
 from datetime import timedelta
 from pathlib import Path
 
-from fastapi import FastAPI
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from app.api import health
@@ -152,6 +152,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(cabinet.router)
     app.include_router(elder.router)
     app.include_router(ops.router)
+
+    @app.get("/media/_dev/{key:path}", include_in_schema=False, response_model=None)
+    async def dev_media(key: str, request: Request) -> Response:
+        # Локальная разработка: файлы из MemoryStorage. С Supabase Storage (staging/production) — всегда 404.
+        storage = request.app.state.storage
+        obj = storage.objects.get(key) if isinstance(storage, MemoryStorage) else None
+        if obj is None:
+            return JSONResponse(error_body(404, "not_found", "Не найдено"), status_code=404)
+        return Response(obj[0], media_type=obj[1])
 
     _mount_frontend(app, Path(settings.frontend_dist_dir))
     return app

@@ -149,7 +149,7 @@ async def prepare_task(family: Family, task: Task, *, keep_phrase: bool = False)
         phrase, repeat, ai = p.phrase, p.repeat_phrase, p.ai
     lang = texts.lang_or_default(family.language)
     audio, repeat_audio = await asyncio.gather(
-        synthesize_to_media(phrase, lang), synthesize_to_media(repeat, lang)
+        synthesize_to_media(phrase, lang, voice=family.voice), synthesize_to_media(repeat, lang, voice=family.voice)
     )
     return Prepared(phrase, repeat, audio, repeat_audio, ai)
 
@@ -351,7 +351,8 @@ async def handle_voice(family: Family, audio: bytes, filename: str, event: Event
     result = decide(intent, family, event, task, tasks, events_today, now)
     result.heard = heard
     if speak:
-        result.answer_audio_url = await synthesize_to_media(result.answer.replace("\n", ". "), lang, timeout=8)
+        result.answer_audio_url = await synthesize_to_media(result.answer.replace("\n", ". "), lang, timeout=8,
+                                                             voice=family.voice)
     return result
 
 

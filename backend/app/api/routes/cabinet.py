@@ -15,7 +15,7 @@ from app.services import cards, drafts, events, schedule, tasks
 from app.services import family as family_service
 from app.services import reports as report_service
 from app.services.media import media_family_id
-from app.services.tts import synthesize_to_media
+from app.services.tts import VOICES, synthesize_to_media
 
 router = APIRouter(prefix="/api", tags=["cabinet"])
 NO_CONTENT = Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -118,11 +118,18 @@ async def reject_draft(draft_id: int, ctx: CabinetCtx) -> s.DraftOut:
     return drafts.out(await drafts.reject(ctx, draft_id))
 
 
+@router.get("/voices", response_model=list[s.VoiceOut])
+async def voices(ctx: CabinetCtx) -> list[s.VoiceOut]:
+    """Четыре голоса озвучки на выбор семьи: PATCH /api/family {voice}."""
+    return [s.VoiceOut(id=k, name=v["name"], gender=v["gender"]) for k, v in VOICES.items()]  # type: ignore[arg-type]
+
+
 @router.post("/tts/preview", response_model=s.AudioUrlOut, dependencies=[Depends(limit("voice"))])
 async def preview_phrase(body: s.PreviewIn, ctx: CabinetCtx) -> s.AudioUrlOut:
     token = media_family_id.set(ctx.family.id)
     try:
-        key = await synthesize_to_media(body.text, ctx.family.language, timeout=15)
+        key = await synthesize_to_media(body.text, ctx.family.language, timeout=15,
+                                        voice=body.voice or ctx.family.voice)
     finally:
         media_family_id.reset(token)
     return s.AudioUrlOut(audio_url=await ctx.media.url(key))

@@ -155,6 +155,9 @@ async def patch(ctx: FamilyCtx, body: s.FamilyPatchIn) -> s.FamilyOut:
         me.language = data.pop("ui_language")
     if "phone" in data:
         me.phone = data.pop("phone") or None
+    if data.get("voice") and data["voice"] != f.voice:
+        f.voice = data.pop("voice")
+        await drop_audio(ctx)
     for key in ("elder_name", "language", "tz", "notes", "miss_minutes_urgent", "miss_minutes_normal",
                 "offline_minutes", "demo_mode"):
         if key in data and data[key] is not None:
@@ -162,6 +165,20 @@ async def patch(ctx: FamilyCtx, body: s.FamilyPatchIn) -> s.FamilyOut:
     await ctx.repo.audit(action="family.update", actor_type="relative", actor_id=me.id, family_id=f.id,
                          meta={"fields": sorted(body.model_dump(exclude_unset=True))})
     return await view(ctx)
+
+
+async def drop_audio(ctx: FamilyCtx) -> None:
+    """Сменился голос: старые mp3 удаляем, новые озвучатся при ближайшем показе
+    (tasks.ensure_audio, cards.speak). Записанный голос родственника не трогаем."""
+    keys: list[str | None] = []
+    for t in await ctx.repo.tasks(ctx.family.id):
+        keys += [t.audio_key, t.repeat_audio_key]
+        t.audio_key = t.repeat_audio_key = None
+    for c in await ctx.repo.cards(ctx.family.id):
+        if not c.voice_recorded:
+            keys.append(c.audio_key)
+            c.audio_key = None
+    await ctx.media.delete(*keys)
 
 
 async def rotate_elder_link(ctx: FamilyCtx) -> s.FamilyOut:

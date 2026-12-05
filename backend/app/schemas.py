@@ -114,6 +114,7 @@ class FamilyPatchIn(In):
     miss_minutes_normal: Annotated[int, Field(ge=1, le=240)] | None = None
     offline_minutes: Annotated[int, Field(ge=1, le=240)] | None = None
     demo_mode: bool | None = None
+    voice: Voice | None = None
     ui_language: UiLang | None = None
     phone: Annotated[str, Field(max_length=20)] | None = None
 
@@ -224,8 +225,18 @@ class SuggestPhraseIn(In):
     about: Annotated[str, Field(max_length=200)] = ""
 
 
+Voice = Literal["matilda", "lily", "brian", "abyl"]
+
+
 class PreviewIn(In):
     text: Annotated[str, Field(min_length=1, max_length=200)]
+    voice: Voice | None = None  # прослушать фразу другим голосом до смены голоса семьи
+
+
+class VoiceOut(Out):
+    id: str
+    name: str
+    gender: Literal["female", "male"]
 
 
 # ---------------------------------------------------------------- выход
@@ -269,6 +280,7 @@ class FamilyOut(Out):
     miss_minutes_normal: int
     offline_minutes: int
     demo_mode: bool
+    voice: str
     relatives: list[RelativeOut]
     me: RelativeOut
 

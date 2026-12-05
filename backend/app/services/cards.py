@@ -27,7 +27,7 @@ async def speak(ctx: FamilyCtx, c: m.PeopleCard) -> None:
         return
     token = media_family_id.set(ctx.family.id)
     try:
-        key = await synthesize_to_media(c.phrase, ctx.family.language, timeout=15)
+        key = await synthesize_to_media(c.phrase, ctx.family.language, timeout=15, voice=ctx.family.voice)
     finally:
         media_family_id.reset(token)
     if key is not None:

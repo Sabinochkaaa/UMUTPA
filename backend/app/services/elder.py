@@ -119,7 +119,8 @@ async def check(ctx: FamilyCtx) -> s.ElderCheckOut:
                               [mapping.event(e) for e in today_events], ctx.now)
     token = media_family_id.set(ctx.family.id)
     try:  # казахского голоса в браузере обычно нет: озвучиваем сами, при сбое экран скажет текст сам
-        key = await synthesize_to_media(text.replace("\n", ". "), ctx.family.language, timeout=8)
+        key = await synthesize_to_media(text.replace("\n", ". "), ctx.family.language, timeout=8,
+                                        voice=ctx.family.voice)
     finally:
         media_family_id.reset(token)
     return s.ElderCheckOut(text=text, audio_url=await ctx.views.url(key))

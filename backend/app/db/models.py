@@ -85,6 +85,7 @@ class Family(TimestampMixin, Base):
     miss_minutes_normal: Mapped[int] = mapped_column(SmallInteger, default=30)
     offline_minutes: Mapped[int] = mapped_column(SmallInteger, default=5)
     demo_mode: Mapped[bool] = mapped_column(Boolean, default=False)
+    voice: Mapped[str | None] = mapped_column(String(20))  # голос озвучки (services.tts.VOICES)
     demo_miss_seconds: Mapped[int] = mapped_column(SmallInteger, default=20)
     consent_at: Mapped[datetime | None] = mapped_column(TZ)  # согласие на обработку данных
 

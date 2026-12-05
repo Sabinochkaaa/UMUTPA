@@ -254,10 +254,10 @@ def test_demo_report_patterns():
 def test_med_check_one_line_per_medicine():
     """«Напомнить сейчас» создаёт второе событие той же таблетки: ответ один, по последнему приёму."""
     from datetime import datetime, timezone
+    from datetime import time as dtime
 
     from app.agents import reminder
     from app.agents.types import Event, Family, Task
-    from datetime import time as dtime
 
     fam = Family(id=1, elder_name="Сәуле апа", language="kk", tz="Asia/Almaty")
     morning = Task(1, "med", "Қысым дәрісі", dtime(9, 0), {"type": "daily"})
@@ -272,3 +272,25 @@ def test_med_check_one_line_per_medicine():
     lines = out.splitlines()
     assert len(lines) == 2
     assert "15:01" in lines[0] and "9:05" not in out
+
+
+async def test_tts_prefers_elevenlabs_and_falls_back(monkeypatch):
+    from app.services import tts
+
+    calls = []
+
+    async def fake_el(text, lang, voice, timeout):
+        calls.append((lang, tts.voice_key(voice)))
+        return b"ID3el"
+
+    monkeypatch.setattr(tts, "_elevenlabs", fake_el)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    assert await tts.synthesize("Сәуле апа", "kk", voice="brian") == b"ID3el"
+    assert calls == [("kk", "brian")]
+    assert tts.voice_key("nobody") == "matilda" and tts.voice_key("LILY") == "lily"
+
+    async def down(*a, **k):
+        return None
+
+    monkeypatch.setattr(tts, "_elevenlabs", down)
+    assert await tts.synthesize("Сәуле апа", "kk") is None  # нет ни ElevenLabs, ни OpenAI: голос браузера
