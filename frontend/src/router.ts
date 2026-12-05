@@ -17,6 +17,7 @@ const app: RouteRecordRaw[] = [
   { path: 'map', component: () => import('./pages/app/MapPage.vue') },
   { path: 'memories', component: () => import('./pages/app/MemoriesPage.vue'), meta: { nested: true } },
   { path: 'report', component: () => import('./pages/app/ReportPage.vue') },
+  { path: 'doctor', component: () => import('./pages/app/DoctorPage.vue'), meta: { nested: true } },
   { path: 'family', component: () => import('./pages/app/FamilyPage.vue'), meta: { nested: true } },
 ]
 
@@ -31,6 +32,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/e/:token/who', component: () => import('./pages/elder/WhoPage.vue') },
   { path: '/e/:token/me', component: () => import('./pages/elder/AboutPage.vue') },
   { path: '/e/:token/lost', component: () => import('./pages/elder/LostPage.vue') },
+  { path: '/e/:token/talk', component: () => import('./pages/elder/CompanionPage.vue') },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
 

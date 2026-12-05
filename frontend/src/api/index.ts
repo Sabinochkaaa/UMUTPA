@@ -4,7 +4,7 @@
 
 import type {
   AuthResult, Card, CodeLogin, Draft, DraftTask, ElderCheck, ElderPoll, ElderVoiceResult, EmailTicket, Family,
-  Geo, GeoPatch, Memory, MemoryInput, NeedCode, Report, WhoResult, ScheduleItem, Task, TaskEvent, Today, UiLang, Lang, Voice, VoiceId, LostResult,
+  Geo, GeoPatch, Memory, MemoryInput, NeedCode, Report, WhoResult, ScheduleItem, Task, TaskEvent, Today, UiLang, Lang, Voice, VoiceId, LostResult, CompanionMode, CompanionResult, CompanionTurn, Insights, Talk,
 } from './types'
 
 import { ApiError } from './errors'
@@ -83,6 +83,9 @@ export interface Api {
   deleteMemory(id: number): Promise<void>
   elderSos(token: string): Promise<{ notified: number }>
   elderLost(token: string, body: { lat?: number; lng?: number; accuracy?: number }): Promise<LostResult>
+  elderCompanion(token: string, mode: CompanionMode, input: { audio?: Blob; text?: string; history?: CompanionTurn[]; memoryId?: number | null }): Promise<CompanionResult>
+  talks(days?: number): Promise<Talk[]>
+  insights(lang: UiLang): Promise<Insights>
 }
 
 // ---------------------------------------------------------------- HTTP
@@ -183,6 +186,16 @@ const httpApi: Api = {
   deleteMemory: (id) => http('DELETE', `/api/memories/${id}`),
   elderSos: (t) => http('POST', `/api/elder/${t}/sos`),
   elderLost: (t, body) => http('POST', `/api/elder/${t}/lost`, body),
+  elderCompanion: (t, mode, input) => {
+    const f = input.audio ? form('audio', input.audio, `question.${ext(input.audio)}`) : new FormData()
+    f.append('mode', mode)
+    if (input.text) f.append('text', input.text)
+    if (input.history?.length) f.append('history', JSON.stringify(input.history.slice(-6)))
+    if (input.memoryId) f.append('memory_id', String(input.memoryId))
+    return http('POST', `/api/elder/${t}/companion`, f)
+  },
+  talks: (days = 7) => http('GET', `/api/talks?days=${days}`),
+  insights: (lang) => http('GET', `/api/insights?lang=${lang}`),
 }
 
 export const MOCK = import.meta.env.VITE_API_MOCK === '1'

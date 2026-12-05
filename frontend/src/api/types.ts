@@ -258,3 +258,37 @@ export interface LostResult {
   home: { lat: number; lng: number; radius: number } | null
   calls: { name: string; relation: string; phone: string }[]
 }
+
+/** Агент-собеседник на экране близкого: вопрос («какой сегодня день?») или разговор по воспоминаниям. */
+export type CompanionMode = 'ask' | 'talk'
+export interface CompanionTurn { who: 'elder' | 'agent'; text: string }
+export interface CompanionResult {
+  heard: string | null
+  answer: string
+  audio_url: string | null
+  known: boolean
+  topic: string
+  distress: boolean
+  memory: { id: number; title: string; year: number | null; photo_url: string | null } | null
+}
+export interface Talk { at: string; mode: CompanionMode; said: string; answer: string; topic: string; known: boolean; distress: boolean }
+
+/** Сводка для врача за 30 дней и «Ранние признаки». */
+export interface InsightSignal { kind: string; text: string; before: number | null; now: number | null }
+export interface Insights {
+  start: string
+  end: string
+  tasks: { title: string; total: number; done: number; late: number; missed: number; rate: number }[] // rate — %
+  total: number
+  done: number
+  late: number
+  missed: number
+  by_relative: number
+  weeks: { start: string; total: number; done: number; missed: number; late: number; delay_min: number | null; questions: number; distress: number; outside: number }[]
+  signals: InsightSignal[]
+  frequent: { text: string; count: number }[]
+  summary: string
+  questions: string[]
+  disclaimer: string
+  ai: boolean
+}

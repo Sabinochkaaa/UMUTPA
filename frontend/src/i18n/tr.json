@@ -73,7 +73,9 @@
     "lost_sent": "Aileniz nerede olduğunuzu biliyor. Bu ekranı yanınızdaki kişiye gösterin.",
     "lost_nobody": "Mesaj gitmedi. Bu ekranı yanınızdaki kişiye gösterin ve aramasını isteyin.",
     "lost_route": "Eve giden yol",
-    "lost_call": "Ara: {name}"
+    "lost_call": "Ara: {name}",
+    "ask": "Sor",
+    "talk": "Sohbet"
   },
   "about": {
     "other": "Diğer"
@@ -83,6 +85,21 @@
     "p_help": "Hafıza sorunum var ve evimin yolunu bulamıyorum. Lütfen bana yardım edin.",
     "p_addr": "Adresim",
     "p_call": "Lütfen ailemi arayın"
+  },
+  "companion": {
+    "ask_title": "Bana sorun",
+    "talk_title": "Sohbet edelim",
+    "ask_hint": "Basın ve sesli sorun ya da bir soru seçin.",
+    "talk_hint": "Basın ve anlatın.",
+    "speak": "Sesli sor",
+    "answer": "Sesli cevapla",
+    "stop": "Tamam",
+    "q_day": "Bugün günlerden ne?",
+    "q_med": "İlacımı içtim mi?",
+    "q_next": "Sırada ne var?",
+    "q_who": "Bana kim gelecek?",
+    "t_more": "Biraz daha anlatın",
+    "t_other": "Başka bir anı"
   },
   "weekday": {
     "1": "Pazartesi",

@@ -246,6 +246,11 @@ function lost() {
   void router.push(`/e/${elder.token.value}/lost`)
 }
 
+function companion(m: 'ask' | 'talk') {
+  audio.stop()
+  void router.push({ path: `/e/${elder.token.value}/talk`, query: { m } })
+}
+
 function about() {
   audio.stop()
   void router.push(`/e/${elder.token.value}/me`)
@@ -341,5 +346,5 @@ onBeforeUnmount(() => {
     </template>
   </MessageScreen>
 
-  <IdleScreen v-else :face="face" @check="check" @who="who" @about="about" @sos="sos" @lost="lost" />
+  <IdleScreen v-else :face="face" @check="check" @who="who" @about="about" @sos="sos" @lost="lost" @companion="companion" />
 </template>
