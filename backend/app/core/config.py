@@ -7,6 +7,9 @@ production все секреты обязательны, `PUBLIC_BASE_URL` то�
 
 from __future__ import annotations
 
+import base64
+import hashlib
+import hmac
 import re
 from enum import StrEnum
 from functools import lru_cache
@@ -114,6 +117,19 @@ class Settings(BaseSettings):
             return [o.strip() for o in v.split(",") if o.strip()]
         return v
 
+    @field_validator("database_url", "direct_database_url", mode="before")
+    @classmethod
+    def _asyncpg_scheme(cls, v: object) -> object:
+        """Строку из Supabase можно вставить как есть: postgres(ql):// → postgresql+asyncpg://."""
+        if isinstance(v, str):
+            v = v.strip()
+            if not v:
+                return None
+            for prefix in ("postgresql://", "postgres://"):
+                if v.startswith(prefix):
+                    return "postgresql+asyncpg://" + v[len(prefix):]
+        return v
+
     @field_validator("field_encryption_keys", mode="before")
     @classmethod
     def _split_keys(cls, v: object) -> object:
@@ -166,6 +182,11 @@ class Settings(BaseSettings):
         if not self.is_deployed:
             return self
         problems: list[str] = []
+        if self.telegram_webhook_secret is None and self.jwt_secret is not None:
+            # Не задан отдельно — выводим из JWT_SECRET (HMAC): 43 символа [A-Za-z0-9_-], в логи не попадает.
+            digest = hmac.new(self.jwt_secret.get_secret_value().encode(), b"telegram-webhook-secret",
+                              hashlib.sha256).digest()
+            self.telegram_webhook_secret = SecretStr(base64.urlsafe_b64encode(digest).decode().rstrip("="))
         required: dict[str, object] = {
             "OPENAI_API_KEY": self.openai_api_key,
             "TELEGRAM_BOT_TOKEN": self.telegram_bot_token,

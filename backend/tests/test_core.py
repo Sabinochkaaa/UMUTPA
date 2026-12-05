@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from pathlib import Path
 
 import pytest
@@ -44,10 +45,25 @@ class TestSettings:
         assert s.ssl_required is True
 
     @pytest.mark.parametrize("missing", ["openai_api_key", "telegram_bot_token", "jwt_secret",
-                                         "telegram_webhook_secret", "supabase_service_key"])
+                                         "supabase_service_key"])
     def test_production_refuses_missing_secret(self, missing: str) -> None:
         with pytest.raises(ValidationError, match="Небезопасное окружение"):
             make_settings(**deployed(**{missing: None}))
+
+    def test_webhook_secret_derived_from_jwt_secret(self) -> None:
+        a = make_settings(**deployed(telegram_webhook_secret=None))
+        b = make_settings(**deployed(telegram_webhook_secret=None))
+        assert a.telegram_webhook_secret is not None and b.telegram_webhook_secret is not None
+        value = a.telegram_webhook_secret.get_secret_value()
+        assert value == b.telegram_webhook_secret.get_secret_value()
+        assert re.fullmatch(r"[A-Za-z0-9_-]{43}", value)
+        assert value not in repr(a)
+
+    def test_plain_postgres_urls_use_asyncpg(self) -> None:
+        s = make_settings(**deployed(database_url="postgresql://u:p@db.example:5432/postgres",
+                                     direct_database_url="postgres://o:p@db.example:5432/postgres"))
+        assert str(s.database_url).startswith("postgresql+asyncpg://u:p@db.example")
+        assert s.migrations_database_url.startswith("postgresql+asyncpg://o:p@db.example")
 
     def test_production_requires_https(self) -> None:
         with pytest.raises(ValidationError, match="https"):
