@@ -134,7 +134,9 @@ class Settings(BaseSettings):
     )
     supabase_storage_bucket: str = "media"
 
-    resend_api_key: SecretStr | None = None  # письма: код входа и оповещения без Telegram
+    resend_api_key: SecretStr | None = Field(  # письма: код входа и оповещения без Telegram
+        default=None, validation_alias=AliasChoices("RESEND_API_KEY", "RESEND_EMAIL", "RESEND_KEY")
+    )
     email_from: str = "Umutpa <onboarding@resend.dev>"
 
     sentry_dsn: SecretStr | None = None
