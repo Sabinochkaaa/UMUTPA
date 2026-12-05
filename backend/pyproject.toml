@@ -1,4 +1,92 @@
+[project]
+name = "umutpa-backend"
+version = "0.1.0"
+description = "Backend: помощник для людей с деменцией и их близких (FastAPI, PostgreSQL, Telegram, OpenAI)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "sqlalchemy[asyncio]>=2.0.36",
+    "asyncpg>=0.30",
+    "alembic>=1.14",
+    "structlog>=24.4",
+    "sentry-sdk>=3.0",
+    "openai>=3.65",
+    "tzdata",
+    "pyjwt>=2.10",
+    "apscheduler>=3.11,<4",
+    "httpx>=0.28",
+    "python-multipart>=0.0.20",
+    "cryptography>=44",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "pytest-cov>=6.0",
+    "httpx>=0.28",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "pre-commit>=4.0",
+    "pip-audit>=2.7",
+    "aiogram>=3.15",
+]
+
+[tool.uv]
+package = false
+
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+asyncio_mode = "auto"
+markers = ["db: интеграционные тесты с PostgreSQL (TEST_DATABASE_URL)"]
 asyncio_default_fixture_loop_scope = "function"
+filterwarnings = ["error::RuntimeWarning"]
+
+[tool.coverage.run]
+source = ["app"]
+branch = true
+concurrency = ["greenlet", "thread"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+src = ["."]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "S", "UP", "ASYNC", "BLE", "SIM", "RUF", "PT", "TID", "DTZ"]
+ignore = [
+    "RUF001", "RUF002", "RUF003",  # кириллица в строках и комментариях — норма для проекта
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "DTZ", "PT018", "SIM117", "E501", "UP017", "PT006", "ASYNC", "S311"]
+# ИИ-слой написан до каркаса; приводится к строгим правилам постепенно (см. docs/api-changes.md)
+"app/agents/**" = ["E501", "DTZ", "BLE001", "SIM", "RUF", "UP", "B", "TID252", "ASYNC109"]
+"app/bot/**" = ["E501", "RUF", "TID252"]
+"app/services/{openai_client,stt,tts}.py" = ["BLE001", "TID252", "ASYNC109", "E501"]
+"app/demo_data.py" = ["E501", "DTZ"]
+"alembic/versions/**" = ["E501", "W291", "S608", "UP031"]
+"scripts/**" = ["E501", "S", "BLE001", "DTZ", "T20", "PT018", "UP017"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+warn_unused_ignores = false
+
+[[tool.mypy.overrides]]
+# ИИ-слой: strict включается после рефакторинга (аудит, п. 17)
+module = ["app.agents.*", "app.services.*", "app.bot.*", "app.demo_data", "scripts.*"]
+strict = false
+disallow_untyped_defs = false
+disallow_any_generics = false
+warn_return_any = false
+check_untyped_defs = true
+
+[[tool.mypy.overrides]]
+module = ["apscheduler.*"]
+ignore_missing_imports = true

@@ -15,7 +15,7 @@ from datetime import date, datetime, timedelta
 from typing import Literal
 
 from ..bot import texts as bt
-from ..services.openai_client import strict_object, structured, with_fallback
+from ..services.openai_client import data_field, strict_object, structured, with_fallback
 from . import texts
 from .types import Event, Family, PhoneOutage, Relative, Task
 
@@ -127,9 +127,9 @@ def find_patterns(family: Family, tasks: dict[int, Task], events: list[Event], t
         end = o.end or now
         minutes = int((end - o.start).total_seconds() // 60)
         if minutes >= 15 and _local_date(o.start, family) >= week_start:
-            s, e = o.start.astimezone(family.zone), end.astimezone(family.zone)
+            s_loc, e_loc = o.start.astimezone(family.zone), end.astimezone(family.zone)
             out.append(Pattern("offline", None, None, minutes,
-                               f"{s.date().isoformat()} {texts.fmt_hhmm(s)}–{texts.fmt_hhmm(e)}"))
+                               f"{s_loc.date().isoformat()} {texts.fmt_hhmm(s_loc)}–{texts.fmt_hhmm(e_loc)}"))
     order = {"missed_streak": 0, "offline": 1, "late": 2, "no_misses": 3}
     return sorted(out, key=lambda p: (order[p.kind], -p.count))
 
@@ -217,7 +217,7 @@ def _facts(family: Family, report: Report, now: datetime) -> dict:
 async def summarize(family: Family, report: Report, lang: str, now: datetime) -> str | None:
     lang = lang if lang in texts.LANGS else "ru"
     facts = _facts(family, report, now)
-    key = hashlib.sha1(json.dumps([family.id, lang, facts], ensure_ascii=False, sort_keys=True)
+    key = hashlib.sha256(json.dumps([family.id, lang, facts], ensure_ascii=False, sort_keys=True)
                        .encode()).hexdigest()
     if key in _cache:
         return _cache[key]
@@ -225,7 +225,7 @@ async def summarize(family: Family, report: Report, lang: str, now: datetime) ->
     async def run() -> str:
         data = await structured(
             name="report_summary", schema=SUMMARY_SCHEMA,
-            system=SUMMARY_SYSTEM.format(lang_name=texts.LANG_NAME[lang], name=family.elder_name),
+            system=SUMMARY_SYSTEM.format(lang_name=texts.LANG_NAME[lang], name=data_field(family.elder_name, 60)),
             input=json.dumps(facts, ensure_ascii=False), timeout=25,
         )
         return data["summary"].strip()
@@ -233,6 +233,8 @@ async def summarize(family: Family, report: Report, lang: str, now: datetime) ->
     text, ai = await with_fallback("summary", run, lambda: "")
     if not ai or not text:
         return None
+    if len(_cache) > 500:  # кеш на процесс: не растёт без границ
+        _cache.clear()
     _cache[key] = text
     return text
 

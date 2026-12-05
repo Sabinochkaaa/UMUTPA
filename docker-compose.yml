@@ -1,4 +1,7 @@
-# Быстрый запуск: docker compose up --build  →  http://localhost:5173
+# Быстрый запуск: docker compose up --build  →  http://localhost:5173 (демо без сервера)
+# Полный запуск с сервером и базой: docker compose --profile server up --build db api
+#   → http://localhost:8000 (API раздаёт собранный фронтенд с того же адреса;
+#   нужен backend/.env, см. backend/.env.example). В production: Supabase + Railway (docs/runbook.md).
 services:
   web:
     build:
@@ -8,3 +11,42 @@ services:
     ports:
       - "5173:80"
     restart: unless-stopped
+
+  db:
+    profiles: [server]
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app   # только для локальной разработки
+      POSTGRES_DB: app
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    profiles: [server]
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file: [backend/.env]
+    environment:
+      ENV: development
+      DATABASE_URL: postgresql+asyncpg://app:app@db:5432/app
+      DIRECT_DATABASE_URL: postgresql+asyncpg://app:app@db:5432/app
+      DB_DISABLE_PREPARED_STATEMENTS: "false"
+      LOG_JSON: "false"
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      db: {condition: service_healthy}
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    command: ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1 --no-access-log"]
+
+volumes:
+  pgdata:

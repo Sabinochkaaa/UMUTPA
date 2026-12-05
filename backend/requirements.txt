@@ -1,4 +1,0 @@
-openai>=3.65
-tzdata
-pytest
-pytest-asyncio

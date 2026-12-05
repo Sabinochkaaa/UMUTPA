@@ -45,3 +45,8 @@ next-env.d.ts
 __pycache__/
 backend/media/
 .data/
+
+# backend: отчёты покрытия
+.coverage
+coverage.xml
+htmlcov/

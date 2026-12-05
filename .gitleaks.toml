@@ -1,0 +1,8 @@
+# Поиск секретов: стандартные правила gitleaks + исключения для заведомо фиктивных значений.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Тестовые фикстуры и фиктивный dev-ключ шифрования (в staging/production запрещён валидатором)"
+paths = ['''^backend/tests/''']
+regexes = ['''ZGV2LW9ubHkta2V5LWRvLW5vdC11c2UtaW4tcHJvZCE=''']

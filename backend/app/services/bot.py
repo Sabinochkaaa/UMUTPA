@@ -1,0 +1,385 @@
+"""Бот: обработка webhook-обновлений Telegram (раздел 6 ТЗ).
+
+- Идемпотентность: update_id пишется в processed_updates до обработки; повтор от Telegram
+  отбрасывается. Обработка идёт после ответа 200 (фоновая задача), поэтому долгий вызов
+  агента не вызывает повторной доставки.
+- Пишут боту только привязанные родственники; всё остальное — приглашение ввести код.
+- Тексты пользователей и голос не логируются.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from datetime import datetime
+from typing import Any
+
+from app import schemas as s
+from app.agents import intake as ia
+from app.agents import reporter
+from app.agents import schedule as sched
+from app.bot import texts as bt
+from app.core.config import Settings
+from app.core.errors import AppError
+from app.core.logging import get_logger
+from app.core.ratelimit import RULES, SlidingWindowLimiter
+from app.db import models as m
+from app.db.session import Database, scope_system
+from app.repositories import Repo
+from app.services import cards, drafts, events, family, mapping, reports
+from app.services.context import Ctx, FamilyCtx
+from app.services.media import Media
+from app.services.notify import miniapp_link
+from app.services.telegram import MAX_TEXT, Btn, Telegram, TelegramError, keyboard
+from app.services.tokens import normalize_family_code
+
+log = get_logger("bot")
+
+ALLOWED_UPDATES = ["message", "callback_query", "my_chat_member"]
+
+
+def _lang(rel: m.Relative | None, user: dict[str, Any] | None = None) -> str:
+    if rel is not None:
+        return rel.language
+    return "kk" if (user or {}).get("language_code") == "kk" else "ru"
+
+
+class Bot:
+    def __init__(self, settings: Settings, db: Database, media: Media, telegram: Telegram,
+                 limiter: SlidingWindowLimiter, clock: Callable[[], datetime]) -> None:
+        self.settings = settings
+        self.db = db
+        self.media = media
+        self.tg = telegram
+        self.limiter = limiter
+        self.clock = clock
+
+    # ---------------------------------------------------------------- настройка при старте
+
+    async def setup(self) -> None:
+        """setWebhook с secret_token и allowed_updates, команды и кнопка меню Mini App. Идемпотентно."""
+        base = str(self.settings.public_base_url).rstrip("/")
+        secret = self.settings.telegram_webhook_secret
+        payload: dict[str, Any] = {"url": f"{base}/tg/webhook", "allowed_updates": ALLOWED_UPDATES,
+                                   "max_connections": 20}
+        if secret is not None:
+            payload["secret_token"] = secret.get_secret_value()
+        await self.tg.call("setWebhook", payload)
+        for lang, cmds in bt.BOT_COMMANDS.items():
+            body: dict[str, Any] = {"commands": [{"command": c, "description": d} for c, d in cmds]}
+            if lang == "kk":
+                body["language_code"] = "kk"
+            await self.tg.call("setMyCommands", body)
+        await self.tg.call("setChatMenuButton", {"menu_button": {
+            "type": "web_app", "text": bt.t("ru", "btn_open_app"), "web_app": {"url": f"{base}/app"}}})
+        log.info("telegram_setup_done")
+
+    # ---------------------------------------------------------------- вход
+
+    async def accept(self, update: dict[str, Any]) -> bool:
+        """Отметить update_id. False — уже обрабатывали (повтор Telegram)."""
+        uid = update.get("update_id")
+        if not isinstance(uid, int):
+            return False
+        async for session in self.db.session():
+            await scope_system(session)
+            return await Repo(session).mark_update_processed(uid)
+        return False
+
+    async def process(self, update: dict[str, Any]) -> None:
+        try:
+            async for session in self.db.session():
+                await scope_system(session)
+                if "callback_query" in update:
+                    await self._callback(session, update["callback_query"])
+                elif "message" in update:
+                    await self._message(session, update["message"])
+                elif "my_chat_member" in update:
+                    await self._chat_member(session, update["my_chat_member"])
+        except Exception as exc:  # noqa: BLE001
+            log.error("bot_update_failed", error=type(exc).__name__)
+
+    # ---------------------------------------------------------------- помощники
+
+    def _ctx(self, session: Any, f: m.Family, rel: m.Relative) -> FamilyCtx:
+        return FamilyCtx(session=session, settings=self.settings, media=self.media, now=self.clock(),
+                         family=f, me=rel)
+
+    async def _send(self, chat_id: int, text: str, rows: list[list[Btn]] | None = None) -> None:
+        payload: dict[str, Any] = {"chat_id": chat_id, "text": text[:MAX_TEXT],
+                                   "link_preview_options": {"is_disabled": True}}
+        if rows:
+            payload["reply_markup"] = keyboard(rows)
+        try:
+            await self.tg.call("sendMessage", payload)
+        except TelegramError:
+            log.warning("bot_send_failed")
+
+    async def _edit(self, chat_id: int, message_id: int, text: str, rows: list[list[Btn]] | None = None) -> None:
+        try:
+            await self.tg.call("editMessageText", {"chat_id": chat_id, "message_id": message_id,
+                                                   "text": text[:MAX_TEXT], "reply_markup": keyboard(rows or [])})
+        except TelegramError:
+            log.info("bot_edit_failed")
+
+    def _open_app(self, lang: str, start: str | None = None) -> list[list[Btn]]:
+        url = miniapp_link(self.settings, start)
+        return [[Btn(bt.t(lang, "btn_open_app"), url=url)]] if url else []
+
+    def _limited(self, scope: str, subject: int) -> bool:
+        if not self.settings.rate_limit_enabled:
+            return False
+        return self.limiter.hit(f"bot:{scope}:{subject}", RULES[scope]) is not None
+
+    async def _linked(self, session: Any, tg_id: int) -> tuple[m.Family, m.Relative] | None:
+        repo = Repo(session)
+        rel = await repo.relative_by_telegram(tg_id)
+        if rel is None:
+            return None
+        f = await repo.family(rel.family_id)
+        return (f, rel) if f is not None else None
+
+    # ---------------------------------------------------------------- сообщения
+
+    async def _message(self, session: Any, msg: dict[str, Any]) -> None:
+        chat = msg.get("chat") or {}
+        user = msg.get("from") or {}
+        chat_id, tg_id = chat.get("id"), user.get("id")
+        if not isinstance(chat_id, int) or not isinstance(tg_id, int) or user.get("is_bot"):
+            return
+        private = chat.get("type") == "private"
+        text = (msg.get("text") or "").strip()
+        linked = await self._linked(session, tg_id)
+        lang = _lang(linked[1] if linked else None, user)
+
+        if text.startswith("/"):
+            cmd, _, arg = text.partition(" ")
+            cmd = cmd.split("@", 1)[0].lower()
+            if cmd == "/start":
+                await self._start(session, msg, arg.strip(), linked, private)
+            elif linked is None:
+                await self._send(chat_id, bt.t(lang, "start"))
+            elif cmd == "/today":
+                await self._today(session, chat_id, *linked)
+            elif cmd == "/report":
+                await self._report(session, chat_id, *linked)
+            else:
+                await self._send(chat_id, bt.t(lang, "help"), self._open_app(lang))
+            return
+        if not private:
+            return  # в семейной группе бот только публикует уведомления
+        if linked is None:
+            if text and normalize_family_code(text) is not None:
+                await self._start(session, msg, text, None, private)
+            else:
+                await self._send(chat_id, bt.t(lang, "start"))
+            return
+        f, rel = linked
+        if "voice" in msg or "audio" in msg:
+            await self._voice(session, chat_id, f, rel, msg)
+        elif "photo" in msg:
+            await self._photo(session, chat_id, f, rel, msg)
+        elif text:
+            await self._intake(session, chat_id, f, rel, text=text)
+
+    async def _start(self, session: Any, msg: dict[str, Any], code: str,
+                     linked: tuple[m.Family, m.Relative] | None, private: bool) -> None:
+        chat_id = msg["chat"]["id"]
+        user = msg.get("from") or {}
+        lang = _lang(linked[1] if linked else None, user)
+        if not code:
+            if linked:
+                await self._send(chat_id, bt.t(lang, "help"), self._open_app(lang))
+            else:
+                await self._send(chat_id, bt.t(lang, "start"), self._open_app(lang))
+            return
+        if not private:
+            # /start <код> в группе от участника этой семьи: группа становится семейным чатом.
+            norm = normalize_family_code(code)
+            fam = await Repo(session).family_by_code(norm) if norm else None
+            if fam is not None and linked is not None and linked[0].id == fam.id:
+                fam.chat_id = chat_id
+                await Repo(session).audit(action="family.chat_linked", actor_type="relative",
+                                          actor_id=linked[1].id, family_id=fam.id)
+                await self._send(chat_id, bt.t(lang, "linked", name=fam.elder_name))
+            return
+        if self._limited("auth", user["id"]):
+            return
+        ctx = Ctx(session=session, settings=self.settings, media=self.media, now=self.clock())
+        try:
+            rel = await family.attach_relative(ctx, code, telegram_id=user["id"],
+                                               name=str(user.get("first_name") or "—"), lang=user.get("language_code"))
+        except AppError:
+            await self._send(chat_id, bt.t(lang, "bad_code"))
+            return
+        f = await Repo(session).family(rel.family_id)
+        if f is None:
+            return
+        await self._send(chat_id, bt.t(rel.language, "linked", name=f.elder_name), self._open_app(rel.language))
+
+    async def _today(self, session: Any, chat_id: int, f: m.Family, rel: m.Relative) -> None:
+        now = self.clock()
+        repo = Repo(session)
+        fam = mapping.family(f)
+        from app.services.schedule import day_bounds
+
+        start, end = day_bounds(f, now)
+        tasks = [mapping.task(t) for t in await repo.tasks(f.id)]
+        evs = [mapping.event(e) for e in await repo.events_between(f.id, start, end)]
+        slots = sched.slots_between([t for t in tasks if t.active], fam, start, end)
+        text = reporter.render_today(fam, tasks, evs, rel.language, now, slots)
+        await self._send(chat_id, text, self._open_app(rel.language))
+
+    async def _report(self, session: Any, chat_id: int, f: m.Family, rel: m.Relative) -> None:
+        now = self.clock()
+        lang = "kk" if rel.language == "kk" else "ru"
+        report = await reports.build(Repo(session), f, "day", lang, now)
+        await self._send(chat_id, reporter.render_evening(mapping.family(f), report, lang, now),
+                         [[Btn(bt.t(lang, "btn_more"), url=u)]] if (u := miniapp_link(self.settings, "report_day"))
+                         else None)
+
+    # ---------------------------------------------------------------- черновики из сообщений
+
+    def _draft_rows(self, d: m.Draft, lang: str) -> list[list[Btn]]:
+        parsed = d.parsed or {}
+        rows: list[list[Btn]] = []
+        if parsed.get("question") and parsed.get("options"):
+            rows.append([Btn(o, callback_data=f"d:a:{d.id}:{i}") for i, o in enumerate(parsed["options"][:4])])
+        edit_url = miniapp_link(self.settings, f"draft_{d.id}")
+        row = [Btn(bt.t(lang, "btn_confirm"), callback_data=f"d:c:{d.id}")]
+        if edit_url:
+            row.append(Btn(bt.t(lang, "btn_edit"), url=edit_url))
+        row.append(Btn(bt.t(lang, "btn_cancel"), callback_data=f"d:x:{d.id}"))
+        rows.append(row)
+        return rows
+
+    def _draft_text(self, d: m.Draft, f: m.Family, lang: str) -> str:
+        draft = ia.Draft.from_json(d.parsed)
+        return ia.render_draft_message(draft, mapping.family(f), lang)
+
+    async def _intake(self, session: Any, chat_id: int, f: m.Family, rel: m.Relative, *, text: str = "",
+                      image_url: str | None = None, source: str | None = None) -> None:
+        if self._limited("drafts", rel.telegram_id or 0):
+            await self._send(chat_id, bt.t(rel.language, "agent_down"))
+            return
+        ctx = self._ctx(session, f, rel)
+        try:
+            d = await drafts.create(ctx, text=text, image_url=image_url, source=source)
+        except AppError:
+            await self._send(chat_id, bt.t(rel.language, "agent_down"), self._open_app(rel.language))
+            return
+        await self._send(chat_id, self._draft_text(d, f, rel.language), self._draft_rows(d, rel.language))
+
+    async def _voice(self, session: Any, chat_id: int, f: m.Family, rel: m.Relative, msg: dict[str, Any]) -> None:
+        media = msg.get("voice") or msg.get("audio") or {}
+        try:
+            data = await self.tg.download(str(media.get("file_id")), self.settings.max_upload_bytes)
+        except TelegramError:
+            await self._send(chat_id, bt.t(rel.language, "agent_down"))
+            return
+        caption = (msg.get("caption") or "").strip()
+        if caption:  # голос для карточки «Кто это?»: подпись = имя на карточке
+            card = await Repo(session).card_by_name(f.id, caption[:60])
+            if card is None:
+                await self._send(chat_id, bt.t(rel.language, "card_missing", caption=caption[:60]))
+                return
+            try:
+                await cards.set_voice(self._ctx(session, f, rel), card, data)
+            except AppError:
+                await self._send(chat_id, bt.t(rel.language, "agent_down"))
+                return
+            await self._send(chat_id, bt.t(rel.language, "voice_saved", name=card.name, elder=f.elder_name))
+            return
+        if self._limited("voice", rel.telegram_id or 0):
+            return
+        try:
+            heard, draft = await ia.intake_voice(mapping.family(f), data, "voice.ogg", now=self.clock(),
+                                                 relative_lang=rel.language)
+        except ia.AgentUnavailable:
+            await self._send(chat_id, bt.t(rel.language, "agent_down"), self._open_app(rel.language))
+            return
+        d = m.Draft(family_id=f.id, relative_id=rel.id, parsed=draft.to_json(), status="pending",
+                    source_text=heard[:4000])
+        session.add(d)
+        await session.flush()
+        await Repo(session).audit(action="draft.create", actor_type="relative", actor_id=rel.id, family_id=f.id,
+                                  target_type="draft", target_id=d.id, meta={"voice": True})
+        await self._send(chat_id, self._draft_text(d, f, rel.language), self._draft_rows(d, rel.language))
+
+    async def _photo(self, session: Any, chat_id: int, f: m.Family, rel: m.Relative, msg: dict[str, Any]) -> None:
+        sizes = msg.get("photo") or []
+        if not sizes:
+            return
+        best = max(sizes, key=lambda p: int(p.get("file_size") or 0) or int(p.get("width") or 0))
+        try:
+            data = await self.tg.download(str(best.get("file_id")), self.settings.max_upload_bytes)
+            url = drafts.image_bytes_url(data, self.settings.max_upload_bytes)
+        except (TelegramError, AppError):
+            await self._send(chat_id, bt.t(rel.language, "agent_down"))
+            return
+        await self._send(chat_id, bt.t(rel.language, "reading"))
+        caption = (msg.get("caption") or "").strip()[:1000]
+        await self._intake(session, chat_id, f, rel, text=caption, image_url=url, source=caption or "[фото]")
+
+    # ---------------------------------------------------------------- кнопки
+
+    async def _callback(self, session: Any, cq: dict[str, Any]) -> None:
+        user = cq.get("from") or {}
+        data = str(cq.get("data") or "")
+        msg = cq.get("message") or {}
+        chat_id = (msg.get("chat") or {}).get("id")
+        message_id = msg.get("message_id")
+        toast = ""
+        linked = await self._linked(session, int(user.get("id") or 0))
+        try:
+            if linked is None:
+                toast = bt.t(_lang(None, user), "bad_code")
+                return
+            f, rel = linked
+            ctx = self._ctx(session, f, rel)
+            parts = data.split(":")
+            if len(parts) >= 3 and parts[0] == "d" and parts[2].isdigit():
+                draft_id = int(parts[2])
+                if parts[1] == "c":
+                    d = await drafts.confirm(ctx, draft_id)
+                    created = [t for t in await ctx.repo.tasks(f.id) if t.active]
+                    first = sched.first_reminder_text([mapping.task(t) for t in created], mapping.family(f),
+                                                      ctx.now, rel.language) if d.first_reminder else None
+                    text = bt.t(rel.language, "saved", first=first or "").rstrip(". ") + "."
+                    if isinstance(chat_id, int) and isinstance(message_id, int):
+                        await self._edit(chat_id, message_id, text, self._open_app(rel.language))
+                elif parts[1] == "x":
+                    await drafts.reject(ctx, draft_id)
+                    if isinstance(chat_id, int) and isinstance(message_id, int):
+                        await self._edit(chat_id, message_id, bt.t(rel.language, "cancelled"))
+                elif parts[1] == "a" and len(parts) == 4 and parts[3].isdigit():
+                    d = await drafts.get(ctx, draft_id)
+                    options = (d.parsed or {}).get("options", [])
+                    idx = int(parts[3])
+                    if idx < len(options):
+                        d = await drafts.patch(ctx, draft_id, s.DraftPatchIn(answer=options[idx]))
+                        if isinstance(chat_id, int) and isinstance(message_id, int):
+                            await self._edit(chat_id, message_id, self._draft_text(d, f, rel.language),
+                                             self._draft_rows(d, rel.language))
+            elif len(parts) == 3 and parts[0] == "e" and parts[1] in ("done", "ill_call", "snooze") \
+                    and parts[2].isdigit():
+                await events.relative_action(ctx.repo, f, rel, int(parts[2]), parts[1], ctx.now)  # type: ignore[arg-type]
+        except AppError as exc:
+            toast = exc.message
+        finally:
+            try:
+                body: dict[str, Any] = {"callback_query_id": cq.get("id")}
+                if toast:
+                    body["text"] = toast[:200]
+                await self.tg.call("answerCallbackQuery", body)
+            except TelegramError:
+                log.info("callback_answer_failed")
+
+    async def _chat_member(self, session: Any, upd: dict[str, Any]) -> None:
+        """Бота удалили из семейной группы — забыть chat_id, чтобы не слать в пустоту."""
+        chat = upd.get("chat") or {}
+        status = ((upd.get("new_chat_member") or {}).get("status")) or ""
+        if status in ("left", "kicked") and isinstance(chat.get("id"), int):
+            from sqlalchemy import update
+
+            await session.execute(update(m.Family).where(m.Family.chat_id == chat["id"]).values(chat_id=None))
+
