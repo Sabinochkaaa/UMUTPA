@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
 
 from app import schemas as s
 from app.api.context import ElderCtx
 from app.core.ratelimit import limit
-from app.services import elder
+from app.services import elder, geo
 
 router = APIRouter(prefix="/api/elder/{token}", tags=["elder"])
 
@@ -51,7 +51,12 @@ async def memories(ctx: ElderCtx) -> list[s.MemoryOut]:
     return await elder.memories(ctx)
 
 
-@router.post("/sos", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(limit("elder"))])
-async def sos(ctx: ElderCtx) -> Response:
-    await elder.sos(ctx)
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+@router.post("/location", response_model=s.LocationAckOut, dependencies=[Depends(limit("poll"))])
+async def location(ctx: ElderCtx, body: s.LocationIn) -> s.LocationAckOut:
+    """Точка с телефона близкого (если семья включила карту)."""
+    return await geo.record(ctx, body)
+
+
+@router.post("/sos", response_model=s.SosOut, dependencies=[Depends(limit("elder"))])
+async def sos(ctx: ElderCtx) -> s.SosOut:
+    return await elder.sos(ctx)

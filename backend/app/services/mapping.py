@@ -34,7 +34,8 @@ def event(e: m.Event) -> at.Event:
         id=e.id, task_id=e.task_id, scheduled_at=e.scheduled_at, status=e.status,  # type: ignore[arg-type]
         confirmed_at=e.confirmed_at, confirmed_by=e.confirmed_by,  # type: ignore[arg-type]
         confirmed_by_name=e.confirmed_by_name, reminded_count=e.reminded_count,
-        last_reminded_at=e.last_reminded_at, snooze_count=e.snooze_count, snoozed_until=e.snoozed_until,
+        last_reminded_at=e.last_reminded_at, snooze_count=e.snooze_count,
+        round_base=e.round_base or 0, snoozed_until=e.snoozed_until,
         notified=list(e.notified or []), notified_at=e.notified_at, claimed_by=e.claimed_by,
         phone_online=e.phone_online,
     )

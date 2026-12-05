@@ -255,6 +255,53 @@ class CardPatchIn(In):
     photo_url: Annotated[str, Field(max_length=2048)] | None = None
 
 
+class LocationIn(In):
+    lat: Annotated[float, Field(ge=-90, le=90)]
+    lng: Annotated[float, Field(ge=-180, le=180)]
+    accuracy: Annotated[float, Field(ge=0, le=100_000)] = 0
+    battery: Annotated[int, Field(ge=0, le=100)] | None = None
+    charging: bool | None = None
+
+
+class LocationAckOut(Out):
+    enabled: bool
+    inside: bool | None = None
+
+
+class GeoPoint(Out):
+    lat: float
+    lng: float
+    accuracy: float
+    at: datetime
+    battery: int | None = None
+
+
+class GeoHome(Out):
+    lat: float
+    lng: float
+    radius: int
+
+
+class GeoOut(Out):
+    enabled: bool
+    home: GeoHome | None
+    last: GeoPoint | None
+    inside: bool | None  # None — дом не задан или точек ещё нет
+    track: list[GeoPoint]
+
+
+class GeoPatchIn(In):
+    enabled: bool | None = None
+    home_lat: Annotated[float, Field(ge=-90, le=90)] | None = None
+    home_lng: Annotated[float, Field(ge=-180, le=180)] | None = None
+    radius: Annotated[int, Field(ge=50, le=5000)] | None = None
+    clear_home: bool = False
+
+
+class SosOut(Out):
+    notified: int  # скольким родным ушло сообщение; 0 — канала нет ни у кого
+
+
 class MemoryIn(In):
     album: Annotated[str, Field(max_length=40)] = ""
     title: Annotated[str, Field(max_length=80)] = ""
@@ -497,6 +544,7 @@ class ElderPollOut(Out):
     snoozed: list[dict[str, str]]
     has_meds: bool
     call: dict[str, str] | None
+    geo: bool = False  # семья включила карту: экран присылает местоположение
 
 
 class ElderAckOut(Out):

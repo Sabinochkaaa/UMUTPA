@@ -62,6 +62,10 @@ async def tick_family(repo: Repo, f: m.Family, now: datetime, since: datetime, s
         stats["actions"] += 1
         if isinstance(a, wd.RemindAgain):
             e = by_id[a.event_id]
+            if e.status == "snoozed":
+                # новый раунд: повторы считаются заново, а при новом пропуске семья узнаёт снова
+                e.round_base = e.reminded_count
+                e.notified, e.notified_at, e.claimed_by = [], None, None
             e.status, e.reminded_count = "reminded", e.reminded_count + 1
             e.last_reminded_at, e.play_pending = now, True
         elif isinstance(a, wd.MarkMissed):
@@ -80,7 +84,10 @@ async def tick_family(repo: Repo, f: m.Family, now: datetime, since: datetime, s
                 seen = int(f.last_seen_at.timestamp()) if f.last_seen_at else 0
                 key = f"{a.kind}:{f.id}:{seen}:{a.relative_id}"
             else:
-                key = f"{a.kind}:{a.event_id}:{a.relative_id}"
+                # раунд события в ключе: пропуск после «Отложить» — новое сообщение, а не дубль первого
+                ev_row = by_id.get(a.event_id) if a.event_id is not None else None
+                rnd = int((ev_row.snoozed_until or ev_row.scheduled_at).timestamp()) if ev_row is not None else 0
+                key = f"{a.kind}:{a.event_id}:{rnd}:{a.relative_id}"
             await notify.enqueue_action(repo, f, a, settings, key=key)
         elif isinstance(a, wd.SetNotified):
             e = by_id[a.event_id]

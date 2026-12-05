@@ -74,8 +74,13 @@ function showReminder(ev: ElderEvent) {
 }
 
 function onPoll() {
-  if (screen.value === 'start') return
   const ev = activeEvent.value
+  if (screen.value === 'start') {
+    // Страницу перезагрузили, а напоминание уже идёт: показываем его сразу.
+    // Звук браузер разрешит только после касания — крупная кнопка «Тыңдау үшін басыңыз».
+    if (ev) { showReminder(ev); needTap.value = true }
+    return
+  }
   if (!ev) {
     // напоминание закрыли с другой стороны (родственник, «пропущено» истекло)
     if (screen.value === 'reminder') { screen.value = 'idle'; current.value = null }
@@ -131,14 +136,16 @@ function showDone(ev: ElderEvent, time?: string | null) {
 async function done() {
   const ev = current.value
   if (!ev) return
+  if (!audio.unlocked.value) void audio.unlock() // касание: дальше напоминания зазвучат сами
   audio.stop()
   showDone(ev)
   const time = await elder.ack(ev.id)
   if (time && screen.value === 'done') doneInfo.value.time = shortTime(time)
 }
 
-function again() {
+async function again() {
   if (!current.value) return
+  if (!audio.unlocked.value) await audio.unlock()
   note.value = ''
   void playEvent(current.value)
 }
@@ -213,10 +220,12 @@ async function check() {
   }
 }
 
+const sosNobody = ref(false)
 async function sos() {
   try {
-    await api.elderSos(elder.token.value)
-    message.value = t('elder.sos_sent')
+    const { notified } = await api.elderSos(elder.token.value)
+    sosNobody.value = notified === 0
+    message.value = notified ? t('elder.sos_sent') : t('elder.sos_nobody')
     screen.value = 'sos'
   } catch {
     message.value = t('error.network')
@@ -318,6 +327,7 @@ onBeforeUnmount(() => {
 
   <MessageScreen v-else-if="screen === 'sos'" icon="heart" :title="t('elder.sos')" :text="message">
     <template #actions>
+      <ElderButton v-if="sosNobody" variant="ink" :icon="Phone" href="tel:112">{{ t('elder.call_112') }}</ElderButton>
       <ElderButton v-if="poll.call" variant="ink" :icon="Phone" :href="callHref">{{ t('elder.call', { name: poll.call.name }) }}</ElderButton>
       <ElderButton :icon="Home" @click="goIdle">{{ t('elder.home') }}</ElderButton>
     </template>

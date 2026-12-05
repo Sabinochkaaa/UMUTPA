@@ -85,10 +85,12 @@ EMAIL_SUBJECT = {"ru": "Umutpa: {kind}", "kk": "Umutpa: {kind}"}
 EMAIL_KIND = {
     "ru": {"missed": "пропущено", "escalated": "пропущено", "offline": "телефон без связи",
            "online": "телефон снова на связи", "late_done": "сделано с опозданием", "sos": "нужна помощь",
-           "report": "отчёт", "reaction": "ответ семьи"},
+           "report": "отчёт", "reaction": "ответ семьи", "geo_out": "вне дома", "geo_back": "снова дома",
+           "battery_low": "телефон разряжается"},
     "kk": {"missed": "өткізіп алды", "escalated": "өткізіп алды", "offline": "телефон байланыссыз",
            "online": "телефон қайта байланыста", "late_done": "кешігіп орындалды", "sos": "көмек керек",
-           "report": "есеп", "reaction": "отбасы жауабы"},
+           "report": "есеп", "reaction": "отбасы жауабы", "geo_out": "үйден тыс", "geo_back": "үйге қайтты",
+           "battery_low": "телефон заряды бітуде"},
 }
 
 

@@ -173,6 +173,15 @@ class TestEmailNotifications:
         to, subject, text = mailer(env).sent[-1]
         assert to == "aigul@example.com" and "/app" in text and "Umutpa" in subject
 
+    async def test_sos_reports_zero_recipients(self, env: Env) -> None:
+        fam = await new_family(env)  # ни Telegram, ни почты
+        r = await env.client.post(f"/api/elder/{fam['elder_token']}/sos")
+        assert r.status_code == 200 and r.json() == {"notified": 0}
+        await env.client.patch("/api/family", json={"email": "sos2@example.com"}, headers=fam["h"])
+        env.clock.advance(minutes=1)
+        r = await env.client.post(f"/api/elder/{fam['elder_token']}/sos")
+        assert r.json() == {"notified": 1}
+
     async def test_sos_reaches_email_only_relative(self, env: Env) -> None:
         fam = await new_family(env)
         await env.client.patch("/api/family", json={"email": "sos@example.com"}, headers=fam["h"])
@@ -345,3 +354,53 @@ class TestMemories:
         r = await env.client.patch(f"/api/memories/{x['id']}", json={"text": "x"}, headers=b["h"])
         assert r.status_code == 404
         assert (await env.client.get(f"/api/elder/{b['elder_token']}/memories")).json() == []
+
+
+@pytest.mark.db
+class TestGeo:
+    HOME = (43.238949, 76.889709)  # Алматы
+
+    async def test_off_by_default_and_zone_alerts(self, env: Env) -> None:
+        fam = await new_family(env)
+        await env.client.patch("/api/family", json={"email": "geo@example.com"}, headers=fam["h"])
+        tok = fam["elder_token"]
+        lat, lng = self.HOME
+        r = await env.client.post(f"/api/elder/{tok}/location", json={"lat": lat, "lng": lng, "accuracy": 20})
+        assert r.json() == {"enabled": False, "inside": None}  # без согласия семьи ничего не храним
+        assert (await env.client.get(f"/api/elder/{tok}/poll")).json()["geo"] is False
+        r = await env.client.patch("/api/geo", json={"enabled": True, "home_lat": lat, "home_lng": lng, "radius": 200},
+                                   headers=fam["h"])
+        assert r.json()["enabled"] and r.json()["home"]["radius"] == 200
+        assert (await env.client.get(f"/api/elder/{tok}/poll")).json()["geo"] is True
+        r = await env.client.post(f"/api/elder/{tok}/location", json={"lat": lat, "lng": lng, "accuracy": 20})
+        assert r.json() == {"enabled": True, "inside": True}
+        env.clock.advance(minutes=1)
+        far = {"lat": lat + 0.01, "lng": lng, "accuracy": 15}  # ~1,1 км на север
+        r = await env.client.post(f"/api/elder/{tok}/location", json=far)
+        assert r.json()["inside"] is False
+        env.clock.advance(minutes=1)
+        await env.client.post(f"/api/elder/{tok}/location", json=far)  # повтор вне зоны — без второго сообщения
+        rows = await sql("SELECT kind FROM notifications WHERE kind LIKE 'geo%'")
+        assert [r.kind for r in rows] == ["geo_out"]
+        env.clock.advance(minutes=1)
+        await env.client.post(f"/api/elder/{tok}/location", json={"lat": lat, "lng": lng, "accuracy": 10})
+        rows = await sql("SELECT kind FROM notifications WHERE kind LIKE 'geo%' ORDER BY id")
+        assert [r.kind for r in rows] == ["geo_out", "geo_back"]
+        g = (await env.client.get("/api/geo", headers=fam["h"])).json()
+        assert len(g["track"]) == 4 and g["inside"] is True and g["last"]["lat"] == pytest.approx(lat)
+        (pt,) = (await sql("SELECT point FROM locations ORDER BY id LIMIT 1"))
+        assert pt.point.startswith("gAAAA")  # координаты зашифрованы
+
+    async def test_low_battery_once_and_isolation(self, env: Env) -> None:
+        fam = await new_family(env)
+        await env.client.patch("/api/family", json={"email": "bat@example.com"}, headers=fam["h"])
+        await env.client.patch("/api/geo", json={"enabled": True}, headers=fam["h"])
+        tok = fam["elder_token"]
+        p = {"lat": 43.2, "lng": 76.9, "accuracy": 30}
+        await env.client.post(f"/api/elder/{tok}/location", json={**p, "battery": 12, "charging": False})
+        env.clock.advance(minutes=1)
+        await env.client.post(f"/api/elder/{tok}/location", json={**p, "battery": 10, "charging": False})
+        assert len(await sql("SELECT id FROM notifications WHERE kind = 'battery_low'")) == 1
+        other = await new_family(env, "Басқа апа")
+        g = (await env.client.get("/api/geo", headers=other["h"])).json()
+        assert g["track"] == [] and g["enabled"] is False

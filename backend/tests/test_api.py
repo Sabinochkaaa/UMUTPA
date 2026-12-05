@@ -364,6 +364,42 @@ class TestElder:
         r = await env.client.post(f"/api/elder/{tok}/events/{eid}/snooze")
         assert r.status_code == 409
 
+    async def test_after_elder_snooze_repeats_come_again(self, env: Env) -> None:
+        fam = await new_family(env)
+        await new_task(env, fam)  # срочная: пропуск через 15 минут, повторы на 5-й и 10-й
+        tok = fam["elder_token"]
+        await tick(env)
+        eid = (await env.client.get(f"/api/elder/{tok}/poll")).json()["event"]["id"]
+        await env.client.post(f"/api/elder/{tok}/events/{eid}/snooze")
+        env.clock.advance(minutes=15)
+        await tick(env)
+        assert (await env.client.get(f"/api/elder/{tok}/poll")).json()["event"]["play"] is True
+        env.clock.advance(minutes=5)
+        await tick(env)  # раньше здесь была тишина до самого пропуска
+        (row,) = await sql("SELECT reminded_count, status FROM events")
+        assert tuple(row) == (3, "reminded")
+
+    async def test_missed_again_after_relative_snooze_reaches_family(self, env: Env) -> None:
+        fam = await new_family(env, tg_id=111)
+        await new_task(env, fam)
+        await tick(env)
+        env.clock.advance(minutes=16)
+        await tick(env)
+        (e,) = await sql("SELECT id, status FROM events")
+        assert e.status == "missed"
+        r = await env.client.patch(f"/api/events/{e.id}", json={"action": "snooze"}, headers=fam["h"])
+        assert r.json()["status"] == "snoozed"
+        env.clock.advance(minutes=15)
+        await tick(env)  # звучит снова, новый раунд
+        env.clock.advance(minutes=16)
+        await tick(env)  # и снова не ответил
+        rows = await sql("SELECT kind FROM notifications WHERE kind = 'missed'")
+        assert len(rows) == 2
+        env.clock.advance(minutes=30)
+        await tick(env)  # «Я позвоню» сброшено новым раундом: эскалация не заблокирована
+        (row,) = await sql("SELECT status, claimed_by FROM events")
+        assert row.claimed_by is None
+
     async def test_bad_token_and_check(self, env: Env) -> None:
         fam = await new_family(env)
         assert (await env.client.get("/api/elder/" + "x" * 43 + "/poll")).status_code == 404

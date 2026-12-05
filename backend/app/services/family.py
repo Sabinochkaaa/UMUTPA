@@ -15,7 +15,7 @@ from app.core.config import Settings
 from app.core.errors import AppError, ConflictError, NotFoundError, UnauthorizedError
 from app.core.logging import get_logger
 from app.db import models as m
-from app.services import email_auth, telegram_auth, tokens
+from app.services import email_auth, geo, telegram_auth, tokens
 from app.services.context import Ctx, FamilyCtx
 from app.services.media import key_from_url
 
@@ -263,6 +263,7 @@ async def export(ctx: FamilyCtx) -> dict[str, Any]:
              "confirmed_by": e.confirmed_by, "confirmed_by_name": e.confirmed_by_name}
             for e in await ctx.repo.all_events(f.id)],
         "cards": [(await ctx.views.card(c)).model_dump(mode="json") for c in await ctx.repo.cards(f.id)],
+        "locations": [p.model_dump(mode="json") for p in (await geo.view(ctx)).track],
         "memories": [(await ctx.views.memory(x, None)).model_dump(mode="json") for x in await ctx.repo.memories(f.id)],
         "drafts": [{"id": d.id, "status": d.status, "source_text": d.source_text,
                     "created_at": d.created_at.isoformat()} for d in await ctx.repo.all_drafts(f.id)],

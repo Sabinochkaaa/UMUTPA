@@ -79,6 +79,7 @@ class Event:
     reminded_count: int = 0
     last_reminded_at: datetime | None = None
     snooze_count: int = 0
+    round_base: int = 0                        # reminded_count на начало раунда
     snoozed_until: datetime | None = None
     notified: list[int] = field(default_factory=list)   # id родственников, кому сообщили
     notified_at: datetime | None = None

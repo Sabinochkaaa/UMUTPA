@@ -809,7 +809,7 @@ export const mockApi: Api = {
     return c
   }),
   elderCards: (token) => run((s) => { elderTokenOk(s, token); return s.cards }, false),
-  elderSos: (token) => run((s) => { elderTokenOk(s, token) }, false),
+  elderSos: (token) => run((s) => { elderTokenOk(s, token); return { notified: s.relatives.filter((r) => r.telegram_linked || r.email).length } }, false),
 }
 
 function blobToDataUrl(b: Blob): Promise<string> {

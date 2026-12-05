@@ -78,7 +78,7 @@ export interface Api {
   createMemory(body: MemoryInput): Promise<Memory>
   patchMemory(id: number, body: MemoryInput): Promise<Memory>
   deleteMemory(id: number): Promise<void>
-  elderSos(token: string): Promise<void>
+  elderSos(token: string): Promise<{ notified: number }>
 }
 
 // ---------------------------------------------------------------- HTTP

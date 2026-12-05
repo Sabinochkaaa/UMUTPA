@@ -81,6 +81,12 @@ class Family(TimestampMixin, Base):
     chat_id: Mapped[int | None] = mapped_column(BigInteger)  # семейная группа в Telegram
     last_seen_at: Mapped[datetime | None] = mapped_column(TZ)
     phone_alerted: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Карта: включает семья; дом — «lat,lng» (зашифровано), радиус в метрах
+    geo_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    geo_home: Mapped[str | None] = mapped_column(EncryptedText)
+    geo_radius: Mapped[int] = mapped_column(Integer, default=300, server_default="300")
+    geo_alerted: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    battery_alerted: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
     miss_minutes_urgent: Mapped[int] = mapped_column(SmallInteger, default=15)
     miss_minutes_normal: Mapped[int] = mapped_column(SmallInteger, default=30)
     offline_minutes: Mapped[int] = mapped_column(SmallInteger, default=5)
@@ -165,6 +171,8 @@ class Event(Base):
     last_reminded_at: Mapped[datetime | None] = mapped_column(TZ)
     play_pending: Mapped[bool] = mapped_column(Boolean, default=False)
     snooze_count: Mapped[int] = mapped_column(SmallInteger, default=0)
+    # reminded_count на начало текущего раунда (после «Позже» повторы считаются заново)
+    round_base: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
     snoozed_until: Mapped[datetime | None] = mapped_column(TZ)
     notified: Mapped[list[int]] = mapped_column(ARRAY(BigInteger), default=list)
     notified_at: Mapped[datetime | None] = mapped_column(TZ)
@@ -193,6 +201,19 @@ class PeopleCard(TimestampMixin, Base):
     video_key: Mapped[str | None] = mapped_column(Text)  # видео-кружок родственника (Telegram video_note)
     # Своя карточка родственника: он сам записывает кружок, чтобы пожилой узнавал его лицо
     relative_id: Mapped[int | None] = mapped_column(ForeignKey("relatives.id", ondelete="SET NULL"))
+
+
+class Location(Base):
+    """Точка с телефона близкого: «lat,lng,точность» зашифрованы. Хранятся 2 суток."""
+
+    __tablename__ = "locations"
+    __table_args__ = (Index("ix_locations_family_at", "family_id", "at"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    family_id: Mapped[int] = mapped_column(ForeignKey("families.id", ondelete="CASCADE"))
+    at: Mapped[datetime] = mapped_column(TZ)
+    point: Mapped[str] = mapped_column(EncryptedText)
+    battery: Mapped[int | None] = mapped_column(SmallInteger)
 
 
 class Memory(TimestampMixin, Base):

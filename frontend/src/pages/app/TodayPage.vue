@@ -119,6 +119,7 @@ async function remindNow() {
 const myCircle = useMyCircle()
 const peopleCards = ref<Card[] | null>(null)
 void api.cards().then((c) => { peopleCards.value = c }).catch(() => {})
+const noChannel = computed(() => !!session.family && !session.family.relatives.some((r) => r.telegram_linked || !!r.email))
 const askCircle = computed(() => peopleCards.value !== null && !myCircle.hasMine(peopleCards.value))
 </script>
 
@@ -222,6 +223,13 @@ const askCircle = computed(() => peopleCards.value !== null && !myCircle.hasMine
             <button type="button" class="press flex min-h-12 items-center justify-center rounded-full bg-primary px-4 text-small font-semibold text-on-primary disabled:opacity-50" :disabled="!!busy" @click="onMissed('ill_call')">{{ t('action.ill_call') }}</button>
             <button type="button" class="press flex min-h-12 items-center justify-center rounded-full bg-indigo-soft px-4 text-small font-semibold text-primary disabled:opacity-50" :disabled="!!busy" @click="onMissed('done')">{{ t('action.already_done') }}</button>
           </div>
+        </div>
+
+        <!-- никому не дойдут пропуски и SOS -->
+        <div v-if="noChannel" class="mb-5 rounded-card bg-surface p-4 shadow-soft ring-1 ring-coral" role="alert">
+          <p class="text-h3">{{ t('today.no_channel_title') }}</p>
+          <p class="mt-1 text-small text-muted">{{ t('today.no_channel_text') }}</p>
+          <RouterLink to="/app/family" class="press mt-3 inline-flex min-h-12 items-center rounded-full bg-primary px-5 text-small font-semibold text-on-primary">{{ t('today.no_channel_btn') }}</RouterLink>
         </div>
 
         <!-- свой кружок для «Кто это?» -->

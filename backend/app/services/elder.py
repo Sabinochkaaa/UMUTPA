@@ -13,6 +13,7 @@ from app.agents import reminder, texts
 from app.agents import schedule as sched
 from app.agents import watchdog as wd
 from app.bot import texts as bt
+from app.core.logging import get_logger
 from app.db import models as m
 from app.services import cards as cards_svc
 from app.services import events as ev
@@ -25,6 +26,8 @@ from app.services.schedule import day_bounds
 from app.services.tts import synthesize_to_media
 
 POLL_LOOKBACK = timedelta(hours=3)
+
+log = get_logger("elder")
 
 
 def _hm(ctx: FamilyCtx, dt: object) -> str:
@@ -77,6 +80,7 @@ async def poll(ctx: FamilyCtx) -> s.ElderPollOut:
                  for e in today_events if e.status == "snoozed" and e.snoozed_until and e.task_id in by_id],
         has_meds=any(t.type == "med" for t, _ in slots),
         call={"name": call.name, "phone": call.phone or ""} if call else None,
+        geo=f.geo_enabled,
     )
 
 
@@ -141,7 +145,7 @@ async def memories(ctx: FamilyCtx) -> list[s.MemoryOut]:
     return [await ctx.views.memory(x, names.get(x.relative_id) if x.relative_id else None) for x in rows]
 
 
-async def sos(ctx: FamilyCtx) -> None:
+async def sos(ctx: FamilyCtx) -> s.SosOut:
     f = ctx.family
     when = texts.fmt_hhmm(ctx.now.astimezone(mapping.family(f).zone))
     minute = int(ctx.now.timestamp() // 60)
@@ -155,3 +159,7 @@ async def sos(ctx: FamilyCtx) -> None:
         sent += await ctx.repo.enqueue(family_id=f.id, dedupe_key=f"sos:{f.id}:{minute}:chat", chat_id=f.chat_id,
                                        kind="sos", text=bt.t(lang, "sos", elder=f.elder_name, time=when))
     await ctx.repo.audit(action="elder.sos", actor_type="elder", family_id=f.id, meta={"recipients": sent})
+    if not sent:
+        log.warning("sos_without_recipients", family_id=f.id)
+    # 0 — никому не ушло: экран не пишет «Семья уже знает», а предлагает позвонить самому
+    return s.SosOut(notified=sent)

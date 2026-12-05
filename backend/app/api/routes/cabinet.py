@@ -11,7 +11,7 @@ from app import schemas as s
 from app.api.context import CabinetCtx
 from app.core.errors import ServiceUnavailableError
 from app.core.ratelimit import limit
-from app.services import cards, drafts, events, memories, schedule, tasks
+from app.services import cards, drafts, events, geo, memories, schedule, tasks
 from app.services import family as family_service
 from app.services import reports as report_service
 from app.services.media import media_family_id
@@ -197,6 +197,17 @@ async def suggest_phrase(body: s.SuggestPhraseIn, ctx: CabinetCtx) -> s.PhraseOu
 @router.post("/cards", response_model=s.CardOut)
 async def create_card(body: s.CardIn, ctx: CabinetCtx) -> s.CardOut:
     return await cards.create(ctx, body)
+
+
+@router.get("/geo", response_model=s.GeoOut)
+async def get_geo(ctx: CabinetCtx) -> s.GeoOut:
+    """Карта: последняя точка, путь за 12 часов, домашняя зона."""
+    return await geo.view(ctx)
+
+
+@router.patch("/geo", response_model=s.GeoOut)
+async def patch_geo(body: s.GeoPatchIn, ctx: CabinetCtx) -> s.GeoOut:
+    return await geo.patch(ctx, body)
 
 
 @router.get("/memories", response_model=list[s.MemoryOut])

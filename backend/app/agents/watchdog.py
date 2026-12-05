@@ -159,7 +159,8 @@ def check(family: Family, tasks: list[Task], open_events: list[Event], relatives
                 continue
             # повторы: сколько точек повтора уже пройдено против сколько раз напомнили сверх первого
             due = sum(1 for p in repeat_points(family, task) if elapsed >= p)
-            if e.status == "reminded" and e.reminded_count - 1 < due:
+            # считаем в текущем раунде: после «Позже» повторы идут заново, а не через 30 минут тишины
+            if e.status == "reminded" and (e.reminded_count - e.round_base) - 1 < due:
                 actions.append(RemindAgain(e.id))
             continue
 
