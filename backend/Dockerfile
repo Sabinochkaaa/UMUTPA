@@ -15,7 +15,10 @@ RUN --mount=type=secret,id=ca_bundle,required=false \
     npm ci --no-audit --no-fund
 COPY frontend/ ./
 # В образе всегда реальный API, не mock.
-ENV VITE_API_MOCK=0
+# BOT_USERNAME — публичное имя бота (не секрет) для ссылок t.me/<bot> во фронтенде.
+# Railway передаёт переменные сервиса в сборку как build args, если они объявлены через ARG.
+ARG BOT_USERNAME=
+ENV VITE_API_MOCK=0 VITE_BOT_USERNAME=$BOT_USERNAME
 RUN npm run build
 
 # ---------- 2. Python-зависимости по lock-файлу с хешами ----------
