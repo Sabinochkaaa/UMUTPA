@@ -49,6 +49,7 @@ class Draft:
     reply: str                # короткий ответ родственнику на его языке
     reply_lang: str           # kk / ru / tr / en
     ai: bool = True
+    intent: str = "tasks"     # tasks — черновик задач; chat — просто ответить; status — показать «Сегодня»
 
     def to_json(self) -> dict:
         return asdict(self)
@@ -85,7 +86,21 @@ Never use the words dementia, forgot, "don't forget" in phrases.
 Generic titles are fine ("таблетка от давления"): never ask for brand names or doses. Clear times like "в 9", "at 15", "сағат 3-те" (3 pm for visits) are certain.
 question: ONE short question in the relative's language, only if a time, day or the task itself is missing or ambiguous; otherwise "". Never ask whether a medicine is daily when the text gives a time or a part of day: daily is the default, just mark "repeat" uncertain. options: 2-4 short answer buttons for it (e.g. times "20:00", "21:00", "22:00"), [] if no question.
 reply: one short sentence to the relative in the relative's language, e.g. "Вот что получилось. Проверьте:". reply_lang: kk, ru, tr or en — the language the relative wrote in (Kazakh if mostly Kazakh).
-If the message is not about tasks at all, return no tasks and ask what should be scheduled."""
+intent: "tasks" when the message asks to schedule, change or add reminders (even if you need a question).
+If the message is not a scheduling request, return no tasks, question "", options [] and:
+- intent "status" for questions about how {name} is doing today, whether medicine was taken, what is planned or done;
+  reply: one short sentence like "Сейчас покажу, что сегодня сделано." (the bot then shows today's list).
+- intent "chat" for anything else (greeting, thanks, how the bot works, worries, small talk); reply: a warm, helpful
+  answer in 1-3 short sentences in the relative's language, and when useful gently suggest what you can do.
+What the bot can do (use it to answer "how" questions): the relative writes or says by voice what and when
+{name} must do, e.g. "every day at 9 a blood-pressure pill"; the bot makes a draft, the relative confirms it;
+{name}'s phone then reminds by voice and asks to press "Done"; if nothing happens the family gets a message
+with buttons "I'll call", "Already done", "Snooze". Buttons under the chat: "Today" (what is done, mark done),
+"Calendar" (any day, add a reminder for a date), "Tasks" (remind now, turn off/on), "Report" (day and week).
+A prescription photo can be sent too. The app (menu button) has the full schedule, "Who is this?" photo cards
+with recorded voices, and settings.
+In chat replies never give medical advice, diagnoses or doses: for health questions suggest asking a doctor;
+if it sounds like an emergency (fall, unconscious, chest pain, lost) tell them to call 103 or 112 now."""
 
 REPEAT_SCHEMA = strict_object({
     "type": {"type": "string", "enum": ["daily", "weekly", "once"]},
@@ -112,6 +127,7 @@ DRAFT_SCHEMA = strict_object({
     "options": {"type": "array", "items": {"type": "string"}},
     "reply": {"type": "string"},
     "reply_lang": {"type": "string", "enum": list(texts.LANGS)},
+    "intent": {"type": "string", "enum": ["tasks", "chat", "status"]},
 })
 
 _TIME = re.compile(r"^([01]?\d|2[0-3]):([0-5]\d)$")
@@ -207,8 +223,11 @@ async def intake(family: Family, *, text: str = "", image_data_url: str | None =
                                 input=[{"role": "user", "content": content}], timeout=40)
         tasks = [clean_task(t, family, local.date()) for t in data["tasks"]][:12]
         options = [o.strip()[:24] for o in data["options"] if o.strip()][:4] if data["question"] else []
+        intent = "tasks" if tasks or data["question"].strip() else data.get("intent", "chat")
+        if intent not in ("chat", "status"):
+            intent = "tasks" if tasks or data["question"].strip() else "chat"
         return Draft(tasks=tasks, question=data["question"].strip(), options=options,
-                     reply=data["reply"].strip(), reply_lang=data["reply_lang"], ai=True)
+                     reply=data["reply"].strip()[:700], reply_lang=data["reply_lang"], ai=True, intent=intent)
 
     result, ai = await with_fallback("intake", run, lambda: None)  # type: ignore[arg-type,return-value]
     if not ai or result is None:
@@ -217,13 +236,16 @@ async def intake(family: Family, *, text: str = "", image_data_url: str | None =
 
 
 async def intake_voice(family: Family, audio: bytes, filename: str, *, now: datetime,
-                       relative_lang: str = "ru") -> tuple[str, Draft]:
-    """Голосовое родственника из бота: распознать и разобрать. (текст, черновик)."""
+                       relative_lang: str = "ru", prefix: str = "") -> tuple[str, Draft]:
+    """Голосовое родственника из бота: распознать и разобрать. (текст, черновик).
+
+    prefix — служебная подсказка агенту (например, дата, выбранная в календаре бота).
+    """
     lang = relative_lang if relative_lang in texts.LANGS else "ru"
     heard = await transcribe(audio, filename, lang, timeout=30)
     if not heard:
         raise AgentUnavailable()
-    return heard, await intake(family, text=heard, now=now, relative_lang=relative_lang)
+    return heard, await intake(family, text=prefix + heard, now=now, relative_lang=relative_lang)
 
 
 async def answer_question(family: Family, draft: Draft, answer: str, *, now: datetime) -> Draft:
@@ -234,6 +256,32 @@ async def answer_question(family: Family, draft: Draft, answer: str, *, now: dat
     text = (f"Current draft: {summary}.\nAgent asked: {draft.question}\nRelative answered: {answer}\n"
             "Return the full corrected list of tasks.")
     return await intake(family, text=text, now=now, relative_lang=draft.reply_lang)
+
+
+# ---------------------------------------------------------------- разговор без модели
+
+_SMALL_TALK = {
+    "hello": re.compile(r"^\s*(привет|здравствуй\w*|добр\w+ (утро|день|вечер)|сәлем\w*|салем\w*|ассалаума?\w*|hi|hello)\b",
+                        re.IGNORECASE),
+    "thanks": re.compile(r"\b(спасибо|благодарю|рахмет|рақмет|thanks?|thank you)\b", re.IGNORECASE),
+}
+_SMALL_TALK_REPLY = {
+    "ru": {"hello": "Здравствуйте! Напишите или скажите голосом, что и когда напомнить, и я всё подготовлю.",
+           "thanks": "Пожалуйста! Я рядом, если нужно что-то ещё напомнить."},
+    "kk": {"hello": "Сәлеметсіз бе! Не және қашан еске салу керегін жазыңыз немесе айтыңыз, мен бәрін дайындаймын.",
+           "thanks": "Оқасы жоқ! Тағы бірдеңе еске салу керек болса, мен осындамын."},
+}
+
+
+def small_talk(text: str, lang: str) -> str | None:
+    """Приветствие или благодарность: ответ без вызова модели (и когда модель недоступна)."""
+    short = text.strip()
+    if len(short) > 60 or len(short.split()) > 4 or any(ch.isdigit() for ch in short):
+        return None  # «Привет, напомни маме в 9…» — это уже просьба, её разбирает модель
+    for kind, pattern in _SMALL_TALK.items():
+        if pattern.search(short):
+            return _SMALL_TALK_REPLY["kk" if lang == "kk" else "ru"][kind]
+    return None
 
 
 # ---------------------------------------------------------------- сообщения бота

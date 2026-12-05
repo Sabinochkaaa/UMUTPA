@@ -510,7 +510,7 @@ class TestDraftsAndBot:
         msg = {"update_id": 1, "message": {"message_id": 1, "chat": {"id": 333, "type": "private"},
                                            "from": {"id": 333, "first_name": "Дана"}, "text": f"/start {fam['code']}"}}
         assert await webhook(env, msg) == 200
-        assert "Готово" in env.tg.sent()[-1]["text"]
+        assert "Готово" in env.tg.sent()[-2]["text"]
         r = await env.client.get("/api/family", headers=fam["h"])
         assert [x["name"] for x in r.json()["relatives"]] == ["Айгүл", "Дана"]
         msg2 = {"update_id": 2, "message": {"message_id": 2, "chat": {"id": 333, "type": "private"},
@@ -531,7 +531,7 @@ class TestDraftsAndBot:
         msg = {"update_id": 10, "message": {"message_id": 1, "chat": {"id": 9, "type": "private"},
                                             "from": {"id": 9}, "text": "привет всем"}}
         assert await webhook(env, msg) == 200
-        assert "код семьи" in env.tg.sent()[-1]["text"]
+        assert "нужна семья" in env.tg.sent()[-1]["text"]
         r = await env.client.post("/tg/webhook", json=msg, headers={"X-Telegram-Bot-Api-Secret-Token": "bad"})
         assert r.status_code == 403
 

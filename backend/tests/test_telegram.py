@@ -87,16 +87,81 @@ class TestBotFlows:
         await webhook(env, msg(3, 77, text="/report"))
         assert "Итог дня" in env.tg.sent()[-1]["text"]
         await webhook(env, msg(4, 77, text="/help"))
-        assert "/today" in env.tg.sent()[-1]["text"]
+        assert "Календарь" in env.tg.sent()[-1]["text"]
         await webhook(env, msg(5, 77, text="/start"))
-        assert env.tg.sent()[-1]["reply_markup"]["inline_keyboard"][0][0]["url"].startswith("https://t.me/umutpa_bot")
+        menu = env.tg.sent()[-1]["reply_markup"]
+        assert menu["is_persistent"] and menu["keyboard"][0][0]["text"] == "📅 Сегодня"
+
+    async def test_menu_calendar_and_tasks_from_chat(self, env: Env) -> None:
+        fam = await new_family(env)
+        await webhook(env, msg(1, 90, text=f"/start {fam['code']}"))
+        task = await new_task(env, fam, time="10:00")
+
+        def cb(uid: int, data: str) -> dict[str, Any]:
+            return {"update_id": uid, "callback_query": {"id": f"c{uid}", "from": {"id": 90}, "data": data,
+                                                         "message": {"message_id": 500, "chat": {"id": 90}}}}
+
+        # «Сегодня» из меню: дело ещё впереди, но его можно отметить
+        await webhook(env, msg(2, 90, text="📅 Сегодня"))
+        today = env.tg.sent()[-1]
+        assert "10:00" in today["text"]
+        mark = today["reply_markup"]["inline_keyboard"][0][0]["callback_data"]
+        assert mark.startswith(f"s:{task['id']}:")
+        await webhook(env, cb(3, mark))
+        assert "Отмечено" in env.tg.sent("answerCallbackQuery")[-1]["text"]
+        edited = env.tg.sent("editMessageText")[-1]
+        assert "✅ 10:00" in edited["text"]
+        assert not any(b["callback_data"].startswith("s:") for row in edited["reply_markup"]["inline_keyboard"]
+                       for b in row if "callback_data" in b)
+        # повторное нажатие безопасно
+        await webhook(env, cb(4, mark))
+        # подделанный слот не принимается
+        await webhook(env, cb(5, f"s:{task['id']}:12345"))
+        assert "нельзя" in env.tg.sent("answerCallbackQuery")[-1]["text"]
+
+        # календарь: месяц, листание, день в будущем, добавление на дату
+        await webhook(env, msg(6, 90, text="🗓 Календарь"))
+        cal = env.tg.sent()[-1]["reply_markup"]["inline_keyboard"]
+        assert cal[0][1]["text"] == "Декабрь 2026"
+        assert any(b["text"] == "·7·" for row in cal for b in row)
+        await webhook(env, cb(7, "c:m:2027-01"))
+        assert env.tg.sent("editMessageText")[-1]["reply_markup"]["inline_keyboard"][0][1]["text"] == "Январь 2027"
+        await webhook(env, cb(8, "c:d:2026-12-09"))
+        day = env.tg.sent("editMessageText")[-1]
+        assert "⏳ 10:00" in day["text"]
+        buttons = [b["callback_data"] for row in day["reply_markup"]["inline_keyboard"] for b in row]
+        assert not any(b.startswith("s:") for b in buttons) and "c:a:2026-12-09" in buttons
+        await webhook(env, cb(9, "c:a:2026-12-09"))
+        assert "9 декабря" in env.tg.sent()[-1]["text"]
+        await webhook(env, msg(10, 90, text="в 15:00 позвонить врачу"))
+        assert "недоступен" in env.tg.sent()[-1]["text"]  # без ключа OpenAI агент недоступен, но поток не падает
+
+        # задачи: напомнить сейчас, выключить, включить
+        await webhook(env, msg(11, 90, text="📋 Задачи"))
+        rows = env.tg.sent()[-1]["reply_markup"]["inline_keyboard"]
+        assert rows[0][0]["callback_data"] == f"t:r:{task['id']}"
+        await webhook(env, cb(12, f"t:r:{task['id']}"))
+        assert "телефон" in env.tg.sent("answerCallbackQuery")[-1]["text"]
+        await webhook(env, cb(13, f"t:off:{task['id']}"))
+        assert "💤" in env.tg.sent("editMessageText")[-1]["text"]
+        listed = (await env.client.get("/api/tasks", headers=fam["h"])).json()
+        assert listed[0]["active"] is False
+        await webhook(env, cb(14, f"t:on:{task['id']}"))
+        assert "🔔" in env.tg.sent("editMessageText")[-1]["text"]
+
+        # отчёт с кнопкой «за неделю»
+        await webhook(env, msg(15, 90, text="📊 Отчёт"))
+        assert env.tg.sent()[-1]["reply_markup"]["inline_keyboard"][0][0]["callback_data"] == "r:week"
+        await webhook(env, cb(16, "r:week"))
+        assert "недели" in env.tg.sent()[-1]["text"]
 
     async def test_code_as_plain_message_and_bad_code(self, env: Env) -> None:
         fam = await new_family(env)
         await webhook(env, msg(1, 78, text="ZZZZZZ"))
         assert "не найден" in env.tg.sent()[-1]["text"]
         await webhook(env, msg(2, 78, text=fam["code"]))
-        assert "Готово" in env.tg.sent()[-1]["text"]
+        assert "Готово" in env.tg.sent()[-2]["text"]
+        assert env.tg.sent()[-1]["reply_markup"]["keyboard"]  # сразу после входа — меню внизу чата
 
     async def test_card_voice_by_caption(self, env: Env) -> None:
         fam = await new_family(env)
@@ -165,3 +230,88 @@ def test_miniapp_link_without_short_name_uses_main_app():
     assert miniapp_link(s) == "https://t.me/umutpa_bot?startapp"
     s2 = Settings(**base, bot_username="umutpa_bot", miniapp_short_name="app")
     assert miniapp_link(s2, "report_day") == "https://t.me/umutpa_bot/app?startapp=report_day"
+
+
+@pytest.mark.db
+class TestBotConversation:
+    async def test_chat_status_and_small_talk(self, env: Env, monkeypatch: pytest.MonkeyPatch) -> None:
+        from app.agents import intake as ia
+
+        async def intake(family: Any, *, text: str = "", image_data_url: str | None = None, now: Any,
+                         relative_lang: str | None = None) -> ia.Draft:
+            if "мама" in text:
+                return ia.Draft(tasks=[], question="", options=[], reply="Сейчас покажу.", reply_lang="ru",
+                                intent="status")
+            return ia.Draft(tasks=[], question="", options=[], reply="Я напоминаю голосом и сообщаю семье.",
+                            reply_lang="ru", intent="chat")
+
+        monkeypatch.setattr(ia, "intake", intake)
+        fam = await new_family(env)
+        await webhook(env, msg(1, 91, text=f"/start {fam['code']}"))
+        await new_task(env, fam)
+
+        await webhook(env, msg(2, 91, text="Привет!"))
+        assert env.tg.sent()[-1]["text"].startswith("Здравствуйте")
+        await webhook(env, msg(3, 91, text="спасибо"))
+        assert "Пожалуйста" in env.tg.sent()[-1]["text"]
+
+        await webhook(env, msg(4, 91, text="Что ты умеешь?"))
+        assert env.tg.sent()[-1]["text"] == "Я напоминаю голосом и сообщаю семье."
+        await webhook(env, msg(5, 91, text="Как там мама сегодня?"))
+        assert env.tg.sent()[-2]["text"] == "Сейчас покажу."
+        assert "Сегодня" in env.tg.sent()[-1]["text"]
+        from .test_api import sql
+
+        assert {r.status for r in await sql("SELECT status FROM drafts")} == {"rejected"}  # подтверждать нечего
+
+    def test_small_talk_does_not_swallow_requests(self) -> None:
+        from app.agents import intake as ia
+
+        assert ia.small_talk("Сәлем", "kk") is not None
+        assert ia.small_talk("Привет, напомни маме в 9 таблетку", "ru") is None
+        assert ia.small_talk("Здравствуйте, мама пьёт таблетки утром и вечером каждый день", "ru") is None
+
+
+@pytest.mark.db
+class TestBotOnboarding:
+    async def test_create_family_in_chat(self, env: Env) -> None:
+        def cb(uid: int, data: str) -> dict[str, Any]:
+            return {"update_id": uid, "callback_query": {"id": f"c{uid}", "from": {"id": 92, "first_name": "Медет"},
+                                                         "data": data, "message": {"message_id": 1, "chat": {"id": 92}}}}
+
+        await webhook(env, msg(1, 92, text="Привет"))
+        first = env.tg.sent()[-1]
+        assert "нужна семья" in first["text"]
+        assert first["reply_markup"]["inline_keyboard"][0][0]["callback_data"] == "f:new"
+        await webhook(env, cb(2, "f:new"))
+        assert "Как обращаться" in env.tg.sent()[-1]["text"]
+        await webhook(env, msg(3, 92, text="бабушка Роза"))
+        ask = env.tg.sent()[-1]
+        assert "бабушка Роза" in ask["text"] and "соглашаетесь" in ask["text"]
+        await webhook(env, cb(4, "f:lang:ru"))
+        created = env.tg.sent()[-2]["text"]
+        assert "Семья создана" in created and "/e/" in created
+        assert env.tg.sent()[-1]["reply_markup"]["keyboard"]  # меню внизу чата
+        from .test_api import sql
+
+        rows = await sql("SELECT f.elder_name, f.language, r.telegram_id, r.name FROM families f "
+                         "JOIN relatives r ON r.family_id = f.id")
+        assert [(r.elder_name, r.language, r.telegram_id, r.name) for r in rows] == [("бабушка Роза", "ru", 92, "Медет")]
+        # теперь человек в семье: «Сегодня» работает, повторное создание отклоняется
+        await webhook(env, msg(5, 92, text="📅 Сегодня"))
+        assert "Сегодня" in env.tg.sent()[-1]["text"]
+        await webhook(env, cb(6, "f:lang:ru"))
+        assert len(await sql("SELECT id FROM families")) == 1
+
+    async def test_have_code_and_lang_without_name(self, env: Env) -> None:
+        fam = await new_family(env)
+        cbq = {"update_id": 1, "callback_query": {"id": "c", "from": {"id": 93}, "data": "f:code",
+                                                  "message": {"message_id": 1, "chat": {"id": 93}}}}
+        await webhook(env, cbq)
+        assert "код семьи" in env.tg.sent()[-1]["text"]
+        await webhook(env, msg(2, 93, text=fam["code"]))
+        assert "Готово" in env.tg.sent()[-2]["text"]
+        cbq2 = {"update_id": 3, "callback_query": {"id": "d", "from": {"id": 94}, "data": "f:lang:kk",
+                                                   "message": {"message_id": 1, "chat": {"id": 94}}}}
+        await webhook(env, cbq2)
+        assert "Как обращаться" in env.tg.sent()[-1]["text"]

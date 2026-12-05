@@ -51,15 +51,15 @@ def elder_token_of(f: m.Family) -> str:
     return f.elder_token_enc
 
 
-async def create(ctx: Ctx, body: s.NewFamilyIn) -> tuple[m.Family, m.Relative]:
+async def create(ctx: Ctx, body: s.NewFamilyIn, *, bot_telegram_id: int | None = None) -> tuple[m.Family, m.Relative]:
+    """Новая семья. bot_telegram_id — id из обновления бота (запрос уже проверен секретом webhook)."""
     if not body.consent:
         raise ConsentRequiredError()
-    tg_id: int | None = None
+    tg_id: int | None = bot_telegram_id
     if body.init_data:
-        user = _init_user(ctx, body.init_data)
-        if await ctx.repo.relative_by_telegram(user.id) is not None:
-            raise ConflictError("Этот Telegram уже привязан к семье", code="telegram_already_linked")
-        tg_id = user.id
+        tg_id = _init_user(ctx, body.init_data).id
+    if tg_id is not None and await ctx.repo.relative_by_telegram(tg_id) is not None:
+        raise ConflictError("Этот Telegram уже привязан к семье", code="telegram_already_linked")
     elder_token = tokens.new_elder_token()
     f = m.Family(code=await _unique_code(ctx), elder_token_hash=tokens.hash_token(elder_token),
                  elder_token_enc=elder_token, elder_name=body.elder_name, language=body.language, tz=body.tz,
