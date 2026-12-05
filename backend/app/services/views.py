@@ -46,7 +46,7 @@ class Views:
             last_seen_at=f.last_seen_at, phone_status=phone_status(f, now),  # type: ignore[arg-type]
             miss_minutes_urgent=f.miss_minutes_urgent, miss_minutes_normal=f.miss_minutes_normal,
             offline_minutes=f.offline_minutes, demo_mode=f.demo_mode, voice=voice_key(f.voice),
-            relatives=[relative_out(r) for r in rels], me=relative_out(me),
+            relatives=[relative_out(r) for r in rels], me=relative_out(me), elder_email=f.elder_email,
         )
 
     async def task(self, t: m.Task) -> s.TaskOut:

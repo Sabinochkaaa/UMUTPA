@@ -527,6 +527,7 @@ export const mockApi: Api = {
     const me = s.relatives.find((r) => r.id === s.me)!
     if (ui_language) me.language = ui_language
     if (phone !== undefined) me.phone = phone || null
+    if (rest.elder_email !== undefined) s.family.elder_email = rest.elder_email ? rest.elder_email.trim().toLowerCase() : null
     if (email !== undefined) {
       const norm = email ? email.trim().toLowerCase() : null
       if (norm && s.relatives.some((r) => r.id !== me.id && r.email === norm))

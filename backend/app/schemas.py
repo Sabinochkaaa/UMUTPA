@@ -148,8 +148,9 @@ class FamilyPatchIn(In):
     demo_mode: bool | None = None
     voice: Voice | None = None
     email: Annotated[str, Field(max_length=254)] | None = None  # моя почта; "" — убрать
+    elder_email: Annotated[str, Field(max_length=254)] | None = None  # почта близкого; "" — убрать
 
-    _email = field_validator("email")(_email)
+    _email = field_validator("email", "elder_email")(_email)
     ui_language: UiLang | None = None
     phone: Annotated[str, Field(max_length=20)] | None = None
 
@@ -340,6 +341,7 @@ class FamilyOut(Out):
     relatives: list[RelativeOut]
     me: RelativeOut
     calendar_url: str = ""  # путь ICS-ленты расписания: /api/calendar/<токен>.ics
+    elder_email: str | None = None  # почта близкого: календарь и письма-напоминания
 
 
 class TaskOut(Out):

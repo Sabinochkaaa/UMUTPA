@@ -1244,6 +1244,17 @@
             "title": "Demo Mode",
             "type": "boolean"
           },
+          "elder_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elder Email"
+          },
           "elder_name": {
             "title": "Elder Name",
             "type": "string"
@@ -1368,6 +1379,18 @@
               }
             ],
             "title": "Demo Mode"
+          },
+          "elder_email": {
+            "anyOf": [
+              {
+                "maxLength": 254,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elder Email"
           },
           "elder_name": {
             "anyOf": [

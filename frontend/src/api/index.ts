@@ -24,7 +24,7 @@ export interface Api {
 
   family(): Promise<Family>
   /** phone — телефон текущего родственника (me.phone) для кнопки «Позвонить» на экране пожилого. */
-  patchFamily(body: Partial<Family> & { ui_language?: UiLang; phone?: string | null; email?: string | null }): Promise<Family>
+  patchFamily(body: Partial<Family> & { ui_language?: UiLang; phone?: string | null; email?: string | null; elder_email?: string | null }): Promise<Family>
   voices(): Promise<Voice[]>
   /** Новая ссылка экрана пожилого: старая перестаёт работать сразу. */
   rotateElderLink(): Promise<Family>

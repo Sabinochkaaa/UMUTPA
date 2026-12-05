@@ -234,3 +234,52 @@ class TestCardVideo:
         assert "Ерлан" in env.tg.sent()[-1]["text"]
         cards = (await env.client.get("/api/cards", headers=fam["h"])).json()
         assert cards[0]["video_url"]
+
+
+@pytest.mark.db
+class TestElderEmail:
+    async def test_calendar_letter_and_reminder_letters(self, env: Env) -> None:
+        fam = await new_family(env)
+        await new_task(env, fam, time="09:00")
+        r = await env.client.patch("/api/family", json={"elder_email": "Saule@Example.com"}, headers=fam["h"])
+        assert r.json()["elder_email"] == "saule@example.com"
+        app: Any = env.app
+        sch = Scheduler(app.state.settings, app.state.db, None, env.clock, app.state.mailer)
+        await sch.run_once()
+        i = next(k for k, x in enumerate(mailer(env).sent) if "webcal:" in x[2])
+        to, subject, text = mailer(env).sent[i]
+        assert to == "saule@example.com" and "Сәуле апа" in subject and "calendar.google.com" in text
+        name, ics = mailer(env).attachments[i][0]
+        assert name == "umutpa.ics" and b"BEGIN:VCALENDAR" in ics
+        # в момент дела — письмо с фразой и ссылкой на экран, один раз
+        task = await new_task(env, fam, type="task", icon="walk", title="Серуен", time="18:00", urgent=False)
+        await env.client.post(f"/api/tasks/{task['id']}/remind-now", headers=fam["h"])
+        await sch.run_once()
+        await sch.run_once()
+        letters = [x for x in mailer(env).sent if x[1].startswith("⏰") and "Серуен" in x[1]]
+        assert len(letters) == 1 and "Серуен" in letters[0][1] and f"/e/{fam['elder_token']}" in letters[0][2]
+        # та же почта ещё раз — письмо с расписанием не повторяется; пустая — убрать
+        before = len(mailer(env).sent)
+        await env.client.patch("/api/family", json={"elder_email": "saule@example.com"}, headers=fam["h"])
+        await sch.run_once()
+        assert len([x for x in mailer(env).sent[before:] if "webcal:" in x[2]]) == 0
+        r = await env.client.patch("/api/family", json={"elder_email": ""}, headers=fam["h"])
+        assert r.json()["elder_email"] is None
+
+    async def test_resend_mailer_sends_attachments(self) -> None:
+        import base64
+
+        import httpx
+
+        bodies: list[Any] = []
+
+        def handler(req: httpx.Request) -> httpx.Response:
+            import json as _json
+
+            bodies.append(_json.loads(req.content))
+            return httpx.Response(200, json={})
+
+        m = ResendMailer("re_test", "U <a@b.kz>", transport=httpx.MockTransport(handler))
+        await m.send("x@b.kz", "S", "T", [("a.ics", b"ICS")])
+        assert bodies[0]["attachments"] == [{"filename": "a.ics", "content": base64.b64encode(b"ICS").decode()}]
+        await m.aclose()

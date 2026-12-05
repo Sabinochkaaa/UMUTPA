@@ -204,6 +204,14 @@ async def patch(ctx: FamilyCtx, body: s.FamilyPatchIn) -> s.FamilyOut:
         me.phone = data.pop("phone") or None
     if "email" in data:
         await email_auth.attach(ctx.repo, me, data.pop("email") or None)
+    if "elder_email" in data:
+        new_mail = data.pop("elder_email") or None
+        if new_mail != f.elder_email:
+            f.elder_email = new_mail
+            # новая почта близкого: сразу письмо с расписанием для календаря телефона
+            from app.services import elder_mail
+
+            await elder_mail.enqueue_calendar(ctx.repo, ctx.settings, f, ctx.now)
     if data.get("voice") and data["voice"] != f.voice:
         f.voice = data.pop("voice")
         await drop_audio(ctx)

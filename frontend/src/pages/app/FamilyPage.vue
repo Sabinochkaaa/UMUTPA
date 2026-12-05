@@ -30,8 +30,8 @@ const LANGS: { v: Lang; label: string }[] = [
 const UI_LANGS: { v: UiLang; label: string }[] = [{ v: 'kk', label: 'Қазақша' }, { v: 'ru', label: 'Русский' }]
 const MINUTES = [5, 10, 15, 20, 30, 45, 60]
 
-type Form = Pick<Family, 'elder_name' | 'language' | 'notes' | 'miss_minutes_urgent' | 'miss_minutes_normal' | 'offline_minutes' | 'tz' | 'demo_mode'> & { phone: string; email: string }
-const form = reactive<Form>({ elder_name: '', language: 'kk', notes: '', miss_minutes_urgent: 15, miss_minutes_normal: 30, offline_minutes: 5, tz: 'Asia/Almaty', demo_mode: false, phone: '', email: '' })
+type Form = Pick<Family, 'elder_name' | 'language' | 'notes' | 'miss_minutes_urgent' | 'miss_minutes_normal' | 'offline_minutes' | 'tz' | 'demo_mode'> & { phone: string; email: string; elder_email: string }
+const form = reactive<Form>({ elder_name: '', language: 'kk', notes: '', miss_minutes_urgent: 15, miss_minutes_normal: 30, offline_minutes: 5, tz: 'Asia/Almaty', demo_mode: false, phone: '', email: '', elder_email: '' })
 const initial = ref('')
 const loadError = ref<string | null>(null)
 const saving = ref(false)
@@ -44,7 +44,7 @@ function fill(f: Family) {
   Object.assign(form, {
     elder_name: f.elder_name, language: f.language, notes: f.notes, miss_minutes_urgent: f.miss_minutes_urgent,
     miss_minutes_normal: f.miss_minutes_normal, offline_minutes: f.offline_minutes, tz: f.tz, demo_mode: f.demo_mode,
-    phone: f.me.phone ?? '', email: f.me.email ?? '',
+    phone: f.me.phone ?? '', email: f.me.email ?? '', elder_email: f.elder_email ?? '',
   })
   initial.value = JSON.stringify(form)
 }
@@ -69,6 +69,7 @@ const phoneError = computed(() => (form.phone.trim() && !PHONE.test(form.phone.t
 // почта: вход без кода и письма об оповещениях, если нет Telegram
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/
 const emailError = computed(() => (form.email.trim() && !EMAIL.test(form.email.trim()) ? t('auth.email_invalid') : null))
+const elderEmailError = computed(() => (form.elder_email.trim() && !EMAIL.test(form.elder_email.trim()) ? t('auth.email_invalid') : null))
 
 // календарь: ICS-подписка (webcal) и Google Календарь
 const calUrl = computed(() => (family.value?.calendar_url ? `${location.origin}${family.value.calendar_url}` : ''))
@@ -80,11 +81,11 @@ async function copyCal() {
 }
 
 async function save() {
-  if (!dirty.value || saving.value || !form.elder_name.trim() || phoneError.value || emailError.value) return
+  if (!dirty.value || saving.value || !form.elder_name.trim() || phoneError.value || emailError.value || elderEmailError.value) return
   saving.value = true
   saveError.value = null
   try {
-    const f = await api.patchFamily({ ...form, elder_name: form.elder_name.trim(), phone: form.phone.trim() || null, email: form.email.trim() || null })
+    const f = await api.patchFamily({ ...form, elder_name: form.elder_name.trim(), phone: form.phone.trim() || null, email: form.email.trim() || null, elder_email: form.elder_email.trim() })
     session.family = f
     fill(f)
     saved.value = true
@@ -252,7 +253,7 @@ async function logout() {
 
 const usesTg = useMainButton({
   text: computed(() => (saved.value && !dirty.value ? t('common.saved') : t('common.save'))),
-  onClick: save, loading: saving, disabled: computed(() => !dirty.value || !!phoneError.value || !!emailError.value),
+  onClick: save, loading: saving, disabled: computed(() => !dirty.value || !!phoneError.value || !!emailError.value || !!elderEmailError.value),
 })
 const inputCls = 'h-14 w-full rounded-full border-[1.5px] border-transparent bg-surface-2 px-5 text-ink placeholder:text-muted focus:outline-none focus-visible:border-indigo'
 const selectCls = 'h-12 rounded-full border-[1.5px] border-transparent bg-surface-2 pl-4 pr-3 text-ink focus:outline-none focus-visible:border-indigo'
@@ -290,6 +291,16 @@ const selectCls = 'h-12 rounded-full border-[1.5px] border-transparent bg-surfac
         <div class="mt-3 flex flex-wrap gap-2">
           <Chip v-for="x in examples" :key="x" tone="soft" @click="addNote(x)">+ {{ x }}</Chip>
         </div>
+
+        <label for="f-elder-email" class="mt-5 block text-small font-semibold">{{ t('family.elder_email', { name: form.elder_name || family.elder_name }) }}</label>
+        <p class="mt-1 text-small text-muted">{{ t('family.elder_email_hint') }}</p>
+        <input
+          id="f-elder-email" v-model="form.elder_email" type="email" inputmode="email" autocomplete="off" placeholder="saule.apa@gmail.com"
+          class="mt-2" :class="[inputCls, elderEmailError && 'border-coral-strong']"
+          :aria-invalid="!!elderEmailError" aria-describedby="f-elder-email-err"
+        />
+        <p v-if="elderEmailError" id="f-elder-email-err" class="mt-2 text-small font-medium text-coral-ink">{{ elderEmailError }}</p>
+        <p v-else-if="family.elder_email && form.elder_email.trim() === family.elder_email" class="mt-2 text-small text-muted">{{ t('family.elder_email_sent') }}</p>
       </section>
 
       <!-- голос озвучки -->

@@ -28,7 +28,7 @@ from app.core.logging import get_logger
 from app.db import models as m
 from app.db.session import Database, create_engine, scope_system
 from app.repositories import Repo
-from app.services import mapping, notify, reports
+from app.services import elder_mail, mapping, notify, reports
 from app.services.mailer import Mailer
 from app.services.telegram import Telegram
 
@@ -57,6 +57,7 @@ async def tick_family(repo: Repo, f: m.Family, now: datetime, since: datetime, s
     actions = wd.check(fam, [mapping.task(t) for t in all_tasks.values()], [mapping.event(e) for e in open_rows],
                        rels, now, phone_alerted=f.phone_alerted)
     chain = [r for r in rels if r.telegram_id or r.email]
+    await elder_mail.enqueue_reminders(repo, settings, f, open_rows, now)
     for a in actions:
         stats["actions"] += 1
         if isinstance(a, wd.RemindAgain):

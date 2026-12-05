@@ -51,6 +51,8 @@ export interface Family {
   me: Relative
   /** Путь ICS-ленты расписания: /api/calendar/<токен>.ics */
   calendar_url?: string
+  /** Почта близкого: расписание в календарь его телефона и письма-напоминания. */
+  elder_email?: string | null
 }
 
 export interface Task {

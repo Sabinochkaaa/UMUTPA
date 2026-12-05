@@ -18,7 +18,8 @@ from app.core.config import Settings
 from app.core.logging import get_logger
 from app.db import models as m
 from app.repositories import Repo
-from app.services.mailer import Mailer
+from app.services import calendar_feed
+from app.services.mailer import Attachment, Mailer
 from app.services.telegram import (
     MAX_TEXT,
     Btn,
@@ -91,7 +92,22 @@ EMAIL_KIND = {
 }
 
 
+async def _deliver_elder_email(repo: Repo, mailer: Mailer, n: m.Notification) -> None:
+    """Письмо близкому: тема — первая строка текста; к расписанию прикладывается .ics."""
+    f = await repo.family(n.family_id)
+    if f is None or not f.elder_email:
+        raise MailPermanent("no elder email")
+    subject, _, body = n.text.partition("\n\n")
+    files: list[Attachment] = []
+    if n.kind == "elder_calendar":
+        files.append(("umutpa.ics", calendar_feed.build(f, await repo.tasks(f.id), n.created_at).encode()))
+    await mailer.send(f.elder_email, subject, body, files or None)
+
+
 async def _deliver_email(repo: Repo, mailer: Mailer, n: m.Notification, app_url: str) -> None:
+    if n.kind.startswith("elder_"):
+        await _deliver_elder_email(repo, mailer, n)
+        return
     rel = await repo.relative_by_id(n.relative_id) if n.relative_id is not None else None
     if rel is None or not rel.email:
         raise MailPermanent("no email")
