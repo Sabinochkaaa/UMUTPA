@@ -42,9 +42,14 @@
 Два окружения (Environments) одного проекта: `staging` и `production`, у каждого своя база Supabase
 и свой бот.
 
-1. New Project → Deploy from GitHub → `Sabinochkaaa/UMUTPA`. Конфигурация берётся из `railway.json`:
-   Dockerfile `backend/Dockerfile`, `preDeployCommand: alembic upgrade head`, healthcheck `/health/ready`,
-   1 реплика, `drainingSeconds: 25`.
+1. New Project → Deploy from GitHub → `Sabinochkaaa/UMUTPA`. Railway больше не подключает `railway.json`
+   к сервисам, которые раньше его не использовали (Config as Code устарел), поэтому настройки задаются
+   в Settings сервиса, а `railway.json` остаётся справкой с теми же значениями:
+   - Build → Builder: **Dockerfile**, Dockerfile Path: `/backend/Dockerfile`;
+   - Deploy → Pre-deploy step: `alembic upgrade head`;
+   - Deploy → Healthcheck Path: `/health/ready`;
+   - Source → Wait for CI: включено (деплой только после зелёного GitHub Actions);
+   - 1 реплика. Сборщик Railway не поддерживает `RUN --mount=type=secret`, в Dockerfile его нет.
 2. Ветка: staging ← `main`, production ← тег/ручной деплой (Settings → Source).
 3. Переменные (Variables), значения из менеджера паролей:
 
@@ -60,6 +65,7 @@
    | `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` | свой проект | свой проект |
    | `SENTRY_DSN`, `METRICS_TOKEN` | по желанию | рекомендуется |
    | `DEMO_MISS_SECONDS`, `SEED_DEMO` | `20`, можно `true` | `SEED_DEMO` запрещён |
+   | `PORT` | `8080` (как Target port в Networking) | `8080` |
 
    Приложение **не стартует**, если в staging/production чего-то не хватает или секрет короче 32 символов.
 4. Домен: Settings → Networking → Generate Domain или свой домен (CNAME). HTTPS выдаёт Railway.

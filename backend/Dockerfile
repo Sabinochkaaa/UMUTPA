@@ -9,10 +9,8 @@ ARG NODE_VERSION=22
 FROM node:${NODE_VERSION}-slim AS frontend
 WORKDIR /src
 COPY frontend/package.json frontend/package-lock.json ./
-# Необязательный секрет ca_bundle — только для сборки за корпоративным TLS-прокси; в образ не попадает.
-RUN --mount=type=secret,id=ca_bundle,required=false \
-    if [ -f /run/secrets/ca_bundle ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/ca_bundle; fi; \
-    npm ci --no-audit --no-fund
+# Без RUN --mount=type=secret: сборщик Railway поддерживает только type=cache.
+RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
 # В образе всегда реальный API, не mock.
 # BOT_USERNAME — публичное имя бота (не секрет) для ссылок t.me/<bot> во фронтенде.
@@ -28,9 +26,7 @@ ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_PROJECT
 WORKDIR /build
 COPY backend/pyproject.toml backend/uv.lock ./
 # --frozen: ровно то, что в uv.lock (с хешами); --no-dev: без pytest/ruff/mypy в проде.
-RUN --mount=type=secret,id=ca_bundle,required=false \
-    if [ -f /run/secrets/ca_bundle ]; then export PIP_CERT=/run/secrets/ca_bundle SSL_CERT_FILE=/run/secrets/ca_bundle; fi; \
-    pip install --no-cache-dir "uv==${UV_VERSION}" \
+RUN pip install --no-cache-dir "uv==${UV_VERSION}" \
  && uv sync --frozen --no-dev --no-install-project \
  && pip uninstall -y uv
 
