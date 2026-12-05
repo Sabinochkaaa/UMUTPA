@@ -7,7 +7,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, RouterLink, RouterView, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useMediaQuery } from '@vueuse/core'
-import { House, CalendarDays, Users, ChartPie, Plus, Settings, Bell, ChevronRight, Send } from 'lucide-vue-next'
+import { House, CalendarDays, Users, MapPin, ChartPie, Plus, Settings, Bell, ChevronRight, Send } from 'lucide-vue-next'
 import { haptic, useBackButton } from '../composables/useTelegram'
 import { usePolling } from '../composables/usePolling'
 import { useFormat } from '../composables/useFormat'
@@ -29,6 +29,7 @@ const tabs = [
   { to: '/app', key: 'nav.today', icon: House, exact: true },
   { to: '/app/schedule', key: 'nav.schedule', icon: CalendarDays },
   { to: '/app/people', key: 'nav.people', icon: Users },
+  { to: '/app/map', key: 'map.title', icon: MapPin },
   { to: '/app/report', key: 'nav.report', icon: ChartPie },
 ]
 const isActive = (tab: { to: string; exact?: boolean }) => (tab.exact ? route.path === tab.to : route.path.startsWith(tab.to))
