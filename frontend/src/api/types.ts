@@ -269,6 +269,7 @@ export interface CompanionResult {
   known: boolean
   topic: string
   distress: boolean
+  lost?: boolean
   memory: { id: number; title: string; year: number | null; photo_url: string | null } | null
 }
 export interface Talk { at: string; mode: CompanionMode; said: string; answer: string; topic: string; known: boolean; distress: boolean }

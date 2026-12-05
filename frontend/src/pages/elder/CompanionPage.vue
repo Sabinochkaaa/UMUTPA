@@ -5,7 +5,7 @@
 // Если человеку страшно или одиноко, сервер сам сообщит родным.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Home, Mic, MessageCircleQuestion, MessagesSquare, Square } from 'lucide-vue-next'
+import { Home, MapPinned, Mic, MessageCircleQuestion, MessagesSquare, Square } from 'lucide-vue-next'
 import { api, ApiError } from '../../api'
 import type { CompanionMode, CompanionResult, CompanionTurn } from '../../api/types'
 import { useAudioUnlock } from '../../composables/useAudioUnlock'
@@ -95,6 +95,7 @@ onBeforeUnmount(() => { rec.cancel(); audio.stop() })
 
 const switchMode = () => router.replace({ query: { m: mode.value === 'ask' ? 'talk' : 'ask' } })
 const home = () => router.replace(`/e/${elder.token.value}`)
+const lost = () => { audio.stop(); void router.push(`/e/${elder.token.value}/lost`) }
 const status = computed(() => {
   if (rec.recording.value) return t('elder.listening')
   if (busy.value) return t('elder.processing')
@@ -130,6 +131,15 @@ const status = computed(() => {
     <section v-if="last" class="rounded-card bg-surface p-5 shadow-soft" aria-live="polite" data-test="answer">
       <p class="text-elder-phrase font-semibold leading-snug">{{ last.answer }}</p>
     </section>
+    <!-- «где я»: сразу большая кнопка записки для прохожего -->
+    <button
+      v-if="last?.lost" type="button" data-test="lost"
+      class="press mt-4 flex w-full items-center gap-4 rounded-card bg-coral p-5 text-left text-coral-ink shadow-soft"
+      @click="lost"
+    >
+      <MapPinned :size="44" :stroke-width="2.5" class="shrink-0" aria-hidden="true" />
+      <span class="text-elder-title font-bold leading-tight tracking-[-0.02em]">{{ t('elder.lost') }}</span>
+    </button>
     <div v-else-if="busy" class="h-28 animate-shimmer rounded-card bg-surface-2" aria-hidden="true" />
 
     <p v-if="failed" class="mt-3 rounded-card bg-coral p-4 text-elder-body text-coral-ink" role="alert">{{ failed }}</p>

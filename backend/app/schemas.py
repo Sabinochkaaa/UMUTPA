@@ -608,6 +608,7 @@ class CompanionOut(Out):
     known: bool
     topic: str
     distress: bool  # семье ушло сообщение о тревоге
+    lost: bool = False  # «где я»: экран предложит кнопку «Мен адасып қалдым»
     memory: CompanionMemory | None
 
 

@@ -46,6 +46,7 @@ class Reply:
     distress: bool = False      # тревога, страх, одиночество, «где я» — сообщить семье
     memory_id: int | None = None
     ai: bool = True
+    lost: bool = False          # «где я», «заблудилась» — экран покажет кнопку «Мен адасып қалдым»
 
 
 COMMON = """You speak with an elderly person with memory problems, through their phone screen and voice.
@@ -56,6 +57,9 @@ Never give medical advice, doses, diagnoses or tell them to take or skip medicin
 to call {call} or a doctor. If they feel scared, lonely, lost, in pain, or say they want to go "home" while at
 home — be reassuring, and set distress true. If it sounds like an emergency (fell, chest pain, can't breathe),
 tell them to call 103 or 112 right away and set distress true.
+If they ask where they are or say they are lost: never say "I don't know where you are". Calmly say their
+family has been told, and ask them to press the big "{lost_button}" button below: it shows a person nearby their
+name, home address and family phones. topic: place, distress: true.
 FACTS (JSON) are the only truth you know about their day, family and life. Never invent names, times,
 events or places that are not in FACTS."""
 
@@ -64,7 +68,8 @@ ASK_SYSTEM = COMMON + """
 Mode: they asked a question. Answer it from FACTS.
 - Time/day/date questions: answer from "now".
 - "Did I take / do ...?": answer from "today" statuses (done = yes, with the time if given; otherwise not yet,
-  and the scheduled time). Never say a task is done if FACTS do not say done.
+  and the scheduled time). Never say a task is done if FACTS do not say done. If they ask you to say or mark
+  something as done, kindly tell the real status from FACTS instead (e.g. "not yet, it is at 21:00").
 - "When is ... coming / what's next": from "today". People: from "people" (name, relation, about).
 - About themselves or their past: from "memories".
 - If FACTS do not contain the answer: set known false and say kindly that you don't know and that they can
@@ -91,10 +96,14 @@ SCHEMA = strict_object({
 
 # ---------------------------------------------------------------- без модели: время, день и тревога
 
-_DISTRESS = [r"қорқ", r"қорқамын", r"жалғыз", r"адасып", r"ауырып", r"көмек",
+_DISTRESS = [r"қорқ", r"жалғыз", r"адасып", r"ауырып", r"көмек",
              r"страшно", r"боюсь", r"я одна\b", r"я один\b", r"одиноко", r"где я", r"потерял", r"болит", r"помогите",
              r"korkuyorum", r"yalnız", r"neredeyim", r"yardım", r"\bscared\b", r"\balone\b", r"where am i", r"help me",
              r"\bhurts?\b"]
+_LOST = [r"адас", r"қайдамын", r"қай жердемін", r"үйімді таба алмай", r"где я\b", r"заблудил", r"потерял(а|ась|ся)",
+         r"не знаю,? где", r"не могу найти дом", r"neredeyim", r"kayboldum", r"where am i", r"\bi'?m lost\b",
+         r"\bi am lost\b"]
+LOST_BUTTON = {"kk": "Мен адасып қалдым", "ru": "Не знаю, где я", "tr": "Kayboldum", "en": "I'm lost"}
 _TIME = [r"сағат неше", r"уақыт", r"который час", r"сколько времени", r"saat kaç", r"what time"]
 _DAY = [r"қай күн", r"бүгін қандай күн", r"какой (сегодня )?день", r"какое (сегодня )?число", r"bugün günlerden",
         r"hangi gün", r"what day", r"what.*date"]
@@ -113,6 +122,16 @@ CALM = {
 }
 NOW = {"kk": "{name}, қазір {now}.", "ru": "{name}, сейчас {now}.", "tr": "{name}, şimdi {now}.",
        "en": "{name}, it is {now}."}
+LOST = {
+    "kk": "{name}, қорықпаңыз, отбасыңызға хабар бердім. Төмендегі «{button}» батырмасын басыңыз — "
+          "жаныңыздағы адам үйге жол табуға көмектеседі.",
+    "ru": "{name}, не бойтесь, я уже сообщил вашим родным. Нажмите большую кнопку «{button}» ниже — "
+          "человек рядом поможет найти дорогу домой.",
+    "tr": "{name}, korkmayın, ailenize haber verdim. Aşağıdaki «{button}» düğmesine basın, yanınızdaki kişi "
+          "eve dönmenize yardım edecek.",
+    "en": "{name}, don't worry, I've told your family. Press the big \"{button}\" button below: a person nearby "
+          "will help you get home.",
+}
 OPENER = {
     "kk": "{name}, мына естелік туралы әңгімелесейік: {title}. Ол кезде қандай едіңіз?",
     "ru": "{name}, давайте вспомним: {title}. Каким было то время?",
@@ -130,10 +149,17 @@ def is_distress(text: str) -> bool:
     return any(re.search(p, s) for p in _DISTRESS)
 
 
+def is_lost(text: str) -> bool:
+    s = _norm(text)
+    return any(re.search(p, s) for p in _LOST)
+
+
 def fallback(mode: Mode, lang: str, name: str, said: str, facts: Facts, focus: dict | None) -> Reply:
     """Без модели (нет ключа или сбой): честные шаблоны, ничего не выдумываем."""
     call = facts.call or "—"
     s = _norm(said)
+    if is_lost(said):
+        return Reply(LOST[lang].format(name=name, button=LOST_BUTTON[lang]), True, "place", True, ai=False, lost=True)
     if is_distress(said):
         return Reply(CALM[lang].format(name=name), True, "other", True, ai=False)
     if mode == "talk":
@@ -158,6 +184,7 @@ async def respond(mode: Mode, *, language: str, elder_name: str, said: str, fact
         raise ValueError("empty question")
     system = (ASK_SYSTEM if mode == "ask" else TALK_SYSTEM).format(
         lang_name=texts.LANG_NAME[lang], name=name, call=call, max_sentences=2 if mode == "ask" else 3,
+        lost_button=LOST_BUTTON[lang],
         focus=json.dumps(focus or {}, ensure_ascii=False))
     turns = [{"who": h.get("who", ""), "text": str(h.get("text", ""))[:300]} for h in (history or [])[-6:]]
     payload = json.dumps({"FACTS": json.loads(facts.to_json()), "conversation": turns, "said": said},
@@ -171,8 +198,10 @@ async def respond(mode: Mode, *, language: str, elder_name: str, said: str, fact
             raise ValueError("empty answer")
         mid = data["memory_id"] if data["memory_id"] in known_ids else None
         topic = data["topic"] if data["topic"] in TOPICS else "other"
-        # тревогу ловим и сами: модель могла пропустить
-        return Reply(answer, bool(data["known"]), topic, bool(data["distress"]) or is_distress(said), mid)
+        # тревогу и «где я» ловим и сами: модель могла пропустить
+        lost = is_lost(said) or (topic == "place" and bool(data["distress"]))
+        return Reply(answer, bool(data["known"]), topic, bool(data["distress"]) or is_distress(said) or lost, mid,
+                     lost=lost)
 
     result, _ = await with_fallback(f"companion_{mode}", run,
                                     lambda: fallback(mode, lang, name, said, facts, focus))

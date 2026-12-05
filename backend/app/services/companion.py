@@ -121,7 +121,7 @@ async def respond(ctx: FamilyCtx, *, mode: companion.Mode, audio: UploadFile | N
     memory = (s.CompanionMemory(id=mem.id, title=mem.title or mem.album, year=mem.year,
                                 photo_url=await ctx.views.url(mem.photo_key)) if mem else None)
     return s.CompanionOut(heard=heard, answer=reply.answer, audio_url=await ctx.views.url(key), known=reply.known,
-                          topic=reply.topic, distress=reply.distress, memory=memory)
+                          topic=reply.topic, distress=reply.distress, lost=reply.lost, memory=memory)
 
 
 async def recent(ctx: FamilyCtx, days: int = 7, limit: int | None = 200) -> list[s.TalkOut]:

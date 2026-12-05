@@ -853,13 +853,18 @@ export const mockApi: Api = {
     let answer: string
     let known = true
     let topic = 'other'
-    const distress = /қорқ|жалғыз|страшно|боюсь|где я|адасып/.test(low)
-    if (mode === 'talk') {
+    const lost = /адас|қайдамын|где я|заблудил/.test(low)
+    const distress = lost || /қорқ|жалғыз|страшно|боюсь/.test(low)
+    if (mode === 'talk' && !lost) {
       topic = 'memory'
       answer = mem
         ? (said ? (kk ? `${name}, қандай жақсы. Ол кезде сізге не ұнайтын еді?` : `${name}, как хорошо. Что вам тогда больше всего нравилось?`)
           : (kk ? `${name}, ${mem.title || mem.album} туралы әңгімелесейік. Ол кезде қандай едіңіз?` : `${name}, давайте вспомним: ${mem.title || mem.album}. Каким было то время?`))
         : (kk ? `${name}, альбом әзірге бос. ${call} суреттер қосады.` : `${name}, альбом пока пуст. ${call} добавит фотографии.`)
+    } else if (lost) {
+      topic = 'place'
+      answer = kk ? `${name}, қорықпаңыз, отбасыңызға хабар бердім. Төмендегі «Мен адасып қалдым» батырмасын басыңыз — жаныңыздағы адам үйге жол табуға көмектеседі.`
+        : `${name}, не бойтесь, я уже сообщил вашим родным. Нажмите большую кнопку «Не знаю, где я» ниже — человек рядом поможет найти дорогу домой.`
     } else if (distress) {
       answer = kk ? `${name}, бәрі жақсы, мен осындамын. Отбасыңызға хабар берейін.` : `${name}, всё хорошо, я рядом. Я сообщу вашим родным.`
     } else if (/күн|день|число/.test(low)) {
@@ -879,7 +884,7 @@ export const mockApi: Api = {
       answer = kk ? `${name}, мен мұны білмеймін. ${call} қоңырау шалайық.` : `${name}, этого я не знаю. Давайте позвоним: ${call}.`
     }
     ;(s.talks ??= []).unshift({ at: now.toISOString(), mode, said, answer, topic, known, distress })
-    return { heard: input.audio ? said : null, answer, audio_url: null, known, topic, distress,
+    return { heard: input.audio ? said : null, answer, audio_url: null, known, topic, distress, lost,
       memory: mode === 'talk' && mem ? { id: mem.id, title: mem.title || mem.album, year: mem.year, photo_url: mem.photo_url } : null }
   }),
   talks: () => run((s) => s.talks ?? [], false),

@@ -37,6 +37,16 @@ class TestCompanion:
         await ask(env, tok, "мне страшно")
         assert len(await sql("SELECT id FROM notifications WHERE kind = 'distress'")) == 2
 
+    async def test_lost_points_to_lost_button_and_alerts(self, env: Env) -> None:
+        fam = await new_family(env)
+        await env.client.patch("/api/family", json={"email": "care@example.com"}, headers=fam["h"])
+        r = await ask(env, fam["elder_token"], "Мен қайдамын?")
+        assert r["lost"] is True and r["distress"] is True and r["topic"] == "place"
+        assert "Мен адасып қалдым" in r["answer"] and "білмеймін" not in r["answer"]
+        assert len(await sql("SELECT id FROM notifications WHERE kind = 'distress'")) == 1
+        r = await ask(env, fam["elder_token"], "Бүгін қандай күн?")
+        assert r["lost"] is False
+
     async def test_talk_starts_from_memory(self, env: Env) -> None:
         fam = await new_family(env)
         m = (await env.client.post("/api/memories", json={"album": "Жұмыс", "title": "Мектепте мұғалім", "year": 1975,
@@ -70,3 +80,12 @@ class TestCompanion:
 ])
 def test_distress_words(text: str, want: bool) -> None:
     assert companion.is_distress(text) is want
+
+
+@pytest.mark.parametrize(("text", "want"), [
+    ("Где я?", True), ("Я заблудилась", True), ("Мен қайдамын", True), ("Адасып қалдым", True),
+    ("Neredeyim?", True), ("Where am I?", True), ("I'm lost", True),
+    ("Где мои очки?", False), ("Мне страшно", False), ("Айгүл қайда?", False),
+])
+def test_lost_words(text: str, want: bool) -> None:
+    assert companion.is_lost(text) is want
