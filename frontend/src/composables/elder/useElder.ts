@@ -58,7 +58,7 @@ async function refresh() {
     poll.value = p
     void flushQueue()
   } catch (e) {
-    if (e instanceof ApiError && [401, 403, 404].includes(e.status)) badToken.value = true
+    if (e instanceof ApiError && [401, 403, 404, 422].includes(e.status)) badToken.value = true
     else netFail.value = true
   }
 }

@@ -34,14 +34,17 @@ async def seed(db: Database, settings: Settings, *, reset: bool = False) -> bool
     if settings.is_production:
         raise RuntimeError("seed_demo запрещён в production")
     now = utcnow()
+    created = False
     async for session in db.session():
         await scope_system(session)
         repo = Repo(session)
         existing = await repo.family_by_code(demo_data.FAMILY_CODE)
         if existing is not None and not reset:
             filled = await _backfill_photos(repo, existing)
+            await session.flush()
             log.info("seed_skipped_exists", photos_filled=filled)
-            return False
+            created = False
+            continue  # не return: транзакция фиксируется, только когда генератор сессии завершится
         keep_token, keep_chat, keep_tg = None, None, {}
         if existing is not None:
             # Сброс не должен ломать уже настроенное: ссылка на телефоне мамы и привязки Telegram остаются.
@@ -91,7 +94,8 @@ async def seed(db: Database, settings: Settings, *, reset: bool = False) -> bool
                                      phrase=c["phrase_kk"], photo_key=c["photo"], voice_recorded=False))
         await repo.audit(action="family.seed_demo", actor_type="system", family_id=f.id)
         log.info("seed_done", family_id=f.id, events=len(events))
-    return True
+        created = True
+    return created
 
 
 async def _backfill_photos(repo: Repo, f: m.Family) -> int:
