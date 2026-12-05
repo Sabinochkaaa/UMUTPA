@@ -8,6 +8,19 @@
 
 ## Запуск сайта
 
+### Самый простой способ: Docker (без Node.js)
+
+1. Установите и запустите [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+2. Windows: дважды щёлкните `start-docker.bat`. Или в терминале:
+
+```bash
+docker compose up --build -d
+```
+
+3. Откройте http://localhost:5173, код семьи `7K2Q9M`. Остановить: `docker compose down`.
+
+### Без Docker
+
 Windows: дважды щёлкните `setup-windows.bat` — он поставит Node.js 22 (если нужно), зависимости и запустит сайт.
 
 Нужен **Node.js 22 LTS** (минимум 22.12): https://nodejs.org. На Node 20.18 и старше Vite не запускается.

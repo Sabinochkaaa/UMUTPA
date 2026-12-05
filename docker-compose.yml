@@ -1,0 +1,10 @@
+# Быстрый запуск: docker compose up --build  →  http://localhost:5173
+services:
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_MOCK: "1"
+    ports:
+      - "5173:80"
+    restart: unless-stopped
