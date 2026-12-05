@@ -3,7 +3,7 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ArrowLeft, ChevronRight, Mail, Send, UserPlus } from 'lucide-vue-next'
+import { ArrowLeft, ChevronRight, Mail, Send, Stethoscope, UserPlus } from 'lucide-vue-next'
 import { useSession } from '../../stores/session'
 import { api, ApiError, MOCK } from '../../api'
 import type { UiLang, WhoResult } from '../../api/types'
@@ -183,6 +183,7 @@ const field = 'h-14 w-full rounded-full border-[1.5px] bg-surface-2 px-5 text-in
           <RouterLink to="/new" class="press inline-flex min-h-12 items-center text-body font-semibold text-indigo">{{ t('login.new_family') }}</RouterLink>
           <LangSwitch />
         </div>
+        <RouterLink to="/pro/login" class="press mt-2 inline-flex min-h-12 items-center gap-2 text-body font-semibold text-muted"><Stethoscope class="size-5" aria-hidden="true" /> {{ t('pro.staff_enter') }}</RouterLink>
       </template>
 
       <!-- кто вы -->

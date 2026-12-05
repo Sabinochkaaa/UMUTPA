@@ -1,12 +1,18 @@
 <script setup lang="ts">
 // Кабинет сотрудников: админ, поликлиника, врач, волонтёр. Меню зависит от роли.
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ChartPie, HandHeart, LogOut, Stethoscope, Users } from 'lucide-vue-next'
+import { ChartPie, HandHeart, KeyRound, LogOut, Stethoscope, Users } from 'lucide-vue-next'
 import { useProSession } from '../stores/pro'
 import OfflineBar from '../components/ui/OfflineBar.vue'
 import { setUiLang } from '../i18n'
+import Sheet from '../components/ui/Sheet.vue'
+import Button from '../components/ui/Button.vue'
+import ErrorText from '../components/ui/ErrorText.vue'
+import { field, label } from '../components/pro/ui'
+import { pro } from '../api/pro'
+import { ApiError } from '../api'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -26,6 +32,33 @@ const active = (to: string) => route.path.startsWith(to)
 function logout() {
   s.logout()
   router.replace('/pro/login')
+}
+
+// смена пароля (у входа по Telegram пароля нет — пункт скрыт)
+const pwOpen = ref(false)
+const pw = ref({ old: '', next: '', again: '' })
+const pwError = ref('')
+const pwDone = ref(false)
+const pwBusy = ref(false)
+function openPw() {
+  pw.value = { old: '', next: '', again: '' }
+  pwError.value = ''
+  pwDone.value = false
+  pwOpen.value = true
+}
+async function savePw() {
+  pwError.value = ''
+  if (pw.value.next.length < 8) return void (pwError.value = t('pro.password_min'))
+  if (pw.value.next !== pw.value.again) return void (pwError.value = t('pro.pw_mismatch'))
+  pwBusy.value = true
+  try {
+    await pro.changePassword(pw.value.old, pw.value.next)
+    pwDone.value = true
+  } catch (e) {
+    pwError.value = e instanceof ApiError && e.status === 401 ? t('pro.pw_old_wrong') : t('pro.pw_failed')
+  } finally {
+    pwBusy.value = false
+  }
 }
 const toggleLang = () => setUiLang(locale.value === 'kk' ? 'ru' : 'kk')
 </script>
@@ -57,6 +90,9 @@ const toggleLang = () => setUiLang(locale.value === 'kk' ? 'ru' : 'kk')
           <p class="truncate text-small font-semibold">{{ s.me?.name }}</p>
           <p class="truncate text-caption text-muted">{{ s.me?.clinic_name ?? '' }}</p>
         </div>
+        <button v-if="s.me?.login" type="button" class="press grid size-10 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-2" :aria-label="t('pro.pw_change')" :title="t('pro.pw_change')" @click="openPw">
+          <KeyRound class="size-5" aria-hidden="true" />
+        </button>
         <button type="button" class="press grid size-10 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-2" :aria-label="t('pro.logout')" :title="t('pro.logout')" @click="logout">
           <LogOut class="size-5" aria-hidden="true" />
         </button>
@@ -65,5 +101,15 @@ const toggleLang = () => setUiLang(locale.value === 'kk' ? 'ru' : 'kk')
     <main class="mx-auto w-full max-w-6xl px-4 pt-6 pb-24">
       <RouterView />
     </main>
+    <Sheet v-model="pwOpen" :title="t('pro.pw_change')">
+      <p v-if="pwDone" class="py-4 text-body">{{ t('pro.pw_changed') }}</p>
+      <form v-else class="space-y-4 pt-2" @submit.prevent="savePw">
+        <div><label :class="label" for="pw-old">{{ t('pro.pw_old') }}</label><input id="pw-old" v-model="pw.old" type="password" autocomplete="current-password" required :class="field" /></div>
+        <div><label :class="label" for="pw-new">{{ t('pro.pw_new') }}</label><input id="pw-new" v-model="pw.next" type="password" autocomplete="new-password" required minlength="8" :class="field" /></div>
+        <div><label :class="label" for="pw-again">{{ t('pro.pw_again') }}</label><input id="pw-again" v-model="pw.again" type="password" autocomplete="new-password" required :class="field" /></div>
+        <ErrorText :text="pwError" />
+        <Button type="submit" block :loading="pwBusy">{{ t('common.save') }}</Button>
+      </form>
+    </Sheet>
   </div>
 </template>
