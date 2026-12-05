@@ -169,6 +169,10 @@ class Bot:
             cmd = cmd.split("@", 1)[0].lower()
             if cmd == "/start":
                 await self._start(session, msg, arg.strip(), linked, private)
+            elif cmd == "/myid" and private:
+                await self._send(chat_id, f"Ваш Telegram id: {tg_id}")
+            elif cmd == "/admin" and private:
+                await self._admin(session, chat_id, tg_id)
             elif linked is None:
                 await self._send(chat_id, bt.t(lang, "start"), self._onboarding_rows(lang))
             elif cmd == "/today":
@@ -305,6 +309,21 @@ class Bot:
                                            elder_url=f"{base}/e/{family.elder_token_of(f)}"))
             await self._help(chat_id, rel.language)
         return ""
+
+    async def _admin(self, session: Any, chat_id: int, tg_id: int) -> None:
+        """Сводка для администратора из ADMIN_TELEGRAM_IDS. Остальным — как неизвестная команда."""
+        if tg_id not in self.settings.admin_telegram_ids:
+            log.warning("admin_denied")
+            await Repo(session).audit(action="admin.denied", actor_type="bot", meta={"telegram_id": tg_id})
+            await self._send(chat_id, bt.t("ru", "start"))
+            return
+        from app.services import admin
+
+        now = self.clock()
+        data = await admin.stats(session, now)
+        await Repo(session).audit(action="admin.stats", actor_type="bot", meta={"telegram_id": tg_id})
+        await self._send(chat_id, admin.render(data, now, rls=self.db.rls_active,
+                                               encryption=bool(self.settings.field_encryption_keys)))
 
     async def _help(self, chat_id: int, lang: str) -> None:
         """Подсказка и постоянное меню внизу чата. Mini App открывается кнопкой меню бота."""

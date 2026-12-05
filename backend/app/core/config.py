@@ -95,6 +95,11 @@ class Settings(BaseSettings):
     db_statement_timeout_ms: int = 15_000
     # Supavisor в transaction mode не поддерживает prepared statements.
     db_disable_prepared_statements: bool = True
+    # Роль с RLS: если сервер подключён владельцем базы, каждая транзакция идёт через SET LOCAL ROLE.
+    # Пусто — не переключаться. Сервер проверяет это на старте и сообщает в /health/ready.
+    db_set_role: Annotated[str, Field(pattern=r"^[a-z_][a-z0-9_]{0,62}$")] | None = "app_backend"
+    # Администраторы: Telegram id через запятую. Команда /admin в боте показывает сводку без личных данных.
+    admin_telegram_ids: Annotated[list[int], NoDecode] = Field(default_factory=list)
     db_ssl_required: bool | None = None  # None → требовать TLS в staging и production
     # CA Supabase (prod-ca-2021.crt) для verify-full; без него — sslmode=require.
     db_ssl_root_cert: str | None = None
@@ -157,6 +162,18 @@ class Settings(BaseSettings):
         if isinstance(v, str):
             return normalize_db_url(v)
         return v
+
+    @field_validator("admin_telegram_ids", mode="before")
+    @classmethod
+    def _split_admins(cls, v: object) -> object:
+        if isinstance(v, str):
+            return [int(x) for x in re.split(r"[,\s]+", v) if x.strip()]
+        return v
+
+    @field_validator("db_set_role", mode="before")
+    @classmethod
+    def _empty_role(cls, v: object) -> object:
+        return None if isinstance(v, str) and not v.strip() else v
 
     @field_validator("field_encryption_keys", mode="before")
     @classmethod

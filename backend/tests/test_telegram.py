@@ -315,3 +315,52 @@ class TestBotOnboarding:
                                                    "message": {"message_id": 1, "chat": {"id": 94}}}}
         await webhook(env, cbq2)
         assert "Как обращаться" in env.tg.sent()[-1]["text"]
+
+
+@pytest.mark.db
+class TestAdmin:
+    async def test_admin_stats_only_for_allowlisted(self, env: Env) -> None:
+        fam = await new_family(env)
+        await webhook(env, msg(1, 95, text=f"/start {fam['code']}"))
+        await new_task(env, fam)
+        await webhook(env, msg(2, 96, text="/myid"))
+        assert env.tg.sent()[-1]["text"] == "Ваш Telegram id: 96"
+        await webhook(env, msg(3, 96, text="/admin"))
+        assert "Админ" not in env.tg.sent()[-1]["text"]
+        env.app.state.settings.admin_telegram_ids = [96]  # type: ignore[attr-defined]
+        await webhook(env, msg(4, 96, text="/admin"))
+        text = env.tg.sent()[-1]["text"]
+        assert "Админ-сводка" in text and "Семьи: 1" in text and "Активные задачи: 1" in text
+        assert "RLS включён" in text
+        assert "Сәуле" not in text and fam["code"] not in text  # ни имён, ни кодов
+        from .test_api import sql
+
+        actions = [r.action for r in await sql("SELECT action FROM audit_log WHERE action LIKE 'admin.%' ORDER BY id")]
+        assert actions == ["admin.denied", "admin.stats"]
+
+
+@pytest.mark.db
+class TestAppRoleSwitch:
+    async def test_owner_connection_switches_to_rls_role(self, migrated_db: str) -> None:
+        from sqlalchemy import text as sql_text
+
+        from app.db.session import Database, scope_system
+
+        from .conftest import TEST_DATABASE_URL, make_settings
+
+        owner = Database(make_settings(database_url=TEST_DATABASE_URL, db_disable_prepared_statements=True))
+        try:
+            assert await owner.init_role() is True
+            async for session in owner.session():
+                assert (await session.execute(sql_text("SELECT current_user"))).scalar() == "app_backend"
+                await session.execute(sql_text("SELECT count(*) FROM families"))
+            async for session in owner.session():
+                await scope_system(session)
+                assert (await session.execute(sql_text("SELECT current_user"))).scalar() == "app_backend"
+        finally:
+            await owner.dispose()
+        off = Database(make_settings(database_url=TEST_DATABASE_URL, db_set_role=""))
+        try:
+            assert await off.init_role() is False and off.rls_active is False
+        finally:
+            await off.dispose()
