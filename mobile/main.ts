@@ -15,9 +15,9 @@ const big = (label: string, sub: string, name: string, bg: string, fg: string, o
     UIText(sub).style({ fontSize: 17, color: fg, opacity: 0.8, marginTop: 4 }),
   ).style({ alignItems: "flex-start", width: "100%" }))
     .style({ backgroundColor: bg, borderRadius: 28, padding: 24, width: "100%", alignItems: "flex-start",
-      $pressed: { opacity: 0.85 } })
+      $pressed: { opacity: 0.9, transform: "scale(0.97)", duration: 120 } })
     .named(name)
-    .onClick(onTap)
+    .onClick(() => { device.vibrate("light"); onTap() })
 
 // ---------------------------------------------------------------- сайт внутри приложения
 
@@ -86,19 +86,40 @@ const elderSetup = UIScreen(
 
 // ---------------------------------------------------------------- выбор
 
-const home = UIScreen(
+// Кольцо как у колонки Umutpa: мягко «дышит», пока открыт главный экран
+const ring = UIColumn(
+  UIColumn().style({ width: 14, height: 14, borderRadius: 7, backgroundColor: "#18C8F0" }),
+).style({ width: 44, height: 44, borderRadius: 22, borderWidth: 3, borderColor: C.primary,
+  alignItems: "center", justifyContent: "center" })
+
+const title = UIRow(
+  ring,
   UIText("Umutpa").style({ fontSize: 40, fontWeight: 800, color: C.primary }),
-  UIText("Жақындарға қамқорлық · Забота о близких").style({ fontSize: 17, color: C.muted, marginBottom: 20 }),
-  big("Отбасы", "Семья: кабинет, задачи, отчёт", "family", C.primary, "#FFFFFF", () => {
-    role.value = "family"
-    openSite("/app")
-  }),
-  big("Жақыным", "Экран близкого: крупно и голосом", "elder", C.surface, C.ink, () => {
-    if (elderToken.value) startElder(elderToken.value)
-    else Router.push(elderSetup)
-  }),
-  UIButton(UIText("Басқа сілтеме · Другая ссылка").style({ fontSize: 15, color: C.muted }))
-    .named("relink").onClick(() => Router.push(elderSetup)),
+).style({ gap: 12, alignItems: "center" })
+const sub = UIText("Жақындарға қамқорлық · Забота о близких").style({ fontSize: 17, color: C.muted, marginBottom: 20 })
+const family = big("Отбасы", "Семья: кабинет, задачи, отчёт", "family", C.primary, "#FFFFFF", () => {
+  role.value = "family"
+  openSite("/app")
+})
+const elder = big("Жақыным", "Экран близкого: крупно и голосом", "elder", C.surface, C.ink, () => {
+  if (elderToken.value) startElder(elderToken.value)
+  else Router.push(elderSetup)
+})
+const relink = UIButton(UIText("Басқа сілтеме · Другая ссылка").style({ fontSize: 15, color: C.muted }))
+  .style({ $pressed: { opacity: 0.6 } })
+  .named("relink").onClick(() => Router.push(elderSetup))
+
+let pulse: { cancel(): void } | null = null
+const enter = () => {
+  // элементы поднимаются «лесенкой», кольцо начинает пульсировать
+  ;[title, sub, family, elder, relink].forEach((el, i) =>
+    el.animateFrom({ opacity: 0, transform: "translateY(24px)", duration: 380, delay: i * 80 }))
+  pulse?.cancel()
+  pulse = ring.animateTo({ transform: "scale(1.12)", opacity: 0.6, duration: 1100, loop: true })
+}
+
+const home = UIScreen(
+  title, sub, family, elder, relink,
   UIButton(UIText("Орын өшірулі — Баптаулар · Местоположение выключено — Настройки")
     .style({ fontSize: 16, fontWeight: 600, color: C.ink }))
     .style({ backgroundColor: C.surface, borderRadius: 18, padding: 16, width: "100%",
@@ -106,6 +127,7 @@ const home = UIScreen(
     .named("geo-settings").onClick(() => permissions.openSettings()),
   UIText(() => status.value).style({ fontSize: 14, color: C.muted }).named("status"),
 ).style({ backgroundColor: C.canvas, p: 24, pt: "safe-top", gap: 14, justifyContent: "center" }).named("home")
+  .onOpen(enter)
 
 Router.init(home)
 

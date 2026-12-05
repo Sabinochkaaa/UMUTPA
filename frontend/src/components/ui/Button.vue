@@ -15,16 +15,16 @@ withDefaults(defineProps<{
   <button
     :type="type"
     :disabled="disabled || loading"
-    class="press inline-flex items-center justify-center gap-2 rounded-full font-semibold select-none disabled:opacity-45"
+    class="press btn inline-flex items-center justify-center gap-2 rounded-full font-semibold select-none disabled:opacity-45"
     :class="[
       size === 'md' ? 'min-h-14 px-6 text-body' : 'min-h-12 px-5 text-small',
       block && 'w-full',
-      variant === 'primary' && 'bg-primary text-on-primary shadow-[0_6px_16px_-6px_rgb(91_95_239/0.5)]',
-      variant === 'secondary' && 'bg-indigo-soft text-primary',
+      variant === 'primary' && 'btn-primary bg-primary text-on-primary shadow-[0_6px_16px_-6px_rgb(91_95_239/0.5)]',
+      variant === 'secondary' && 'btn-soft bg-indigo-soft text-primary',
       variant === 'ghost' && 'text-ink hover:bg-surface-2',
-      variant === 'lime' && 'bg-lime text-lime-ink',
-      variant === 'white' && 'bg-white text-ink shadow-soft',
-      variant === 'danger' && 'bg-coral text-coral-ink',
+      variant === 'lime' && 'btn-soft bg-lime text-lime-ink',
+      variant === 'white' && 'btn-white bg-white text-ink shadow-soft',
+      variant === 'danger' && 'btn-soft bg-coral text-coral-ink',
     ]"
   >
     <Loader2 v-if="loading" class="size-5 animate-spin" aria-hidden="true" />

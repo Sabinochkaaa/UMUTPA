@@ -38,7 +38,7 @@ const rows = computed(() => {
   <ElderLayout>
     <template #hero>
       <div class="flex items-start justify-between gap-4">
-        <p class="shrink-0 text-elder-clock tabular tracking-[-0.03em]">{{ clock }}</p>
+        <p class="shrink-0 text-elder-clock tabular tracking-[-0.03em]">{{ clock.split(':')[0] }}<span class="clock-colon">:</span>{{ clock.split(':').slice(1).join(':') }}</p>
         <button
           type="button"
           class="press flex min-h-18 min-w-0 max-w-36 flex-1 items-center justify-center rounded-[1.5rem] bg-surface px-3 text-center text-[1.375rem] leading-6 font-bold text-coral-ink shadow-float"
@@ -51,7 +51,7 @@ const rows = computed(() => {
     </template>
 
     <!-- вышел за домашнюю зону: первым делом — помощь -->
-    <button v-if="poll?.outside" type="button" class="press mb-4 flex w-full items-center gap-4 rounded-card bg-coral p-5 text-left text-coral-ink shadow-soft" @click="$emit('lost')">
+    <button v-if="poll?.outside" type="button" class="press mx-rise mb-4 flex w-full items-center gap-4 rounded-card bg-coral p-5 text-left text-coral-ink shadow-soft" @click="$emit('lost')">
       <MapPinned class="size-12 shrink-0" aria-hidden="true" />
       <span class="min-w-0">
         <span class="block text-elder-body">{{ t('elder.lost_far') }}</span>
@@ -60,7 +60,7 @@ const rows = computed(() => {
     </button>
 
     <!-- геопозиция не уходит родным -->
-    <section v-if="geoOff" class="mb-4 rounded-card bg-surface p-5 shadow-soft" data-test="geo">
+    <section v-if="geoOff" class="mx-rise mb-4 rounded-card bg-surface p-5 shadow-soft" data-test="geo">
       <p class="flex items-center gap-3 text-elder-body font-semibold">
         <MapPin :size="32" :stroke-width="2.5" class="shrink-0 text-coral-ink" aria-hidden="true" />
         {{ geo === 'asking' ? t('elder.geo_asking') : t('elder.geo_off') }}
@@ -81,15 +81,15 @@ const rows = computed(() => {
     </section>
 
     <!-- дело через 10 / 5 минут -->
-    <section v-if="poll?.soon" class="mb-4 flex items-center gap-4 rounded-card bg-amber p-5 text-amber-ink shadow-soft" role="status" data-test="soon">
-      <Clock :size="40" :stroke-width="2.5" class="shrink-0" aria-hidden="true" />
+    <section v-if="poll?.soon" class="mx-rise mb-4 flex items-center gap-4 rounded-card bg-amber p-5 text-amber-ink shadow-soft" role="status" data-test="soon">
+      <Clock :size="40" :stroke-width="2.5" class="shrink-0 animate-glow" aria-hidden="true" />
       <span class="min-w-0">
         <span class="block text-elder-body font-semibold">{{ t('elder.soon', { n: poll.soon.lead }) }}</span>
         <span class="block text-elder-title font-bold leading-tight tracking-[-0.02em]">{{ poll.soon.title }}</span>
       </span>
     </section>
 
-    <section class="rounded-card bg-surface p-5 shadow-soft">
+    <section class="mx-rise rounded-card bg-surface p-5 shadow-soft [--d:60ms]">
       <template v-if="poll?.next">
         <h2 class="text-elder-title tracking-[-0.02em]">{{ t('elder.rest') }}</h2>
         <p class="mt-2 text-elder-body">{{ t('elder.next', { time: poll.next.time, task: poll.next.title }) }}</p>
@@ -98,7 +98,7 @@ const rows = computed(() => {
     </section>
 
     <!-- «Таныйсыз ба?»: лицо родственника дня — кружок без звука, тап открывает «Кто это?» -->
-    <button v-if="face" type="button" class="press mt-4 flex w-full items-center gap-4 rounded-card bg-surface p-3 pr-4 text-left shadow-soft" @click="$emit('who', face.id)">
+    <button v-if="face" type="button" class="press mx-rise mt-4 flex w-full items-center gap-4 rounded-card bg-surface p-3 pr-4 text-left shadow-soft [--d:130ms]" @click="$emit('who', face.id)">
       <video v-if="face.video_url" :src="face.video_url" :poster="face.photo_url ?? undefined" muted loop autoplay playsinline preload="auto"
         class="size-20 shrink-0 rounded-full bg-surface-2 object-cover ring-4 ring-lime" aria-hidden="true" />
       <img v-else-if="face.photo_url" :src="face.photo_url" alt="" class="size-20 shrink-0 rounded-full object-cover ring-4 ring-lime" />
@@ -110,7 +110,7 @@ const rows = computed(() => {
       <ChevronRight class="size-8 shrink-0 text-muted" aria-hidden="true" />
     </button>
 
-    <section v-if="rows.length" class="mt-5" :class="face ? '[@media(max-height:900px)]:hidden' : ''">
+    <section v-if="rows.length" class="mx-rise mt-5 [--d:200ms]" :class="face ? '[@media(max-height:900px)]:hidden' : ''">
       <h3 class="text-elder-body text-muted">{{ t('elder.done_today') }}</h3>
       <ul class="mt-1 flex flex-col gap-1">
         <li v-for="(r, i) in rows" :key="i" class="flex items-start gap-3 text-elder-body" :class="rows.length > 2 && i === 0 ? '[@media(max-height:820px)]:hidden' : ''">

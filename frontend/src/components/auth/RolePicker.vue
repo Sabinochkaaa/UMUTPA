@@ -36,11 +36,11 @@ const showError = computed(() => props.invalid && !model.value)
       <Chip v-for="r in ROLES" :key="r" :active="picked === r" @click="choose(r)">{{ t(`link.roles.${r}`) }}</Chip>
       <Chip :active="picked === 'other'" @click="choose('other')">{{ t('link.roles.other') }}</Chip>
     </div>
-    <div v-if="picked === 'other'" class="mt-3">
+    <div v-if="picked === 'other'" class="mx-rise mt-3">
       <label for="role-custom" class="sr-only">{{ t('auth.role_custom') }}</label>
       <input id="role-custom" ref="input" v-model="custom" type="text" maxlength="40" autocomplete="off"
         :placeholder="t('auth.role_custom')"
-        class="h-14 w-full rounded-full border-[1.5px] bg-surface-2 px-5 text-ink placeholder:text-muted focus:outline-none focus-visible:border-indigo"
+        class="h-14 w-full rounded-full border-[1.5px] bg-surface-2 px-5 text-ink placeholder:text-muted field-focus focus:outline-none focus-visible:border-indigo"
         :class="showError ? 'border-coral-ink' : 'border-transparent'" />
     </div>
     <p v-if="showError" class="mt-2 text-small font-medium text-coral-ink">{{ t('more.required') }}</p>

@@ -43,7 +43,7 @@ const print = () => window.print()
     <PageTitle :title="t('doctor.title')" />
     <p class="-mt-2 mb-5 text-body text-muted">{{ t('doctor.lead') }}</p>
 
-    <div v-if="error" class="rounded-card bg-surface p-5">
+    <div v-if="error" class="rounded-card bg-surface shadow-soft p-5">
       <ErrorText :text="error" />
       <Button class="mt-4" variant="secondary" @click="load">{{ t('common.retry') }}</Button>
     </div>
@@ -54,25 +54,25 @@ const print = () => window.print()
     </div>
 
     <div v-else class="grid gap-4 lg:grid-cols-2 lg:items-start">
-      <div class="space-y-4">
+      <div class="stagger space-y-4">
         <!-- ранние признаки -->
-        <section class="rounded-card bg-surface p-5" data-test="signals">
+        <section class="rounded-card bg-surface shadow-soft p-5" data-test="signals">
           <h2 class="text-h3 font-semibold">{{ t('doctor.signals') }}</h2>
           <p class="mt-1 text-small text-muted">{{ t('doctor.signals_hint') }}</p>
-          <ul v-if="alerts.length" class="mt-3 space-y-2">
+          <ul v-if="alerts.length" class="stagger mt-3 space-y-2">
             <li v-for="s in alerts" :key="s.kind" class="flex gap-3 rounded-card bg-amber p-3 text-body">
               <AlertTriangle :size="22" class="mt-0.5 shrink-0 text-amber-ink" aria-hidden="true" />
               <span>{{ s.text }}</span>
             </li>
           </ul>
-          <p v-else class="mt-3 flex gap-3 rounded-card bg-lime text-lime-ink p-3 text-body">
+          <p v-else class="mx-pop mt-3 flex gap-3 rounded-card bg-lime text-lime-ink p-3 text-body">
             <CheckCircle2 :size="22" class="mt-0.5 shrink-0" aria-hidden="true" />
             <span>{{ data.signals[0]?.text || t('doctor.stable') }}</span>
           </p>
         </section>
 
         <!-- резюме и вопросы врачу -->
-        <section class="rounded-card bg-surface p-5">
+        <section class="rounded-card bg-surface shadow-soft p-5">
           <h2 class="flex items-center gap-2 text-h3 font-semibold"><Stethoscope :size="22" aria-hidden="true" />{{ t('doctor.summary') }}</h2>
           <p class="mt-1 text-small text-muted tabular">{{ dateShort(data.start.slice(0, 10)) }} — {{ dateShort(data.end.slice(0, 10)) }}</p>
           <p class="mt-3 text-body">{{ data.summary }}</p>
@@ -84,7 +84,7 @@ const print = () => window.print()
         </section>
 
         <!-- частые вопросы близкого -->
-        <section v-if="data.frequent.length" class="rounded-card bg-surface p-5">
+        <section v-if="data.frequent.length" class="rounded-card bg-surface shadow-soft p-5">
           <h2 class="text-h3 font-semibold">{{ t('doctor.frequent') }}</h2>
           <ul class="mt-3 space-y-1 text-body">
             <li v-for="f in data.frequent" :key="f.text" class="flex justify-between gap-3">
@@ -94,9 +94,9 @@ const print = () => window.print()
         </section>
       </div>
 
-      <div class="space-y-4">
+      <div class="stagger space-y-4">
         <!-- выполнение по задачам -->
-        <section class="rounded-card bg-surface p-5">
+        <section class="rounded-card bg-surface shadow-soft p-5">
           <h2 class="text-h3 font-semibold">{{ t('doctor.adherence') }}</h2>
           <p class="mt-1 text-small text-muted">{{ t('doctor.total', { done: data.done, total: data.total, p: pct(data.done, data.total), missed: data.missed }) }}</p>
           <table class="mt-3 w-full text-small">
@@ -104,18 +104,24 @@ const print = () => window.print()
               <tr><th class="py-1 font-medium">{{ t('doctor.task') }}</th><th class="py-1 text-right font-medium">%</th><th class="py-1 text-right font-medium">{{ t('doctor.missed') }}</th><th class="py-1 text-right font-medium">{{ t('doctor.late') }}</th></tr>
             </thead>
             <tbody>
-              <tr v-for="r in data.tasks" :key="r.title" class="border-t border-line">
-                <td class="py-2 pr-2">{{ r.title }}</td>
-                <td class="py-2 text-right tabular" :class="r.rate < 70 ? 'font-semibold text-coral-ink' : ''">{{ r.rate }}</td>
-                <td class="py-2 text-right tabular">{{ r.missed }}</td>
-                <td class="py-2 text-right tabular">{{ r.late }}</td>
+              <tr v-for="(r, i) in data.tasks" :key="r.title" class="border-t border-line">
+                <td class="py-2 pr-2">
+                  {{ r.title }}
+                  <!-- полоска выполнения растёт от нуля; число рядом остаётся главным -->
+                  <span class="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-surface-2 print:hidden" aria-hidden="true">
+                    <span class="bar-grow-x block h-full rounded-full" :class="r.rate < 70 ? 'bg-coral-strong' : 'bg-primary-2'" :style="{ width: `${Math.max(0, Math.min(100, r.rate))}%`, '--d': `${200 + i * 70}ms` }" />
+                  </span>
+                </td>
+                <td v-count="r.rate" class="py-2 text-right align-top tabular" :class="r.rate < 70 ? 'font-semibold text-coral-ink' : ''">{{ r.rate }}</td>
+                <td class="py-2 text-right align-top tabular">{{ r.missed }}</td>
+                <td class="py-2 text-right align-top tabular">{{ r.late }}</td>
               </tr>
             </tbody>
           </table>
         </section>
 
         <!-- по неделям -->
-        <section class="rounded-card bg-surface p-5">
+        <section class="rounded-card bg-surface shadow-soft p-5">
           <h2 class="text-h3 font-semibold">{{ t('doctor.weeks') }}</h2>
           <table class="mt-3 w-full text-small">
             <thead class="text-left text-caption leading-tight text-muted">
@@ -126,9 +132,9 @@ const print = () => window.print()
               </tr>
             </thead>
             <tbody>
-              <tr v-for="w in data.weeks" :key="w.start" class="border-t border-line">
+              <tr v-for="w in data.weeks" :key="w.start" class="row-hover border-t border-line">
                 <td class="whitespace-nowrap py-2 pr-2 tabular">{{ dateShort(w.start.slice(0, 10)) }}</td>
-                <td class="py-2 text-right tabular">{{ pct(w.done, w.total) }}</td>
+                <td v-count="pct(w.done, w.total)" class="py-2 text-right tabular">{{ pct(w.done, w.total) }}</td>
                 <td class="py-2 text-right tabular">{{ w.delay_min ?? '—' }}</td>
                 <td class="py-2 text-right tabular">{{ w.questions }}</td>
                 <td class="py-2 text-right tabular">{{ w.distress + w.outside }}</td>
@@ -138,7 +144,7 @@ const print = () => window.print()
         </section>
 
         <!-- разговоры за неделю -->
-        <section class="rounded-card bg-surface p-5 print:hidden">
+        <section class="rounded-card bg-surface shadow-soft p-5 print:hidden">
           <h2 class="text-h3 font-semibold">{{ t('doctor.talks') }}</h2>
           <p v-if="!talks.length" class="mt-2 text-body text-muted">{{ t('doctor.no_talks') }}</p>
           <ul class="mt-3 space-y-3">

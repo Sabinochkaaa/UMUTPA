@@ -303,7 +303,7 @@ onBeforeUnmount(() => {
   <!-- неверная ссылка: язык семьи неизвестен, поэтому оба текста -->
   <div v-if="badToken" class="flex min-h-dvh items-center bg-elder">
     <div class="mx-auto w-full max-w-[480px] px-6 py-12 text-ink">
-      <img src="/icons/shield.webp" alt="" width="96" height="96" class="size-24" aria-hidden="true" />
+      <img src="/icons/shield.webp" alt="" width="96" height="96" class="mx-bounce size-24" aria-hidden="true" />
       <p lang="kk" class="mt-6 text-elder-phrase font-semibold">Сілтеме жұмыс істемейді. Туыстарыңыздан жаңасын сұраңыз.</p>
       <p lang="ru" class="mt-6 text-elder-body text-muted">Ссылка не работает. Попросите родственника прислать новую.</p>
     </div>
@@ -311,7 +311,7 @@ onBeforeUnmount(() => {
 
   <!-- первая загрузка -->
   <div v-else-if="!poll" class="flex min-h-dvh items-center justify-center bg-elder px-6">
-    <p class="text-elder-title text-ink" role="status">{{ t('elder.processing') }}</p>
+    <p class="animate-shimmer text-elder-title text-ink" role="status">{{ t('elder.processing') }}</p>
   </div>
 
   <StartScreen v-else-if="screen === 'start'" @start="start" />

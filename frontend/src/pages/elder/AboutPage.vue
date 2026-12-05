@@ -103,13 +103,13 @@ onBeforeUnmount(() => audio.stop())
       <p class="text-elder-title" role="status">{{ failed ? t('elder.no_internet') : t('elder.processing') }}</p>
     </div>
 
-    <div v-else-if="!items.length" class="rounded-card bg-surface p-6 text-center shadow-soft">
+    <div v-else-if="!items.length" class="mx-rise rounded-card bg-surface p-6 text-center shadow-soft">
       <p class="text-[5rem] leading-none" aria-hidden="true">📷</p>
       <p class="mt-4 text-elder-phrase">{{ t('elder.about_empty') }}</p>
     </div>
 
     <!-- альбомы -->
-    <ul v-else-if="!opened" class="grid grid-cols-2 gap-4">
+    <ul v-else-if="!opened" class="stagger grid grid-cols-2 gap-4">
       <li v-for="a in albums" :key="a.name">
         <button type="button" class="press flex w-full flex-col overflow-hidden rounded-card bg-surface text-left shadow-soft" @click="openAlbum(a.name)">
           <img v-if="a.cover" :src="a.cover" alt="" class="aspect-square w-full object-cover" draggable="false" />

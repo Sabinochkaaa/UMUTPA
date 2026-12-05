@@ -14,7 +14,7 @@ const bg = computed(() => ({ pending: 'bg-surface-2 text-muted', reminded: 'bg-i
 
 <template>
   <span class="inline-flex items-start gap-1 text-caption font-semibold">
-    <span class="grid size-4 shrink-0 place-items-center rounded-full" :class="bg"><component :is="icon" class="size-2.5" :stroke-width="3" aria-hidden="true" /></span>
+    <span :key="s" class="mx-pop grid size-4 shrink-0 place-items-center rounded-full" :class="bg"><component :is="icon" class="size-2.5" :stroke-width="3" aria-hidden="true" /></span>
     <span class="min-w-0 break-words">{{ t(`status.${s}`) }}</span>
   </span>
 </template>

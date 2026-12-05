@@ -10,7 +10,6 @@ import { confirmDialog } from '../../composables/useTelegram'
 import Button from '../../components/ui/Button.vue'
 import Chip from '../../components/ui/Chip.vue'
 import ErrorText from '../../components/ui/ErrorText.vue'
-import Skeleton from '../../components/ui/Skeleton.vue'
 import PasswordNotice from '../../components/pro/PasswordNotice.vue'
 import { card, d, field, label, pill } from '../../components/pro/ui'
 
@@ -98,7 +97,7 @@ const tone = (st: string) => (st === 'active' ? 'bg-lime text-lime-ink' : st ===
     <ErrorText :text="loadError" />
     <PasswordNotice v-if="issued" :name="issued.staff.name" :login="issued.staff.login" :password="issued.password" @close="issued = null" />
 
-    <form v-if="open" :class="card" class="grid gap-3 sm:grid-cols-2" @submit.prevent="create">
+    <form v-if="open" :class="card" class="mx-rise grid gap-3 sm:grid-cols-2" @submit.prevent="create">
       <div v-if="isAdmin">
         <label :class="label" for="s-role">{{ t('pro.role_label') }}</label>
         <select id="s-role" v-model="form.role" :class="field"><option v-for="r in roles" :key="r" :value="r">{{ t(`pro.role.${r}`) }}</option></select>
@@ -121,7 +120,7 @@ const tone = (st: string) => (st === 'active' ? 'bg-lime text-lime-ink' : st ===
       </div>
     </form>
 
-    <section v-if="pending.length" :class="card" class="ring-2 ring-amber">
+    <section v-if="pending.length" :class="card" class="mx-rise ring-2 ring-amber">
       <h2 class="mb-3 flex items-center gap-2 text-h3"><UserCheck class="size-5 text-amber-ink" aria-hidden="true" /> {{ t('pro.pending_volunteers', { n: pending.length }) }}</h2>
       <ul class="space-y-3">
         <li v-for="x in pending" :key="x.id" class="rounded-2xl bg-canvas p-4">
@@ -145,10 +144,10 @@ const tone = (st: string) => (st === 'active' ? 'bg-lime text-lime-ink' : st ===
           <option v-for="c in clinics" :key="c.id" :value="c.id">{{ c.name }}</option>
         </select>
       </div>
-      <div v-if="!staff" class="space-y-2"><Skeleton v-for="i in 4" :key="i" class="h-16 rounded-2xl" /></div>
+      <div v-if="!staff" class="space-y-2"><div v-for="i in 4" :key="i" class="skeleton h-16 rounded-2xl" aria-hidden="true" /></div>
       <p v-else-if="!shown.length" class="rounded-2xl bg-canvas p-4 text-small text-muted">{{ t('pro.nobody') }}</p>
       <ul v-else class="divide-y divide-line">
-        <li v-for="x in shown" :key="x.id" class="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
+        <li v-for="x in shown" :key="x.id" class="row-hover flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
           <span class="grid size-10 shrink-0 place-items-center rounded-full bg-indigo-soft font-bold text-primary">{{ x.name.charAt(0) }}</span>
           <div class="min-w-0 flex-1 basis-52">
             <p class="truncate font-semibold">{{ x.name }} <Send v-if="x.telegram_linked" class="inline size-3.5 text-[#2AABEE]" aria-hidden="true" /></p>

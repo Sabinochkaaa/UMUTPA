@@ -121,7 +121,7 @@ async function remove(x: Memory) {
   }
 }
 
-const inputCls = 'h-14 w-full rounded-full border-[1.5px] border-transparent bg-surface-2 px-5 text-ink placeholder:text-muted focus:outline-none focus-visible:border-indigo'
+const inputCls = 'h-14 w-full rounded-full border-[1.5px] border-transparent bg-surface-2 px-5 text-ink placeholder:text-muted field-focus focus:outline-none focus-visible:border-indigo'
 </script>
 
 <template>
@@ -132,7 +132,7 @@ const inputCls = 'h-14 w-full rounded-full border-[1.5px] border-transparent bg-
     <Button v-if="!open" block @click="start()"><Plus class="size-5" /> {{ t('about.add') }}</Button>
 
     <!-- форма -->
-    <form v-if="open" id="memory-form" class="rounded-card bg-surface p-5 shadow-soft" @submit.prevent="save">
+    <form v-if="open" id="memory-form" class="mx-rise rounded-card bg-surface p-5 shadow-soft" @submit.prevent="save">
       <div class="mb-4 flex items-center justify-between">
         <h2 class="text-h3">{{ editing ? t('about.edit_title') : t('about.add_title') }}</h2>
         <button type="button" class="press grid size-10 place-items-center rounded-full bg-surface-2" :aria-label="t('common.cancel')" @click="open = false"><X class="size-5" /></button>
@@ -167,28 +167,28 @@ const inputCls = 'h-14 w-full rounded-full border-[1.5px] border-transparent bg-
 
       <label for="m-text" class="mt-5 block text-small font-semibold">{{ t('about.text') }}</label>
       <textarea id="m-text" v-model="form.text" rows="4" maxlength="1000" :placeholder="t('about.text_ph')"
-        class="mt-2 min-h-28 w-full resize-y rounded-tile border-[1.5px] border-transparent bg-surface-2 px-5 py-4 text-ink placeholder:text-muted focus:outline-none focus-visible:border-indigo" />
+        class="mt-2 min-h-28 w-full resize-y rounded-tile border-[1.5px] border-transparent bg-surface-2 px-5 py-4 text-ink placeholder:text-muted field-focus focus:outline-none focus-visible:border-indigo" />
 
       <ErrorText :text="error" />
       <Button class="mt-5" type="submit" block :loading="saving" :disabled="photoBusy">{{ t('common.save') }}</Button>
       <Button v-if="editing" class="mt-3" variant="danger" block @click="remove(editing)"><Trash2 class="size-5" /> {{ t('about.delete') }}</Button>
     </form>
 
-    <div v-if="loadError" class="mt-5 rounded-card bg-surface p-5">
+    <div v-if="loadError" class="mt-5 rounded-card bg-surface shadow-soft p-5">
       <ErrorText :text="loadError" />
       <Button class="mt-4" variant="secondary" @click="load">{{ t('common.retry') }}</Button>
     </div>
     <div v-else-if="!items" class="mt-5"><Skeleton :rows="3" h="h-28" /></div>
-    <div v-else-if="!items.length && !open" class="mt-5 flex flex-col items-center rounded-card bg-surface px-6 py-10 text-center">
-      <img src="/icons/heart.webp" alt="" width="96" height="96" class="size-24" />
+    <div v-else-if="!items.length && !open" class="mt-5 flex flex-col items-center rounded-card bg-surface shadow-soft px-6 py-10 text-center">
+      <img src="/icons/heart.webp" alt="" width="96" height="96" class="sun-float size-24" />
       <p class="mt-4 max-w-sm text-body">{{ t('about.empty') }}</p>
     </div>
 
     <section v-for="[album, list] in groups" :key="album" class="mt-7">
       <h2 class="mb-3 flex items-baseline justify-between text-h2">{{ album }} <span class="text-small font-medium text-muted">{{ t('about.count', { n: list.length }) }}</span></h2>
-      <ul class="grid grid-cols-1 gap-3 md:grid-cols-2">
+      <ul class="stagger grid grid-cols-1 gap-3 md:grid-cols-2">
         <li v-for="x in list" :key="x.id">
-          <button type="button" class="press flex w-full gap-3.5 rounded-card bg-surface p-3 text-left shadow-soft" @click="start(x)">
+          <button type="button" class="press card-link flex w-full gap-3.5 rounded-card bg-surface p-3 text-left shadow-soft" @click="start(x)">
             <img v-if="x.photo_url" :src="x.photo_url" alt="" class="size-20 shrink-0 rounded-tile object-cover" />
             <span v-else class="grid size-20 shrink-0 place-items-center rounded-tile bg-indigo-soft text-[2rem]" aria-hidden="true">📝</span>
             <span class="min-w-0 flex-1 py-0.5">

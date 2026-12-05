@@ -1,8 +1,8 @@
 // Общие классы и форматирование для кабинета сотрудников.
 export const field =
-  'h-12 w-full rounded-2xl border-[1.5px] border-line bg-surface px-4 text-ink placeholder:text-faint focus:outline-none focus-visible:border-indigo'
+  'h-12 w-full rounded-2xl border-[1.5px] border-line bg-surface px-4 text-ink placeholder:text-faint field-focus focus:outline-none focus-visible:border-indigo'
 export const area =
-  'min-h-24 w-full rounded-2xl border-[1.5px] border-line bg-surface px-4 py-3 text-ink placeholder:text-faint focus:outline-none focus-visible:border-indigo'
+  'min-h-24 w-full rounded-2xl border-[1.5px] border-line bg-surface px-4 py-3 text-ink placeholder:text-faint field-focus focus:outline-none focus-visible:border-indigo'
 export const label = 'mb-1.5 block text-small font-semibold text-muted'
 export const card = 'rounded-card bg-surface p-5 shadow-soft'
 export const pill = 'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-caption font-semibold'

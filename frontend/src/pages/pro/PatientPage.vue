@@ -136,9 +136,9 @@ const apTone = (st: string) => (st === 'planned' ? 'bg-indigo-soft text-primary'
   <div class="space-y-6">
     <RouterLink to="/pro/patients" class="press inline-flex items-center gap-2 text-small font-semibold text-muted"><ArrowLeft class="size-4" aria-hidden="true" /> {{ t('pro.patients_title') }}</RouterLink>
     <ErrorText :text="loadError" />
-    <div v-if="!p" class="space-y-3"><Skeleton class="h-28 rounded-card" /><Skeleton class="h-64 rounded-card" /></div>
+    <div v-if="!p" class="space-y-3"><Skeleton :rows="1" h="h-28" /><Skeleton :rows="1" h="h-64" /></div>
     <template v-else>
-      <header :class="card" class="flex flex-wrap items-center gap-4">
+      <header :class="card" class="mx-rise flex flex-wrap items-center gap-4">
         <span class="grid size-16 shrink-0 place-items-center rounded-2xl bg-indigo-soft text-display font-bold text-primary">{{ p.patient.elder_name.charAt(0) }}</span>
         <div class="min-w-0 flex-1 basis-52">
           <h1 class="text-h1">{{ p.patient.elder_name }}</h1>
@@ -261,13 +261,13 @@ const apTone = (st: string) => (st === 'planned' ? 'bg-indigo-soft text-primary'
           </section>
         </div>
 
-        <aside class="space-y-6">
+        <aside class="stagger space-y-6">
           <!-- приём за неделю -->
           <section :class="card">
             <h2 class="mb-3 text-h3">{{ t('pro.adherence') }}</h2>
             <div class="flex h-28 items-end gap-2" role="img" :aria-label="t('pro.adherence')">
-              <div v-for="x in p.adherence" :key="x.date" class="flex flex-1 flex-col items-center gap-1">
-                <div class="flex w-full flex-1 flex-col justify-end gap-0.5">
+              <div v-for="(x, i) in p.adherence" :key="x.date" class="flex flex-1 flex-col items-center gap-1">
+                <div class="bar-grow flex w-full flex-1 flex-col justify-end gap-0.5" :style="{ '--d': `${150 + i * 50}ms` }">
                   <div v-if="x.missed" class="w-full rounded-md bg-coral-strong" :style="{ height: `${(x.missed / maxBar) * 100}%` }" :title="`${x.missed}`" />
                   <div v-if="x.done" class="w-full rounded-md bg-primary" :style="{ height: `${(x.done / maxBar) * 100}%` }" :title="`${x.done}`" />
                   <div v-if="!x.done && !x.missed" class="h-1 w-full rounded-md bg-surface-2" />

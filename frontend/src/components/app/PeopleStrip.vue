@@ -13,11 +13,11 @@ const rel = (r: string) => (te(`relation.${r}`) ? t(`relation.${r}`) : r)
 
 <template>
   <section class="rounded-card bg-surface px-5 py-4 shadow-soft" :aria-label="t('nav.people')">
-    <ul class="no-scrollbar -mx-1 flex gap-4 overflow-x-auto px-1 pb-1">
+    <ul class="stagger no-scrollbar -mx-1 flex gap-4 overflow-x-auto px-1 pt-1 pb-1">
       <li class="w-[84px] shrink-0">
         <RouterLink to="/app/people/new" class="press group flex flex-col items-center gap-2 text-center">
-          <span class="grid size-[76px] place-items-center rounded-full border-2 border-dashed border-line bg-canvas text-primary transition-colors group-hover:border-primary">
-            <span class="grid size-10 place-items-center rounded-full bg-primary text-on-primary shadow-[0_6px_16px_-6px_rgb(91_95_239/0.6)]">
+          <span class="grid size-[76px] place-items-center rounded-full border-2 border-dashed border-line bg-canvas text-primary transition-colors duration-200 group-hover:border-primary group-hover:bg-indigo-soft">
+            <span class="grid size-10 place-items-center rounded-full bg-primary text-on-primary shadow-[0_6px_16px_-6px_rgb(91_95_239/0.6)] transition-transform duration-300 ease-soft group-hover:rotate-90">
               <Plus class="size-5" :stroke-width="2.5" aria-hidden="true" />
             </span>
           </span>
@@ -29,7 +29,7 @@ const rel = (r: string) => (te(`relation.${r}`) ? t(`relation.${r}`) : r)
         <li v-for="c in cards" :key="c.id" class="w-[84px] shrink-0">
           <RouterLink :to="`/app/people/${c.id}`" class="press group flex flex-col items-center gap-2 text-center" :title="`${c.name} · ${rel(c.relation)}`">
             <span
-              class="relative grid size-[76px] place-items-center rounded-full p-[3px]"
+              class="relative grid size-[76px] place-items-center rounded-full p-[3px] transition-transform duration-300 ease-soft group-hover:-translate-y-0.5"
               :class="c.voice_recorded ? 'bg-gradient-to-tr from-primary to-[#B9A6FF]' : 'bg-line'"
             >
               <span class="block size-full rounded-full bg-surface p-[3px]">
@@ -49,8 +49,8 @@ const rel = (r: string) => (te(`relation.${r}`) ? t(`relation.${r}`) : r)
       </template>
       <template v-else>
         <li v-for="i in 5" :key="i" class="flex w-[84px] shrink-0 flex-col items-center gap-2" aria-hidden="true">
-          <span class="size-[76px] animate-shimmer rounded-full bg-surface-2" />
-          <span class="h-3 w-14 animate-shimmer rounded-full bg-surface-2" />
+          <span class="size-[76px] skeleton rounded-full" />
+          <span class="h-3 w-14 skeleton rounded-full" />
         </li>
       </template>
     </ul>

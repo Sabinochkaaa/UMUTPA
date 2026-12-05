@@ -9,7 +9,6 @@ import { useProSession } from '../../stores/pro'
 import { haptic } from '../../composables/useTelegram'
 import Button from '../../components/ui/Button.vue'
 import ErrorText from '../../components/ui/ErrorText.vue'
-import Skeleton from '../../components/ui/Skeleton.vue'
 import { card, d, field, pill } from '../../components/pro/ui'
 
 const { t, te } = useI18n()
@@ -79,7 +78,7 @@ async function issue() {
       <h1 class="text-h1">{{ t('pro.vol_title', { name: s.me?.name.split(' ')[0] ?? '' }) }}</h1>
       <p class="mt-1 text-small text-muted">{{ s.me?.clinic_name }}{{ s.me?.district ? ` · ${s.me.district}` : '' }}</p>
     </header>
-    <div v-if="!verified" class="flex gap-3 rounded-card bg-amber p-5 text-amber-ink">
+    <div v-if="!verified" class="mx-rise flex gap-3 rounded-card bg-amber p-5 text-amber-ink">
       <Clock class="size-6 shrink-0" aria-hidden="true" />
       <div><p class="font-semibold">{{ t('pro.wait_verify') }}</p><p class="mt-1 text-small">{{ t('pro.wait_verify_sub') }}</p></div>
     </div>
@@ -88,7 +87,7 @@ async function issue() {
     <!-- прогресс -->
     <section :class="card">
       <div class="flex flex-wrap items-center gap-4">
-        <span class="grid size-14 shrink-0 place-items-center rounded-2xl bg-lime text-lime-ink"><Award class="size-7" aria-hidden="true" /></span>
+        <span class="mx-bounce grid size-14 shrink-0 place-items-center rounded-2xl bg-lime text-lime-ink"><Award class="size-7" aria-hidden="true" /></span>
         <div class="min-w-0 flex-1 basis-52">
           <h2 class="text-h3">{{ t('pro.cert_progress') }}</h2>
           <p class="text-small text-muted">{{ progress ? t('pro.days_of', { n: progress.confirmed_days, goal: progress.goal }) : '…' }}<span v-if="progress?.pending_days"> · {{ t('pro.days_pending', { n: progress.pending_days }) }}</span></p>
@@ -96,12 +95,12 @@ async function issue() {
         <Button v-if="progress?.can_issue" variant="lime" :loading="busy" @click="issue">{{ t('pro.get_cert') }}</Button>
       </div>
       <div class="mt-4 h-3 overflow-hidden rounded-full bg-surface-2" role="progressbar" :aria-valuenow="percent" aria-valuemin="0" aria-valuemax="100">
-        <div class="h-full rounded-full bg-lime-ink transition-[width] duration-500" :style="{ width: `${percent}%` }" />
+        <div class="bar-grow-x h-full rounded-full bg-lime-ink transition-[width] duration-500 ease-soft [--d:200ms]" :style="{ width: `${percent}%` }" />
       </div>
       <p class="mt-2 text-caption text-muted">{{ t('pro.cert_rule') }}</p>
       <ul v-if="progress?.certificates.length" class="mt-4 space-y-2">
         <li v-for="c in progress.certificates" :key="c.code">
-          <RouterLink :to="`/cert/${c.code}`" class="press flex items-center gap-3 rounded-2xl bg-canvas p-3 hover:bg-surface-2">
+          <RouterLink :to="`/cert/${c.code}`" class="press flex items-center gap-3 rounded-2xl bg-canvas p-3 transition-colors hover:bg-surface-2">
             <Award class="size-5 text-lime-ink" aria-hidden="true" />
             <span class="flex-1 text-small font-semibold">{{ t('pro.cert_line', { days: c.days, from: d(c.period_start), to: d(c.period_end) }) }}</span>
             <span class="text-small font-semibold text-primary">{{ t('pro.open') }}</span>
@@ -110,7 +109,7 @@ async function issue() {
       </ul>
     </section>
 
-    <RouterLink to="/rating" class="press flex items-center gap-4 rounded-card bg-indigo-soft p-5 hover:opacity-90">
+    <RouterLink to="/rating" class="press card-link flex items-center gap-4 rounded-card bg-indigo-soft p-5">
       <span class="grid size-12 shrink-0 place-items-center rounded-2xl bg-surface text-primary"><Trophy class="size-6" aria-hidden="true" /></span>
       <span class="min-w-0 flex-1">
         <span class="block font-semibold">{{ myRank ? t('rating.my_rank', { n: myRank }) : t('rating.link') }}</span>
@@ -119,7 +118,7 @@ async function issue() {
     </RouterLink>
 
     <!-- мои семьи -->
-    <section v-if="active.length || waiting.length" class="space-y-3">
+    <section v-if="active.length || waiting.length" class="stagger space-y-3">
       <h2 class="text-h2">{{ t('pro.my_families') }}</h2>
       <article v-for="l in active" :key="l.id" :class="card">
         <div class="flex flex-wrap items-start gap-3">
@@ -158,7 +157,7 @@ async function issue() {
     <section class="space-y-3">
       <h2 class="text-h2">{{ t('pro.requests') }}</h2>
       <p class="text-small text-muted">{{ t('pro.requests_sub') }}</p>
-      <div v-if="!requests" class="space-y-2"><Skeleton v-for="i in 3" :key="i" class="h-24 rounded-card" /></div>
+      <div v-if="!requests" class="space-y-2"><div v-for="i in 3" :key="i" class="skeleton h-24 rounded-card" aria-hidden="true" /></div>
       <p v-else-if="!requests.length" :class="card" class="text-small text-muted">{{ t('pro.no_requests') }}</p>
       <article v-for="r in requests ?? []" :key="r.id" :class="card">
         <div class="flex flex-wrap items-start gap-3">

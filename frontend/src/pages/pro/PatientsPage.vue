@@ -12,7 +12,6 @@ import { copyText } from '../../components/people/share'
 import Button from '../../components/ui/Button.vue'
 import Chip from '../../components/ui/Chip.vue'
 import ErrorText from '../../components/ui/ErrorText.vue'
-import Skeleton from '../../components/ui/Skeleton.vue'
 import { age, card, dt, field, label, pill } from '../../components/pro/ui'
 
 const { t } = useI18n()
@@ -117,7 +116,7 @@ const statusTone = (st: string) => (st === 'online' ? 'bg-lime text-lime-ink' : 
     </header>
     <ErrorText :text="loadError" />
 
-    <div v-if="created" class="rounded-card bg-lime p-5">
+    <div v-if="created" class="mx-pop rounded-card bg-lime p-5">
       <p class="font-semibold">{{ t('pro.patient_created', { name: created.name }) }}</p>
       <p class="mt-2 text-small">{{ t('pro.give_code') }}</p>
       <p class="mt-2 font-mono text-h1 tracking-[0.2em]">{{ created.code }}</p>
@@ -127,7 +126,7 @@ const statusTone = (st: string) => (st === 'online' ? 'bg-lime text-lime-ink' : 
       </div>
     </div>
 
-    <form v-if="mode === 'new'" :class="card" class="grid gap-3 sm:grid-cols-2" @submit.prevent="createPatient">
+    <form v-if="mode === 'new'" :class="card" class="mx-rise grid gap-3 sm:grid-cols-2" @submit.prevent="createPatient">
       <h2 class="text-h3 sm:col-span-2">{{ t('pro.new_patient') }}</h2>
       <div><label :class="label" for="p-name">{{ t('pro.patient_name') }}</label><input id="p-name" v-model="form.elder_name" :class="field" maxlength="80" /></div>
       <div><label :class="label" for="p-year">{{ t('pro.birth_year') }}</label><input id="p-year" v-model="form.birth_year" :class="field" type="number" min="1900" max="2100" placeholder="1946" /></div>
@@ -162,7 +161,7 @@ const statusTone = (st: string) => (st === 'online' ? 'bg-lime text-lime-ink' : 
       <div class="sm:col-span-2"><ErrorText :text="error" /><Button type="submit" :loading="saving" class="mt-2">{{ t('pro.create_patient') }}</Button></div>
     </form>
 
-    <form v-if="mode === 'attach'" :class="card" class="space-y-3" @submit.prevent="attach">
+    <form v-if="mode === 'attach'" :class="card" class="mx-rise space-y-3" @submit.prevent="attach">
       <h2 class="text-h3">{{ t('pro.attach_title') }}</h2>
       <p class="text-small text-muted">{{ t('pro.attach_sub') }}</p>
       <div v-if="isAdmin">
@@ -186,11 +185,11 @@ const statusTone = (st: string) => (st === 'online' ? 'bg-lime text-lime-ink' : 
             <Chip :active="mine" @click="mine = true; load()">{{ t('pro.my_patients') }}</Chip>
           </template>
         </div>
-        <div v-if="!list" class="space-y-2"><Skeleton v-for="i in 4" :key="i" class="h-16 rounded-2xl" /></div>
+        <div v-if="!list" class="space-y-2"><div v-for="i in 4" :key="i" class="skeleton h-16 rounded-2xl" aria-hidden="true" /></div>
         <p v-else-if="!shown.length" class="rounded-2xl bg-canvas p-4 text-small text-muted">{{ t('pro.no_patients') }}</p>
-        <ul v-else class="divide-y divide-line">
+        <ul v-else class="stagger divide-y divide-line">
           <li v-for="x in shown" :key="x.family_id">
-            <RouterLink :to="`/pro/patients/${x.family_id}`" class="press -mx-2 flex items-center gap-3 rounded-2xl px-2 py-3 hover:bg-canvas">
+            <RouterLink :to="`/pro/patients/${x.family_id}`" class="press -mx-2 flex items-center gap-3 rounded-2xl px-2 py-3 transition-colors hover:bg-canvas">
               <span class="grid size-11 shrink-0 place-items-center rounded-2xl bg-indigo-soft text-h3 font-bold text-primary">{{ x.elder_name.charAt(0) }}</span>
               <span class="min-w-0 flex-1">
                 <span class="block truncate font-semibold">{{ x.elder_name }}<span v-if="age(x.birth_year)" class="font-normal text-muted">, {{ t('pro.years', { n: age(x.birth_year) }) }}</span></span>
@@ -206,9 +205,9 @@ const statusTone = (st: string) => (st === 'online' ? 'bg-lime text-lime-ink' : 
       <aside :class="card" class="self-start">
         <h2 class="mb-3 flex items-center gap-2 text-h3"><CalendarClock class="size-5 text-primary" aria-hidden="true" /> {{ t('pro.agenda') }}</h2>
         <p v-if="!agenda.length" class="text-small text-muted">{{ t('pro.agenda_empty') }}</p>
-        <ul v-else class="space-y-2">
+        <ul v-else class="stagger space-y-2">
           <li v-for="a in agenda" :key="a.id">
-            <RouterLink :to="`/pro/patients/${a.family_id}`" class="press block rounded-2xl bg-canvas p-3 hover:bg-surface-2">
+            <RouterLink :to="`/pro/patients/${a.family_id}`" class="press block rounded-2xl bg-canvas p-3 transition-colors hover:bg-surface-2">
               <p class="text-caption font-semibold text-primary tabular">{{ dt(a.at) }}</p>
               <p class="truncate text-small font-semibold">{{ a.title }}</p>
               <p class="truncate text-caption text-muted">{{ a.elder_name }}{{ a.place ? ` · ${a.place}` : '' }}</p>

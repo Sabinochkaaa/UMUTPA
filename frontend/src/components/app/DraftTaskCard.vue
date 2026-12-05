@@ -43,7 +43,7 @@ const amber = (k: Field) => (unsure(k) ? 'border-amber' : 'border-transparent')
 </script>
 
 <template>
-  <article class="rounded-card bg-surface p-5 text-ink">
+  <article class="rounded-card bg-surface shadow-soft p-5 text-ink">
     <div class="flex items-start gap-3">
       <TaskIcon :icon="task.icon" :size="56" class="size-12 min-[380px]:size-14" />
       <div class="min-w-0 flex-1">

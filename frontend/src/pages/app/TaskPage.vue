@@ -199,20 +199,20 @@ const input = 'h-12 w-full rounded-thumb border-[1.5px] border-transparent bg-su
   <div class="mx-auto max-w-2xl px-5 pt-6 pb-32 lg:mx-0 lg:max-w-none lg:px-0 lg:pt-0 lg:pb-0">
     <Toast />
     <header class="mb-6 flex items-center gap-3">
-      <TaskIcon :icon="form.icon" :size="56" />
+      <TaskIcon :key="form.icon" :icon="form.icon" :size="56" class="mx-bounce" />
       <h1 class="min-w-0 text-h1 break-words">{{ isNew ? t('core.task_new') : savedTitle || t('core.task') }}</h1>
     </header>
 
     <Skeleton v-if="loading" :rows="3" h="h-40" />
 
-    <div v-else-if="notFound" class="rounded-card bg-surface p-5">
+    <div v-else-if="notFound" class="rounded-card bg-surface shadow-soft p-5">
       <p class="text-body">{{ t('core.not_found') }}</p>
       <Button class="mt-4" variant="secondary" @click="router.replace('/app')">{{ t('action.go_home') }}</Button>
     </div>
 
-    <form v-else class="space-y-3" @submit.prevent="save">
+    <form v-else class="stagger space-y-3" @submit.prevent="save">
       <!-- основное -->
-      <section class="space-y-5 rounded-card bg-surface p-5">
+      <section class="space-y-5 rounded-card bg-surface shadow-soft p-5">
         <div>
           <span :class="label">{{ t('task.type') }}</span>
           <div class="flex flex-wrap gap-2">
@@ -237,7 +237,7 @@ const input = 'h-12 w-full rounded-thumb border-[1.5px] border-transparent bg-su
       </section>
 
       <!-- подсказка и фото -->
-      <section class="space-y-5 rounded-card bg-surface p-5">
+      <section class="space-y-5 rounded-card bg-surface shadow-soft p-5">
         <label class="block">
           <span :class="label">{{ t('task.hint') }}</span>
           <input v-model="form.hint" type="text" :class="input" :placeholder="t('core.hint_ph')" :lang="family.language" />
@@ -261,7 +261,7 @@ const input = 'h-12 w-full rounded-thumb border-[1.5px] border-transparent bg-su
       </section>
 
       <!-- фраза -->
-      <section class="rounded-card bg-surface p-5">
+      <section class="rounded-card bg-surface shadow-soft p-5">
         <PhraseBlock
           v-if="!isNew && form.phrase" :model-value="form.phrase" :name="family.elder_name" :lang="family.language" :audio-url="audioUrl"
           :label="t('task.phrase')" @update:model-value="setPhrase"
@@ -282,7 +282,7 @@ const input = 'h-12 w-full rounded-thumb border-[1.5px] border-transparent bg-su
       </section>
 
       <!-- история и действия: только у сохранённой задачи -->
-      <section v-if="!isNew" class="rounded-card bg-surface p-5">
+      <section v-if="!isNew" class="rounded-card bg-surface shadow-soft p-5">
         <h2 class="mb-4 text-h3">{{ t('task.history') }}</h2>
         <ol class="grid grid-cols-7 gap-1">
           <li v-for="h in history" :key="h.date" class="flex flex-col items-center gap-1" :aria-label="historyLabel(h)" :title="historyLabel(h)">

@@ -8,7 +8,7 @@ defineProps<{ label: string; count?: number; tone?: 'surface' | 'glass' | 'ink' 
     type="button"
     :aria-label="label"
     :title="label"
-    class="press relative grid size-12 shrink-0 place-items-center rounded-full"
+    class="press btn relative grid size-12 shrink-0 place-items-center rounded-full"
     :class="tone === 'glass' ? 'bg-white/20 text-white' : tone === 'ink' ? 'bg-primary text-on-primary' : 'bg-surface text-ink'"
   >
     <slot />

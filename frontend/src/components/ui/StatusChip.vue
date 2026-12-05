@@ -13,7 +13,8 @@ const icon = computed(() => ({ pending: Circle, reminded: BellRing, done: Check,
 
 <template>
   <span
-    class="inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-caption font-medium whitespace-nowrap tabular"
+    :key="s"
+    class="mx-pop inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-caption font-medium whitespace-nowrap tabular"
     :class="{
       'bg-surface-2 text-muted': s === 'pending',
       'bg-indigo-soft text-primary': s === 'reminded',
@@ -22,7 +23,7 @@ const icon = computed(() => ({ pending: Circle, reminded: BellRing, done: Check,
       'bg-coral text-coral-ink': s === 'missed',
     }"
   >
-    <component :is="icon" class="size-4" :stroke-width="2.5" aria-hidden="true" />
+    <component :is="icon" class="size-4" :class="s === 'done' ? 'mx-tick' : ''" :stroke-width="2.5" aria-hidden="true" />
     {{ t(`status.${s}`) }}<template v-if="time"> · {{ time }}</template>
   </span>
 </template>

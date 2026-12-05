@@ -8,7 +8,6 @@ import { confirmDialog, haptic } from '../../composables/useTelegram'
 import BackHeader from '../../components/people/BackHeader.vue'
 import Button from '../../components/ui/Button.vue'
 import ErrorText from '../../components/ui/ErrorText.vue'
-import Skeleton from '../../components/ui/Skeleton.vue'
 import { card, d, dt, pill } from '../../components/pro/ui'
 
 const { t } = useI18n()
@@ -52,13 +51,13 @@ const upcoming = (c: Care) => c.appointments.filter((a) => a.status === 'planned
   <div class="px-4 pt-4 lg:px-0 lg:pt-0">
     <BackHeader :title="t('care.title')" fallback="/app" />
     <ErrorText :text="error" />
-    <div v-if="!care" class="space-y-3"><Skeleton v-for="i in 3" :key="i" class="h-28 rounded-card" /></div>
+    <div v-if="!care" class="space-y-3"><div v-for="i in 3" :key="i" class="skeleton h-28 rounded-card" aria-hidden="true" /></div>
     <div v-else-if="!care.clinics.length && !care.prescriptions.length" :class="card" class="text-center">
       <Stethoscope class="mx-auto size-10 text-primary" aria-hidden="true" />
       <p class="mt-3 text-h3">{{ t('care.empty_title') }}</p>
       <p class="mx-auto mt-2 max-w-md text-small text-muted">{{ t('care.empty_sub') }}</p>
     </div>
-    <div v-else class="space-y-5">
+    <div v-else class="stagger space-y-5">
       <section v-if="care.clinics.length" :class="card" class="flex flex-wrap items-center gap-3">
         <span class="grid size-12 shrink-0 place-items-center rounded-2xl bg-indigo-soft text-primary"><Stethoscope class="size-6" aria-hidden="true" /></span>
         <div class="min-w-0 flex-1 basis-52">

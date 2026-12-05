@@ -11,7 +11,6 @@ import BackHeader from '../../components/people/BackHeader.vue'
 import Button from '../../components/ui/Button.vue'
 import Chip from '../../components/ui/Chip.vue'
 import ErrorText from '../../components/ui/ErrorText.vue'
-import Skeleton from '../../components/ui/Skeleton.vue'
 import { card, d, field, label, pill } from '../../components/pro/ui'
 
 const { t } = useI18n()
@@ -62,14 +61,14 @@ async function review(id: number, action: 'confirm' | 'reject') {
       <ShieldCheck class="size-5 shrink-0 text-primary" aria-hidden="true" />
       <p>{{ t('vol.safety') }}</p>
     </div>
-    <RouterLink to="/rating" class="press mb-5 flex items-center gap-3 rounded-card bg-surface p-4 font-semibold hover:bg-surface-2">
+    <RouterLink to="/rating" class="press card-link mb-5 flex items-center gap-3 rounded-card bg-surface shadow-soft p-4 font-semibold">
       <Trophy class="size-5 shrink-0 text-lime-ink" aria-hidden="true" />
       <span class="flex-1">{{ t('rating.link') }}</span>
       <span class="text-small text-primary">{{ t('rating.open') }}</span>
     </RouterLink>
     <ErrorText :text="error" />
-    <div v-if="!data" class="space-y-3"><Skeleton v-for="i in 3" :key="i" class="h-24 rounded-card" /></div>
-    <div v-else class="space-y-5">
+    <div v-if="!data" class="space-y-3"><div v-for="i in 3" :key="i" class="skeleton h-24 rounded-card" aria-hidden="true" /></div>
+    <div v-else class="stagger space-y-5">
       <!-- предложения и активные волонтёры -->
       <section v-for="l in data.links.filter((x) => x.status === 'requested' || x.status === 'active')" :key="l.id" :class="card">
         <div class="flex flex-wrap items-start gap-3">

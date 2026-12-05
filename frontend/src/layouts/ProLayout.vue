@@ -75,8 +75,8 @@ async function savePw() {
         <nav class="no-scrollbar hidden min-w-0 flex-1 gap-1 overflow-x-auto md:flex" :aria-label="t('pro.menu')">
           <RouterLink
             v-for="tab in tabs" :key="tab.to" :to="tab.to"
-            class="press flex h-10 shrink-0 items-center gap-2 rounded-full px-3.5 text-small font-semibold"
-            :class="active(tab.to) ? 'bg-primary text-on-primary' : 'text-muted hover:bg-surface-2 hover:text-ink'"
+            class="press flex h-10 shrink-0 items-center gap-2 rounded-full px-3.5 text-small font-semibold transition-colors duration-200 ease-soft"
+            :class="active(tab.to) ? 'nav-pill bg-primary text-on-primary shadow-[0_8px_18px_-10px_rgb(91_95_239/0.8)]' : 'text-muted hover:bg-surface-2 hover:text-ink'"
             :aria-current="active(tab.to) ? 'page' : undefined"
           >
             <component :is="tab.icon" class="size-4.5" aria-hidden="true" /> {{ t(tab.key) }}
@@ -88,27 +88,29 @@ async function savePw() {
           <p class="truncate text-small font-semibold">{{ s.me?.name }}</p>
           <p class="truncate text-caption text-muted">{{ s.me?.clinic_name ?? '' }}</p>
         </div>
-        <button v-if="s.me?.login" type="button" class="press grid size-10 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-2" :aria-label="t('pro.pw_change')" :title="t('pro.pw_change')" @click="openPw">
+        <button v-if="s.me?.login" type="button" class="press grid size-10 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-ink" :aria-label="t('pro.pw_change')" :title="t('pro.pw_change')" @click="openPw">
           <KeyRound class="size-5" aria-hidden="true" />
         </button>
-        <button type="button" class="press grid size-10 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-2" :aria-label="t('pro.logout')" :title="t('pro.logout')" @click="logout">
+        <button type="button" class="press grid size-10 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-ink" :aria-label="t('pro.logout')" :title="t('pro.logout')" @click="logout">
           <LogOut class="size-5" aria-hidden="true" />
         </button>
       </div>
     </header>
     <main class="mx-auto w-full max-w-6xl px-4 pt-6 pb-28 md:pb-24">
-      <RouterView />
+      <RouterView v-slot="{ Component }">
+        <div :key="route.path" class="page-in"><component :is="Component" /></div>
+      </RouterView>
     </main>
     <!-- телефон: меню внизу, под большим пальцем -->
     <nav v-if="tabs.length > 1" class="safe-b fixed inset-x-0 bottom-0 z-30 border-t border-line/70 bg-surface/95 backdrop-blur-xl md:hidden" :aria-label="t('pro.menu')">
       <div class="mx-auto flex max-w-md">
         <RouterLink
           v-for="tab in tabs" :key="tab.to" :to="tab.to"
-          class="press flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-caption font-semibold"
+          class="press flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-caption font-semibold transition-colors duration-200 ease-soft"
           :class="active(tab.to) ? 'text-primary' : 'text-muted'"
           :aria-current="active(tab.to) ? 'page' : undefined"
         >
-          <span class="grid h-8 w-14 place-items-center rounded-full" :class="active(tab.to) ? 'bg-indigo-soft' : ''"><component :is="tab.icon" class="size-5" aria-hidden="true" /></span>
+          <span class="grid h-8 w-14 place-items-center rounded-full transition-colors duration-300 ease-soft" :class="active(tab.to) ? 'nav-pill bg-indigo-soft' : ''"><component :is="tab.icon" class="size-5" aria-hidden="true" /></span>
           {{ t(tab.key) }}
         </RouterLink>
       </div>

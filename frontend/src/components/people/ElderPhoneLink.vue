@@ -30,7 +30,7 @@ async function copy() {
   <div class="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
     <div class="shrink-0 rounded-tile bg-white p-3">
       <img v-if="qr" :src="qr" :alt="t('family.qr')" width="168" height="168" class="size-42" />
-      <div v-else class="animate-shimmer size-42 rounded-thumb bg-[#ECEBE6]" />
+      <div v-else class="skeleton size-42 rounded-thumb" />
     </div>
     <div class="w-full min-w-0 flex-1 space-y-3">
       <p class="rounded-thumb bg-surface-2 px-4 py-3 font-mono text-small break-all text-ink">{{ url }}</p>
