@@ -14,6 +14,7 @@ import Chip from '../../components/ui/Chip.vue'
 import ErrorText from '../../components/ui/ErrorText.vue'
 import SuccessScreen from '../../components/ui/SuccessScreen.vue'
 import LangSwitch from '../../components/auth/LangSwitch.vue'
+import AuthShell from '../../components/auth/AuthShell.vue'
 import RolePicker from '../../components/auth/RolePicker.vue'
 import ElderPhoneLink from '../../components/people/ElderPhoneLink.vue'
 import { copyText, shareOrCopy } from '../../components/people/share'
@@ -88,24 +89,24 @@ const fieldErr = (v: string) => tried.value && !v.trim()
 </script>
 
 <template>
-  <div class="app-h relative overflow-x-hidden bg-canvas">
-    <div class="safe-t relative mx-auto w-full max-w-xl px-5 pt-6 pb-10">
+  <AuthShell>
+    <div class="safe-t relative mx-auto w-full max-w-xl px-5 pt-6 pb-10 lg:max-w-[600px] lg:px-8">
       <template v-if="!result">
-        <div class="blob-bg pointer-events-none absolute inset-x-0 top-0 h-56 opacity-60" aria-hidden="true" />
+        <div class="blob-bg pointer-events-none absolute inset-x-0 top-0 h-56 opacity-60 lg:hidden" aria-hidden="true" />
         <div class="relative flex items-center justify-between gap-3">
           <RouterLink to="/login" class="flex items-center gap-2 text-h3">
             <img src="/app-icon-192.png" alt="" width="36" height="36" class="size-9 rounded-xl" /> Umutpa
           </RouterLink>
           <LangSwitch />
         </div>
-        <h1 class="mx-rise relative mt-10 text-display">{{ t('more.new_title') }}</h1>
+        <h1 class="mx-rise relative mt-10 text-display lg:text-[2.5rem] lg:leading-[2.875rem]">{{ t('more.new_title') }}</h1>
         <p class="mx-rise relative mt-2 text-body text-muted [--d:60ms]">{{ t('more.new_sub') }}</p>
 
         <form class="stagger relative mt-8 space-y-6" novalidate @submit.prevent="create">
           <div class="rounded-card bg-surface shadow-soft p-5">
             <label for="elder-name" class="block text-body font-semibold">{{ t('new.elder_name') }}</label>
             <p id="elder-hint" class="mt-1 text-small text-muted">{{ t('new.elder_hint') }}</p>
-            <input id="elder-name" v-model="elderName" type="text" autocomplete="off" placeholder="Сәуле апа" aria-describedby="elder-hint"
+            <input id="elder-name" v-model="elderName" type="text" autocomplete="off" :placeholder="t('ph.elder_name')" aria-describedby="elder-hint"
               class="mt-3 h-14 w-full rounded-full border-[1.5px] bg-surface-2 px-5 text-ink placeholder:text-muted field-focus focus:outline-none focus-visible:border-indigo"
               :class="fieldErr(elderName) ? 'border-coral-ink' : 'border-transparent'" />
             <p v-if="fieldErr(elderName)" class="mt-2 text-small font-medium text-coral-ink">{{ t('more.required') }}</p>
@@ -120,7 +121,7 @@ const fieldErr = (v: string) => tried.value && !v.trim()
 
           <div class="rounded-card bg-surface shadow-soft p-5">
             <label for="my-name" class="block text-body font-semibold">{{ t('new.your_name') }}</label>
-            <input id="my-name" v-model="myName" type="text" autocomplete="given-name" placeholder="Айгүл"
+            <input id="my-name" v-model="myName" type="text" autocomplete="given-name" :placeholder="t('ph.relative_name')"
               class="mt-3 h-14 w-full rounded-full border-[1.5px] bg-surface-2 px-5 text-ink placeholder:text-muted field-focus focus:outline-none focus-visible:border-indigo"
               :class="fieldErr(myName) ? 'border-coral-ink' : 'border-transparent'" />
             <p v-if="fieldErr(myName)" class="mt-2 text-small font-medium text-coral-ink">{{ t('more.required') }}</p>
@@ -162,5 +163,5 @@ const fieldErr = (v: string) => tried.value && !v.trim()
         <Button v-if="!usesTg" class="mt-6" block @click="goHome">{{ t('action.go_home') }}</Button>
       </template>
     </div>
-  </div>
+  </AuthShell>
 </template>

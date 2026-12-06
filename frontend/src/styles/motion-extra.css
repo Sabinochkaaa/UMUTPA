@@ -112,3 +112,16 @@
   .sound-bars > span { animation: none; transform: scaleY(0.6); }
   @media (hover: hover) { .card-link:hover { transform: none; } }
 }
+
+/* ——— 3D-наклон (директива v-tilt) ——— */
+.tilt { transform-style: preserve-3d; will-change: transform; }
+.tilt-glare { position: relative; isolation: isolate; }
+.tilt-glare::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: radial-gradient(420px circle at var(--tilt-x, 50%) var(--tilt-y, 50%), rgb(255 255 255 / 0.35), transparent 45%);
+  transition: opacity 300ms var(--ease-soft);
+}
+@media (hover: hover) { .tilt-glare:hover::after { opacity: 1; } }
+/* глубина: дочерний слой «выходит» из карточки при наклоне */
+.depth-1 { transform: translateZ(24px); }
+.depth-2 { transform: translateZ(48px); }

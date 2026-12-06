@@ -554,6 +554,11 @@
     "invite_hint": "Bağlantı botu açar ve akraba hemen aileye katılır.",
     "logout_confirm": "Bu cihazda hesaptan çıkılsın mı?"
   },
+  "ph": {
+    "elder_name": "Ayşe teyze",
+    "relative_name": "Elif",
+    "join_name": "Emre"
+  },
   "pro": {
     "for_clinics": "Klinikler ve gönüllüler için",
     "staff_enter": "Uzman girişi",

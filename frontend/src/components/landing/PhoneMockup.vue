@@ -4,7 +4,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Check, RotateCcw } from 'lucide-vue-next'
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 // 0 — напоминание, 1 — палец нажал, 2 — «готово», 3 — пришло сообщение семье
 const phase = ref(0)
@@ -49,7 +49,7 @@ onBeforeUnmount(() => clearTimeout(timer))
             <span class="grid size-24 animate-bounce-in place-items-center rounded-full bg-[#1E7B45] text-white">
               <svg viewBox="0 0 48 48" class="size-14" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path class="tick" d="M12 25 l9 9 l16 -19" /></svg>
             </span>
-            <p class="mt-5 text-[24px] leading-7 font-bold tracking-tight">{{ t('elder.great', { name: 'Сәуле апа' }) }}</p>
+            <p class="mt-5 text-[24px] leading-7 font-bold tracking-tight">{{ t('elder.great', { name: locale === 'kk' || locale === 'ru' ? 'Сәуле апа' : 'Saule apa' }) }}</p>
             <p class="tabular mt-2 text-[15px] font-medium">{{ t('elder.marked_at', { time: '9:02' }) }}</p>
           </div>
         </Transition>

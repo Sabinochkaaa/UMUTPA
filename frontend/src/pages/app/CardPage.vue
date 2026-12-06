@@ -213,7 +213,7 @@ const usesTg = useMainButton({ text: computed(() => t('common.save')), onClick: 
       <!-- имя и кем приходится -->
       <section class="rounded-card bg-surface shadow-soft p-5">
         <label for="card-name" class="block text-body font-semibold">{{ t('card.name') }}</label>
-        <input id="card-name" v-model="name" type="text" autocomplete="off" placeholder="Айгүл"
+        <input id="card-name" v-model="name" type="text" autocomplete="off" :placeholder="t('ph.relative_name')"
           class="mt-2 h-14 w-full rounded-full border-[1.5px] bg-surface-2 px-5 text-ink placeholder:text-muted field-focus focus:outline-none focus-visible:border-indigo"
           :class="tried && !name.trim() ? 'border-coral-ink' : 'border-transparent'" />
         <p v-if="tried && !name.trim()" class="mt-2 text-small font-medium text-coral-ink">{{ t('more.required') }}</p>

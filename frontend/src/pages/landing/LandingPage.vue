@@ -85,7 +85,7 @@ const team = [
             <ArrowRight class="size-5 shrink-0" aria-hidden="true" />
           </RouterLink>
         </div>
-        <PhoneMockup class="animate-fade-up [animation-delay:200ms]" />
+        <PhoneMockup v-tilt="12" class="animate-fade-up [animation-delay:200ms]" />
       </section>
 
       <!-- живая сцена: колонка и агенты -->
@@ -121,7 +121,7 @@ const team = [
       <section class="mx-auto max-w-[1120px] px-5 py-12 lg:px-8">
         <h2 v-reveal class="text-display">{{ t('landing.how_title') }}</h2>
         <ol class="mt-8 grid gap-3 md:grid-cols-3">
-          <li v-for="s in steps" :key="s.n" v-reveal="(s.n - 1) * 110" class="lift group rounded-card bg-surface p-6 shadow-soft">
+          <li v-for="s in steps" :key="s.n" v-reveal="(s.n - 1) * 110" v-tilt="6" class="tilt-glare lift group rounded-card bg-surface p-6 shadow-soft">
             <div class="flex items-center justify-between">
               <img :src="`/icons/${s.icon}.webp`" alt="" width="64" height="64" class="size-16 transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-6" loading="lazy" />
               <span class="tabular grid size-10 place-items-center rounded-full bg-lime text-body font-bold text-ink">{{ s.n }}</span>
@@ -136,7 +136,7 @@ const team = [
       <section class="mx-auto max-w-[1120px] px-5 py-12 lg:px-8">
         <h2 v-reveal class="text-display">{{ t('landing.diff_title') }}</h2>
         <div class="mt-8 grid gap-3 md:grid-cols-3">
-          <article v-for="d in diffs" :key="d.n" v-reveal="(d.n - 1) * 110" class="lift group rounded-card p-6" :class="d.n === 1 ? 'bg-primary text-on-primary' : 'bg-surface shadow-soft'">
+          <article v-for="d in diffs" :key="d.n" v-reveal="(d.n - 1) * 110" v-tilt="6" class="tilt-glare lift group rounded-card p-6" :class="d.n === 1 ? 'bg-primary text-on-primary' : 'bg-surface shadow-soft'">
             <img :src="`/icons/${d.icon}.webp`" alt="" width="56" height="56" class="size-14 transition-transform duration-500 group-hover:scale-110 group-hover:rotate-6" loading="lazy" />
             <h3 class="mt-5 text-h3">{{ t(`landing.diff${d.n}_t`) }}</h3>
             <p class="mt-2 text-body" :class="d.n === 1 ? 'opacity-80' : 'text-muted'">{{ t(`landing.diff${d.n}_d`) }}</p>
@@ -155,7 +155,7 @@ const team = [
 
       <!-- 6. безопасность и 7. языки -->
       <section class="mx-auto grid max-w-[1120px] gap-3 px-5 py-12 lg:grid-cols-2 lg:px-8">
-        <div v-reveal class="lift rounded-card bg-surface p-6 shadow-soft">
+        <div v-reveal v-tilt="4" class="tilt-glare lift rounded-card bg-surface p-6 shadow-soft">
           <img src="/icons/shield.webp" alt="" width="56" height="56" class="size-14 animate-float" loading="lazy" />
           <h2 class="mt-4 text-h2">{{ t('landing.safety_title') }}</h2>
           <ul class="mt-4 space-y-3">
@@ -165,7 +165,7 @@ const team = [
             </li>
           </ul>
         </div>
-        <div v-reveal="120" class="lift rounded-card bg-indigo-soft p-6">
+        <div v-reveal="120" v-tilt="4" class="tilt-glare lift rounded-card bg-indigo-soft p-6">
           <img src="/icons/speech.webp" alt="" width="56" height="56" class="size-14 animate-float [animation-delay:1.5s]" loading="lazy" />
           <h2 class="mt-4 text-h2">{{ t('landing.langs_title') }}</h2>
           <div class="mt-4 flex flex-wrap gap-2">

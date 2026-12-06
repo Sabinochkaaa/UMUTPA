@@ -554,6 +554,11 @@
     "invite_hint": "The link opens the bot and the relative joins the family right away.",
     "logout_confirm": "Sign out of the account on this device?"
   },
+  "ph": {
+    "elder_name": "Grandma Saule",
+    "relative_name": "Aigul",
+    "join_name": "Erlan"
+  },
   "pro": {
     "for_clinics": "For clinics and volunteers",
     "staff_enter": "Sign in for professionals",
