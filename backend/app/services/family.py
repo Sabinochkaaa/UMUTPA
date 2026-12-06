@@ -290,6 +290,22 @@ async def delete(ctx: FamilyCtx) -> None:
     await ctx.media.delete(*keys)
 
 
+async def logout_telegram(repo: Any, rel: m.Relative) -> int | None:
+    """Выйти из аккаунта в Telegram: отвязать Telegram от родственника, запись в семье остаётся.
+
+    Mini App больше не входит сам по initData, бот перестаёт слать сюда уведомления.
+    Вернуться — кодом семьи (в боте или в Mini App). Возвращает отвязанный Telegram id.
+    """
+    tg_id = rel.telegram_id
+    if tg_id is None:
+        return None
+    await repo.unlink_telegram(rel.family_id, rel.id)
+    rel.telegram_id = None  # объект в сессии — в том же состоянии, что и строка
+    await repo.audit(action="relative.telegram_logout", actor_type="relative", actor_id=rel.id,
+                     family_id=rel.family_id)
+    return tg_id
+
+
 async def leave(ctx: FamilyCtx) -> None:
     """Родственник выходит из семьи (удаляется его запись). Последнего удалить нельзя — удаляйте семью."""
     if len(ctx.family.relatives) <= 1:

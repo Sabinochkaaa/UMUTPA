@@ -10,7 +10,7 @@ import pytest
 from app.services.telegram import BotApi, Btn, TelegramError, TelegramPermanent, TelegramRetryAfter, keyboard
 
 from .conftest import Env
-from .test_api import JPEG, OGG, new_family, new_task, tick, webhook
+from .test_api import JPEG, OGG, init_data, link, new_family, new_task, sql, tick, webhook
 
 
 def api(handler: Any) -> BotApi:
@@ -91,6 +91,60 @@ class TestBotFlows:
         await webhook(env, msg(5, 77, text="/start"))
         menu = env.tg.sent()[-1]["reply_markup"]
         assert menu["is_persistent"] and menu["keyboard"][0][0]["text"] == "📅 Сегодня"
+
+    async def test_logout_from_bot(self, env: Env) -> None:
+        fam = await new_family(env)
+        await webhook(env, msg(1, 81, text=f"/start {fam['code']}"))
+        await webhook(env, msg(2, 81, text="/logout"))
+        ask = env.tg.sent()[-1]
+        assert "Выйти из аккаунта" in ask["text"]
+        buttons = [b["callback_data"] for b in ask["reply_markup"]["inline_keyboard"][0]]
+        assert buttons == ["lo:y", "lo:n"]
+
+        def cb(uid: int, data: str) -> dict[str, Any]:
+            return {"update_id": uid, "callback_query": {"id": f"q{uid}", "data": data, "from": {"id": 81},
+                                                         "message": {"message_id": 2, "chat": {"id": 81}}}}
+
+        await webhook(env, cb(3, "lo:n"))
+        assert "остаётесь" in env.tg.sent("editMessageText")[-1]["text"]
+        await webhook(env, msg(4, 81, text="/today"))
+        assert "Сегодня" in env.tg.sent()[-1]["text"]
+
+        await webhook(env, cb(5, "lo:y"))
+        assert env.tg.sent("deleteMessage")[-1]["message_id"] == 2
+        bye, again = env.tg.sent()[-2:]
+        assert "вышли" in bye["text"] and bye["reply_markup"] == {"remove_keyboard": True}
+        assert again["reply_markup"]["inline_keyboard"][0][0]["callback_data"] == "f:new"
+        rows = await sql("SELECT count(*) FROM relatives WHERE telegram_id = 81")
+        assert rows[0][0] == 0
+        assert (await sql("SELECT count(*) FROM relatives WHERE name = 'Ерлан'"))[0][0] == 1  # остался в семье
+        # после выхода команды просят код, Mini App тоже
+        await webhook(env, msg(6, 81, text="/today"))
+        assert env.tg.sent()[-1]["reply_markup"]["inline_keyboard"][0][0]["callback_data"] == "f:new"
+        r = await env.client.post("/api/auth/telegram", json={"init_data": init_data(env, 81)})
+        assert r.json() == {"need_code": True}
+        # вернуться — тем же кодом: занимает своё прежнее место
+        await webhook(env, msg(7, 81, text=f"/start {fam['code']}"))
+        assert (await sql("SELECT count(*) FROM relatives WHERE name = 'Ерлан'"))[0][0] == 1
+        assert (await sql("SELECT count(*) FROM relatives WHERE telegram_id = 81"))[0][0] == 1
+
+    async def test_family_command(self, env: Env) -> None:
+        fam = await new_family(env)
+        await webhook(env, msg(1, 82, text=f"/start {fam['code']}"))
+        await webhook(env, msg(2, 82, text="/family"))
+        out = env.tg.sent()[-1]
+        assert fam["code"] in out["text"] and "Ерлан (вы)" in out["text"] and "Айгүл" in out["text"]
+
+    async def test_logout_from_miniapp(self, env: Env) -> None:
+        fam = await new_family(env)
+        h = await link(env, fam, 83, "Ерлан")
+        r = await env.client.delete("/api/family/me/telegram", headers=h)
+        assert r.status_code == 204
+        assert env.tg.sent()[-2]["reply_markup"] == {"remove_keyboard": True}
+        r = await env.client.post("/api/auth/telegram", json={"init_data": init_data(env, 83)})
+        assert r.json() == {"need_code": True}
+        r = await env.client.get("/api/family", headers=fam["h"])
+        assert any(x["name"] == "Ерлан" and not x["telegram_linked"] for x in r.json()["relatives"])
 
     async def test_menu_calendar_and_tasks_from_chat(self, env: Env) -> None:
         fam = await new_family(env)

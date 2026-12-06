@@ -9117,6 +9117,49 @@
         ]
       }
     },
+    "/api/family/me/telegram": {
+      "delete": {
+        "description": "Выйти из аккаунта в Telegram (Mini App): Telegram отвязывается, участник остаётся в семье.",
+        "operationId": "logout_telegram_api_family_me_telegram_delete",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Logout Telegram",
+        "tags": [
+          "cabinet"
+        ]
+      }
+    },
     "/api/geo": {
       "get": {
         "description": "Карта: последняя точка, путь за 12 часов, домашняя зона.",

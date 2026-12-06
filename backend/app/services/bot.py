@@ -15,6 +15,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import date, datetime, timedelta
 from typing import Any
+from urllib.parse import quote
 
 from app import schemas as s
 from app.agents import intake as ia
@@ -82,6 +83,14 @@ class Bot:
             if lang == "kk":
                 body["language_code"] = "kk"
             await self.tg.call("setMyCommands", body)
+        for lang in ("ru", "kk"):  # описание до /start: не критично, ошибка не мешает запуску
+            code = {"language_code": "kk"} if lang == "kk" else {}
+            try:
+                await self.tg.call("setMyDescription", {"description": bt.BOT_DESCRIPTION[lang], **code})
+                await self.tg.call("setMyShortDescription",
+                                   {"short_description": bt.BOT_SHORT_DESCRIPTION[lang], **code})
+            except TelegramError:
+                log.info("telegram_description_failed")
         await self.tg.call("setChatMenuButton", {"menu_button": {
             "type": "web_app", "text": bt.t("ru", "btn_open_app"), "web_app": {"url": f"{base}/app"}}})
         log.info("telegram_setup_done")
@@ -188,6 +197,10 @@ class Bot:
                 await self._calendar(chat_id, *linked)
             elif cmd == "/tasks":
                 await self._tasks(session, chat_id, *linked)
+            elif cmd == "/family":
+                await self._family(chat_id, *linked)
+            elif cmd == "/logout":
+                await self._logout_ask(chat_id, *linked)
             else:
                 await self._help(chat_id, lang)
             return
@@ -314,6 +327,59 @@ class Bot:
                                            elder_url=f"{base}/e/{family.elder_token_of(f)}"))
             await self._help(chat_id, rel.language)
         return ""
+
+    # ---------------------------------------------------------------- семья и выход
+
+    async def _family(self, chat_id: int, f: m.Family, rel: m.Relative) -> None:
+        """Код семьи, ссылка-приглашение и кто получает оповещения."""
+        lang = rel.language
+        invite_url = f"https://t.me/{self.settings.bot_username}?start={f.code}" if self.settings.bot_username else ""
+        members = []
+        for i, r in enumerate(sorted(f.relatives, key=lambda r: (r.notify_order, r.id)), 1):
+            tg_state = bt.t(lang, "member_tg" if r.telegram_id else "member_no_tg")
+            you = f" ({bt.t(lang, 'member_you')})" if r.id == rel.id else ""
+            members.append(f"{i}. {r.name}{you} · {tg_state}")
+        text = bt.t(lang, "family_info", elder=f.elder_name, code=f.code, members="\n".join(members),
+                    invite=bt.t(lang, "family_invite", url=invite_url) if invite_url else "")
+        rows: list[list[Btn]] = []
+        if invite_url:
+            share = (f"https://t.me/share/url?url={quote(invite_url, safe='')}"
+                     f"&text={quote(bt.t(lang, 'share_text', elder=f.elder_name, code=f.code), safe='')}")
+            rows.append([Btn(bt.t(lang, "btn_share"), url=share)])
+        await self._send(chat_id, text, rows + self._open_app(lang, "family"))
+
+    async def _logout_ask(self, chat_id: int, f: m.Family, rel: m.Relative) -> None:
+        await self._send(chat_id, bt.t(rel.language, "logout_confirm", name=f.elder_name),
+                         [[Btn(bt.t(rel.language, "btn_logout_yes"), callback_data="lo:y"),
+                           Btn(bt.t(rel.language, "btn_logout_no"), callback_data="lo:n")]])
+
+    async def _logout_callback(self, session: Any, linked: tuple[m.Family, m.Relative] | None, answer: str,
+                               chat_id: Any, message_id: Any) -> None:
+        can_edit = isinstance(chat_id, int) and isinstance(message_id, int)
+        if linked is None:  # уже вышли (например, из приложения): просто убрать кнопки
+            if can_edit:
+                await self._edit(chat_id, message_id, bt.t("ru", "logged_out"))
+            return
+        _, rel = linked
+        if answer != "y":
+            if can_edit:
+                await self._edit(chat_id, message_id, bt.t(rel.language, "logout_kept"))
+            return
+        tg_id = await family.logout_telegram(Repo(session), rel)
+        if can_edit:  # вопрос с кнопками больше не нужен: дальше идёт прощание
+            try:
+                await self.tg.call("deleteMessage", {"chat_id": chat_id, "message_id": message_id})
+            except TelegramError:
+                await self._edit(chat_id, message_id, bt.t(rel.language, "logged_out"))
+        if tg_id is not None:
+            await self.farewell(tg_id, rel.language)
+
+    async def farewell(self, tg_id: int, lang: str) -> None:
+        """После выхода: убрать меню внизу чата и предложить войти снова. Ошибки Telegram не мешают выходу."""
+        for state in (self._pending_day, self._onboarding, self._pending_video):
+            state.pop(tg_id, None)
+        await self._send(tg_id, bt.t(lang, "logged_out"), markup={"remove_keyboard": True})
+        await self._send(tg_id, bt.t(lang, "not_linked"), self._onboarding_rows(lang))
 
     async def _admin(self, session: Any, chat_id: int, tg_id: int) -> None:
         """Сводка для администратора из ADMIN_TELEGRAM_IDS. Остальным — как неизвестная команда."""
@@ -625,6 +691,9 @@ class Bot:
         toast = ""
         linked = await self._linked(session, int(user.get("id") or 0))
         try:
+            if data in ("lo:y", "lo:n"):
+                await self._logout_callback(session, linked, data[3:], chat_id, message_id)
+                return
             if data.startswith("f:"):
                 if linked is None:
                     toast = await self._onboarding_callback(session, user, data.split(":"), chat_id)
