@@ -164,7 +164,7 @@ const apTone = (st: string) => (st === 'planned' ? 'bg-indigo-soft text-primary'
               <div class="sm:col-span-2">
                 <span :class="label">{{ t('pro.times') }}</span>
                 <div class="flex flex-wrap items-center gap-2">
-                  <span v-for="tm in rx.times" :key="tm" class="inline-flex h-10 items-center gap-1 rounded-full bg-ink pr-2 pl-4 font-mono text-small font-semibold text-on-primary tabular">
+                  <span v-for="tm in rx.times" :key="tm" class="inline-flex h-10 items-center gap-1 rounded-full bg-primary pr-2 pl-4 text-small font-semibold text-on-primary tabular">
                     {{ tm }}
                     <button type="button" class="grid size-6 place-items-center rounded-full hover:bg-white/20" :aria-label="t('common.delete')" @click="rx.times = rx.times.filter((x) => x !== tm)"><X class="size-3.5" aria-hidden="true" /></button>
                   </span>
@@ -269,14 +269,14 @@ const apTone = (st: string) => (st === 'planned' ? 'bg-indigo-soft text-primary'
               <div v-for="(x, i) in p.adherence" :key="x.date" class="flex flex-1 flex-col items-center gap-1">
                 <div class="bar-grow flex w-full flex-1 flex-col justify-end gap-0.5" :style="{ '--d': `${150 + i * 50}ms` }">
                   <div v-if="x.missed" class="w-full rounded-md bg-coral-strong" :style="{ height: `${(x.missed / maxBar) * 100}%` }" :title="`${x.missed}`" />
-                  <div v-if="x.done" class="w-full rounded-md bg-lime-ink" :style="{ height: `${(x.done / maxBar) * 100}%` }" :title="`${x.done}`" />
+                  <div v-if="x.done" class="w-full rounded-md bg-primary" :style="{ height: `${(x.done / maxBar) * 100}%` }" :title="`${x.done}`" />
                   <div v-if="!x.done && !x.missed" class="h-1 w-full rounded-md bg-surface-2" />
                 </div>
                 <span class="text-[0.7rem] text-faint tabular">{{ x.date.slice(8) }}</span>
               </div>
             </div>
             <p class="mt-2 flex gap-4 text-caption text-muted">
-              <span class="flex items-center gap-1"><span class="size-2.5 rounded-sm bg-lime-ink" />{{ t('pro.taken') }}</span>
+              <span class="flex items-center gap-1"><span class="size-2.5 rounded-sm bg-primary" />{{ t('pro.taken') }}</span>
               <span class="flex items-center gap-1"><span class="size-2.5 rounded-sm bg-coral-strong" />{{ t('pro.missed') }}</span>
             </p>
           </section>

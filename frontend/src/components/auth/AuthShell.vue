@@ -25,25 +25,7 @@ const points = computed(() =>
 
 <template>
   <div class="app-h relative flex overflow-x-hidden bg-canvas">
-    <!-- кабинет специалистов: бумага, крупная антиква, записка на кнопке -->
-    <aside v-if="variant === 'pro'" class="relative hidden w-[46%] max-w-[640px] shrink-0 flex-col justify-between border-r border-line px-14 py-12 lg:flex">
-      <RouterLink to="/" class="font-serif text-[1.75rem] leading-none font-semibold tracking-[-0.02em]">Umutpa</RouterLink>
-      <div>
-        <h2 class="mx-rise max-w-md text-[2.75rem] leading-[1.1]">{{ t('auth.side.pro_title') }}</h2>
-        <ol class="mt-12 space-y-6">
-          <li v-for="(p, i) in points" :key="p.key" class="mx-rise flex items-baseline gap-5" :style="{ '--d': `${120 + i * 80}ms` }">
-            <span class="paper-num shrink-0">0{{ i + 1 }}</span>
-            <span class="text-[1.25rem] leading-snug">{{ t(p.key) }}</span>
-          </li>
-        </ol>
-        <div class="paper-note mx-rise mt-14 ml-6 w-[260px] rounded-sm px-6 pt-6 pb-5 [--d:420ms]">
-          <p class="font-mono text-[2rem] leading-none font-medium">9:00</p>
-          <p class="mt-3 text-[1.125rem] leading-snug">{{ t('auth.side.note_text') }}</p>
-        </div>
-      </div>
-      <p class="text-small text-muted">{{ t('auth.side.trust') }}</p>
-    </aside>
-    <aside v-else class="relative hidden w-[46%] max-w-[640px] shrink-0 flex-col justify-between overflow-hidden bg-primary p-12 text-on-primary lg:flex">
+    <aside class="relative hidden w-[46%] max-w-[640px] shrink-0 flex-col justify-between overflow-hidden bg-primary p-12 text-on-primary lg:flex">
       <div class="pointer-events-none absolute -top-32 -right-24 size-[420px] animate-float rounded-full bg-white/10 blur-2xl [animation-duration:11s]" aria-hidden="true" />
       <div class="pointer-events-none absolute -bottom-40 -left-24 size-[460px] animate-float rounded-full bg-lime/25 blur-3xl [animation-delay:-4s] [animation-duration:14s]" aria-hidden="true" />
       <RouterLink to="/" class="relative flex items-center gap-3 text-h3 font-bold">
