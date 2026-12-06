@@ -2,12 +2,11 @@
 // 5. Лендинг для жюри. Mobile First, от 1024 px две колонки. Основной язык русский, переключатель «Қаз · Рус».
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ArrowRight, Check, Send, Stethoscope, Trophy } from 'lucide-vue-next'
+import { ArrowRight, Send, Stethoscope, Trophy } from 'lucide-vue-next'
 import { i18n } from '../../i18n'
 import { openTelegramBot } from '../../composables/useTelegram'
 import LangSwitch from '../../components/auth/LangSwitch.vue'
 import PhoneMockup from '../../components/landing/PhoneMockup.vue'
-import AgentsDiagram from '../../components/landing/AgentsDiagram.vue'
 import LiveScene from '../../components/landing/LiveScene.vue'
 
 // без явного выбора лендинг открывается по-русски, а браузеру на английском или турецком — на его языке
@@ -23,19 +22,6 @@ const DEMO = '7K2Q9M'
 // демо-семья «Сәуле апа» есть и на живом сайте: кнопка сразу подставляет её код
 const demoTo = { path: '/login', query: { code: DEMO } }
 
-const steps = [
-  { n: 1, icon: 'speech' },
-  { n: 2, icon: 'phone' },
-  { n: 3, icon: 'bell' },
-]
-const diffs = [
-  { n: 1, icon: 'pill' },
-  { n: 2, icon: 'phone' },
-  { n: 3, icon: 'heart' },
-]
-const langs = [
-  { v: 'kk', label: 'Қазақша' }, { v: 'ru', label: 'Русский' }, { v: 'tr', label: 'Türkçe' }, { v: 'en', label: 'English' },
-]
 // ВОЗ: люди с деменцией в мире, млн (2021 — факт, 2030 и 2050 — прогноз)
 const worldBars = [
   { year: 2021, v: 57, hi: false },
@@ -157,64 +143,6 @@ const worldBars = [
             </figure>
           </div>
           <p class="relative mt-6 text-caption opacity-70">{{ t('landing.stat_source') }}</p>
-        </div>
-      </section>
-
-      <!-- 3. как работает -->
-      <section class="mx-auto max-w-[1120px] px-5 py-12 lg:px-8">
-        <h2 v-reveal class="text-display">{{ t('landing.how_title') }}</h2>
-        <ol class="mt-8 grid gap-3 md:grid-cols-3">
-          <li v-for="s in steps" :key="s.n" v-reveal="(s.n - 1) * 110" v-tilt="6" class="tilt-glare lift group rounded-card bg-surface p-6 shadow-soft">
-            <div class="flex items-center justify-between">
-              <img :src="`/icons/${s.icon}.webp`" alt="" width="64" height="64" class="size-16 transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-6" loading="lazy" />
-              <span class="tabular grid size-10 place-items-center rounded-full bg-lime text-body font-bold text-ink">{{ s.n }}</span>
-            </div>
-            <h3 class="mt-5 text-h3">{{ t(`landing.step${s.n}_t`) }}</h3>
-            <p class="mt-2 text-body text-muted">{{ t(`landing.step${s.n}_d`) }}</p>
-          </li>
-        </ol>
-      </section>
-
-      <!-- 4. чем отличаемся -->
-      <section class="mx-auto max-w-[1120px] px-5 py-12 lg:px-8">
-        <h2 v-reveal class="text-display">{{ t('landing.diff_title') }}</h2>
-        <div class="mt-8 grid gap-3 md:grid-cols-3">
-          <article v-for="d in diffs" :key="d.n" v-reveal="(d.n - 1) * 110" v-tilt="6" class="tilt-glare lift group rounded-card p-6" :class="d.n === 1 ? 'bg-primary text-on-primary' : 'bg-surface shadow-soft'">
-            <img :src="`/icons/${d.icon}.webp`" alt="" width="56" height="56" class="size-14 transition-transform duration-500 group-hover:scale-110 group-hover:rotate-6" loading="lazy" />
-            <h3 class="mt-5 text-h3">{{ t(`landing.diff${d.n}_t`) }}</h3>
-            <p class="mt-2 text-body" :class="d.n === 1 ? 'opacity-80' : 'text-muted'">{{ t(`landing.diff${d.n}_d`) }}</p>
-          </article>
-        </div>
-      </section>
-
-      <!-- 5. где здесь ИИ -->
-      <section class="mx-auto grid max-w-[1120px] gap-8 px-5 py-12 lg:grid-cols-[1fr_1.4fr] lg:px-8">
-        <div v-reveal>
-          <h2 class="text-display">{{ t('landing.ai_title') }}</h2>
-          <p class="mt-4 text-body text-muted">{{ t('landing.ai_sub') }}</p>
-        </div>
-        <AgentsDiagram />
-      </section>
-
-      <!-- 6. безопасность и 7. языки -->
-      <section class="mx-auto grid max-w-[1120px] gap-3 px-5 py-12 lg:grid-cols-2 lg:px-8">
-        <div v-reveal v-tilt="4" class="tilt-glare lift rounded-card bg-surface p-6 shadow-soft">
-          <img src="/icons/shield.webp" alt="" width="56" height="56" class="size-14 animate-float" loading="lazy" />
-          <h2 class="mt-4 text-h2">{{ t('landing.safety_title') }}</h2>
-          <ul class="mt-4 space-y-3">
-            <li v-for="n in 4" :key="n" class="flex items-start gap-3 text-body">
-              <span class="grid size-7 shrink-0 place-items-center rounded-full bg-lime text-ink"><Check class="size-4" :stroke-width="3" aria-hidden="true" /></span>
-              {{ t(`landing.safe${n}`) }}
-            </li>
-          </ul>
-        </div>
-        <div v-reveal="120" v-tilt="4" class="tilt-glare lift rounded-card bg-indigo-soft p-6">
-          <img src="/icons/speech.webp" alt="" width="56" height="56" class="size-14 animate-float [animation-delay:1.5s]" loading="lazy" />
-          <h2 class="mt-4 text-h2">{{ t('landing.langs_title') }}</h2>
-          <div class="mt-4 flex flex-wrap gap-2">
-            <span v-for="l in langs" :key="l.v" :lang="l.v" class="inline-flex h-10 items-center rounded-full bg-surface px-4 text-small font-semibold transition-transform hover:-translate-y-0.5 hover:scale-105">{{ l.label }}</span>
-          </div>
-          <p class="mt-5 text-h3">{{ t('landing.langs_text') }}</p>
         </div>
       </section>
 
