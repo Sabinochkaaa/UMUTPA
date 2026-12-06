@@ -45,7 +45,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDoc))
     <button
       v-for="l in SITE_LANGS" :key="l.v" type="button" :lang="l.v" :aria-label="l.name" :aria-pressed="locale === l.v"
       class="press h-10 min-w-11 rounded-full px-2.5 text-small font-semibold"
-      :class="locale === l.v ? 'bg-primary text-on-primary' : 'text-ink'"
+      :class="locale === l.v ? 'lang-on bg-primary text-on-primary' : 'text-ink'"
       @click="pick(l.v)"
     >{{ l.short }}</button>
   </div>

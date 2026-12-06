@@ -392,6 +392,7 @@
     "email_resend": "Tekrar gönder",
     "email_linked": "E-posta doğrulandı. Aile kodunu bir kez girin — sonra e-postayla giriş yapacaksınız.",
     "side": {
+      "note_text": "Annem tansiyon ilacını içti. Sesle işaretledi.",
       "family_title": "Uzakta olsanız bile yakınınıza bakım",
       "family_1": "Yakının sesiyle hatırlatmalar — Kazakça, Rusça, Türkçe ve İngilizce",
       "family_2": "Tüm aile neyin yapıldığını görür ve kaçırmayı Telegram'da öğrenir",

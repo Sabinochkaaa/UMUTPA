@@ -3,7 +3,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Award, CheckCircle2, Clock, HandHeart, MapPin, Phone, Trophy } from 'lucide-vue-next'
+import { ArrowRight, Award, CheckCircle2, Clock, HandHeart, MapPin, Phone } from 'lucide-vue-next'
 import { careApi, pro, errorCode, type HelpRequest, type Progress, type VolunteerLink } from '../../api/pro'
 import { useProSession } from '../../stores/pro'
 import { haptic } from '../../composables/useTelegram'
@@ -87,7 +87,7 @@ async function issue() {
     <!-- прогресс -->
     <section :class="card">
       <div class="flex flex-wrap items-center gap-4">
-        <span class="mx-bounce grid size-14 shrink-0 place-items-center rounded-2xl bg-lime text-lime-ink"><Award class="size-7" aria-hidden="true" /></span>
+        <p class="tabular shrink-0 text-[2.75rem] leading-none font-medium" :aria-label="progress ? t('pro.days_of', { n: progress.confirmed_days, goal: progress.goal }) : undefined">{{ progress?.confirmed_days ?? '—' }}<span class="text-faint">/{{ progress?.goal ?? 30 }}</span></p>
         <div class="min-w-0 flex-1 basis-52">
           <h2 class="text-h3">{{ t('pro.cert_progress') }}</h2>
           <p class="text-small text-muted">{{ progress ? t('pro.days_of', { n: progress.confirmed_days, goal: progress.goal }) : '…' }}<span v-if="progress?.pending_days"> · {{ t('pro.days_pending', { n: progress.pending_days }) }}</span></p>
@@ -109,12 +109,13 @@ async function issue() {
       </ul>
     </section>
 
-    <RouterLink to="/rating" class="press card-link flex items-center gap-4 rounded-card bg-indigo-soft p-5">
-      <span class="grid size-12 shrink-0 place-items-center rounded-2xl bg-surface text-primary"><Trophy class="size-6" aria-hidden="true" /></span>
+    <RouterLink to="/rating" class="press card-link group flex items-center gap-5 rounded-card border border-line bg-surface p-5">
+      <span v-if="myRank" class="tabular shrink-0 text-[2.75rem] leading-none font-medium">№{{ myRank }}</span>
       <span class="min-w-0 flex-1">
         <span class="block font-semibold">{{ myRank ? t('rating.my_rank', { n: myRank }) : t('rating.link') }}</span>
         <span class="block text-small text-muted">{{ t('rating.open') }}</span>
       </span>
+      <ArrowRight class="chev-nudge size-5 shrink-0 text-muted" aria-hidden="true" />
     </RouterLink>
 
     <!-- мои семьи -->
