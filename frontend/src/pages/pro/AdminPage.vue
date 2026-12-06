@@ -3,7 +3,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Building2, Plus, ShieldCheck } from 'lucide-vue-next'
+import { Plus } from 'lucide-vue-next'
 import { pro, errorCode, type AdminStats, type Clinic, type NewPassword } from '../../api/pro'
 import Button from '../../components/ui/Button.vue'
 import ErrorText from '../../components/ui/ErrorText.vue'
@@ -69,30 +69,29 @@ async function toggle(c: Clinic) {
   <div class="space-y-6">
     <header class="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 class="text-h1">{{ t('pro.admin_title') }}</h1>
+        <h1 class="text-[2.25rem] leading-tight">{{ t('pro.admin_title') }}</h1>
         <p class="mt-1 text-small text-muted">{{ t('pro.admin_sub') }}</p>
       </div>
-      <span v-if="stats" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-caption font-semibold" :class="stats.rls ? 'bg-lime text-lime-ink' : 'bg-coral text-coral-ink'">
-        <ShieldCheck class="size-4" aria-hidden="true" /> {{ stats.rls ? t('pro.rls_on') : t('pro.rls_off') }}
-      </span>
+      <span v-if="stats" class="paper-stamp" :class="stats.rls ? 'text-lime-ink' : 'text-coral-ink'">{{ stats.rls ? t('pro.rls_on') : t('pro.rls_off') }}</span>
     </header>
     <ErrorText :text="loadError" />
 
-    <section class="stagger grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+    <!-- сводка: крупные цифры как в тетради, без плашек; красным только то, что ждёт действия -->
+    <section class="stagger grid grid-cols-2 border-t border-line sm:grid-cols-3 lg:grid-cols-5">
       <template v-if="stats">
-        <div v-for="x in tiles" :key="x.key" class="lift rounded-card p-4" :class="x.tone">
-          <p v-count="(stats[x.key] as number)" class="text-display tabular">{{ stats[x.key] as number }}</p>
-          <p class="mt-1 text-caption font-semibold opacity-80">{{ t(`pro.stat.${x.key}`) }}</p>
+        <div v-for="x in tiles" :key="x.key" class="border-b border-line py-5 pr-4">
+          <p v-count="(stats[x.key] as number)" class="tabular text-[2.5rem] leading-none font-medium" :class="x.key === 'volunteers_pending' && stats.volunteers_pending ? 'text-primary' : 'text-ink'">{{ stats[x.key] as number }}</p>
+          <p class="mt-2 text-small text-muted">{{ t(`pro.stat.${x.key}`) }}</p>
         </div>
       </template>
-      <template v-else><div v-for="i in 10" :key="i" class="skeleton h-24 rounded-card" aria-hidden="true" /></template>
+      <template v-else><div v-for="i in 10" :key="i" class="skeleton my-3 mr-4 h-16 rounded-md" aria-hidden="true" /></template>
     </section>
 
     <PasswordNotice v-if="issued" :name="issued.staff.name" :login="issued.staff.login" :password="issued.password" @close="issued = null" />
 
     <section :class="card">
       <div class="mb-4 flex items-center justify-between gap-3">
-        <h2 class="flex items-center gap-2 text-h2"><Building2 class="size-5 text-primary" aria-hidden="true" /> {{ t('pro.clinics') }}</h2>
+        <h2 class="text-h2">{{ t('pro.clinics') }}</h2>
         <Button size="sm" variant="secondary" @click="open = !open"><Plus class="size-4" aria-hidden="true" /> {{ t('pro.add_clinic') }}</Button>
       </div>
 

@@ -61,6 +61,11 @@ export const router = createRouter({
   scrollBehavior: (_to, _from, saved) => saved ?? { top: 0 },
 })
 
+// Вход специалистов и кабинеты — в теме «Тёплая бумага» (styles/paper.css)
+router.afterEach((to) => {
+  document.documentElement.classList.toggle('paper', to.path.startsWith('/pro'))
+})
+
 let themed = false
 let firstNav = true
 router.beforeEach(async (to) => {

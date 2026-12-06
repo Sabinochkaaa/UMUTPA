@@ -2,6 +2,7 @@
    Только светлая тема: тёмной нет ни в браузере, ни в Telegram. */
 @import "tailwindcss";
 @import "./motion-extra.css";
+@import "./paper.css";
 
 @theme {
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;

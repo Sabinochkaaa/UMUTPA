@@ -3,7 +3,7 @@
 import { onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { HandHeart, Stethoscope, Trophy } from 'lucide-vue-next'
+import { ArrowRight } from 'lucide-vue-next'
 import { ApiError } from '../../api'
 import { errorCode } from '../../api/pro'
 import { useProSession } from '../../stores/pro'
@@ -58,15 +58,15 @@ async function submit() {
   <AuthShell variant="pro">
     <div class="safe-t relative mx-auto flex w-full max-w-md flex-1 flex-col px-5 pt-8 pb-8 lg:flex-none">
       <div class="flex items-center justify-between">
-        <RouterLink to="/" class="flex items-center gap-2 text-h3 font-bold"><img src="/app-icon-192.png" alt="" class="size-9 rounded-xl" /> Umutpa</RouterLink>
+        <RouterLink to="/" class="font-serif text-[1.5rem] leading-none font-semibold tracking-[-0.02em] lg:invisible">Umutpa</RouterLink>
         <LangSwitch />
       </div>
-      <div class="mx-rise mt-10 rounded-card bg-surface p-6 shadow-soft">
-        <span class="mx-bounce grid size-12 place-items-center rounded-2xl bg-indigo-soft text-primary [--d:150ms]"><Stethoscope class="size-6" aria-hidden="true" /></span>
-        <h1 class="mt-4 text-h1">{{ t('pro.login_title') }}</h1>
-        <p class="mt-2 text-small text-muted">{{ t('pro.login_sub') }}</p>
+      <div class="mx-rise relative mt-12 rounded-card border border-line bg-surface px-6 pt-8 pb-6 sm:px-8">
+        <span class="paper-tape" aria-hidden="true" />
+        <h1 class="text-[2rem] leading-[1.15]">{{ t('pro.login_title') }}</h1>
+        <p class="mt-3 text-body text-muted">{{ t('pro.login_sub') }}</p>
         <p v-if="checking" class="mt-6 text-small text-muted">{{ t('common.loading') }}</p>
-        <form v-else class="mt-6 space-y-4" @submit.prevent="submit">
+        <form v-else class="mt-7 space-y-4" @submit.prevent="submit">
           <div>
             <label :class="label" for="pro-login">{{ t('pro.login_label') }}</label>
             <input id="pro-login" v-model="login" :class="field" autocomplete="username" autocapitalize="none" spellcheck="false" />
@@ -79,15 +79,17 @@ async function submit() {
           <Button type="submit" block :loading="loading">{{ t('pro.sign_in') }}</Button>
         </form>
       </div>
-      <RouterLink to="/pro/volunteer/signup" class="press card-link mx-rise mt-4 flex items-center gap-3 rounded-card bg-lime p-5 text-ink [--d:120ms]">
-        <HandHeart class="size-6 shrink-0 text-lime-ink" aria-hidden="true" />
-        <span class="min-w-0">
-          <span class="block font-semibold">{{ t('pro.be_volunteer') }}</span>
-          <span class="block text-small text-muted">{{ t('pro.be_volunteer_sub') }}</span>
+      <RouterLink to="/pro/volunteer/signup" class="press card-link group mx-rise mt-5 flex items-center gap-4 rounded-card border border-line bg-lime px-6 py-5 text-ink [--d:120ms]">
+        <span class="min-w-0 flex-1">
+          <span class="block font-serif text-[1.25rem] font-semibold">{{ t('pro.be_volunteer') }}</span>
+          <span class="mt-1 block text-small text-muted">{{ t('pro.be_volunteer_sub') }}</span>
         </span>
+        <ArrowRight class="chev-nudge size-5 shrink-0 text-lime-ink" aria-hidden="true" />
       </RouterLink>
-      <RouterLink to="/rating" class="press mx-rise mt-3 flex items-center justify-center gap-2 text-small font-semibold text-primary hover:underline [--d:180ms]"><Trophy class="size-4" aria-hidden="true" /> {{ t('rating.link') }}</RouterLink>
-      <RouterLink to="/login" class="mx-rise mt-6 text-center text-small font-semibold text-primary hover:underline [--d:220ms]">{{ t('pro.family_login') }}</RouterLink>
+      <div class="mx-rise mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5 text-small font-semibold [--d:200ms]">
+        <RouterLink to="/rating" class="underline decoration-line underline-offset-4 hover:decoration-ink">{{ t('rating.link') }}</RouterLink>
+        <RouterLink to="/login" class="underline decoration-line underline-offset-4 hover:decoration-ink">{{ t('pro.family_login') }}</RouterLink>
+      </div>
     </div>
   </AuthShell>
 </template>
