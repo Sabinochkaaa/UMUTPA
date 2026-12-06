@@ -147,13 +147,14 @@ export function startParamRoute(p: string | undefined): string {
   return '/app'
 }
 
+// бот семьи; VITE_BOT_USERNAME может переопределить его (например, тестовый бот)
+const BOT = (import.meta.env.VITE_BOT_USERNAME as string | undefined) || 'umutpa_bot'
+
 export function openTelegramBot(start?: string) {
-  const bot = import.meta.env.VITE_BOT_USERNAME as string | undefined
-  const url = bot ? `https://t.me/${bot}${start ? `?start=${start}` : ''}` : 'https://t.me/'
+  const url = `https://t.me/${BOT}${start ? `?start=${start}` : ''}`
   if (tg) tg.openTelegramLink(url); else window.open(url, '_blank', 'noopener')
 }
 
 export function inviteLink(code: string) {
-  const bot = import.meta.env.VITE_BOT_USERNAME as string | undefined
-  return bot ? `https://t.me/${bot}?start=${code}` : `${location.origin}/login?code=${code}`
+  return `https://t.me/${BOT}?start=${code}`
 }

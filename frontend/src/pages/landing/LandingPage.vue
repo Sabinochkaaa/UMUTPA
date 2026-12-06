@@ -36,10 +36,11 @@ const diffs = [
 const langs = [
   { v: 'kk', label: 'Қазақша' }, { v: 'ru', label: 'Русский' }, { v: 'tr', label: 'Türkçe' }, { v: 'en', label: 'English' },
 ]
-const team = [
-  { role: 'landing.role_server', icon: 'robot' },
-  { role: 'landing.role_ui', icon: 'sparkles' },
-  { role: 'landing.role_ai', icon: 'speech' },
+// ВОЗ: люди с деменцией в мире, млн (2021 — факт, 2030 и 2050 — прогноз)
+const worldBars = [
+  { year: 2021, v: 57, hi: false },
+  { year: 2030, v: 78, hi: false },
+  { year: 2050, v: 139, hi: true },
 ]
 </script>
 
@@ -94,12 +95,13 @@ const team = [
       </section>
 
       <!-- 2. проблема -->
-      <!-- TODO перед защитой: сверить цифры с актуальным бюллетенем ВОЗ (Dementia fact sheet); вставить цифру по Казахстану с источником. -->
+      <!-- Цифры: ВОЗ Dementia fact sheet и доклад 2021 (57 → 78 → 139 млн); Казахстан: оценка GBD 2019 / ADI (≈108 тыс., ≈357 тыс. к 2050),
+           на учёте 11 087 человек в 2025 (Минздрав РК, The Astana Times, март 2026). -->
       <section class="mx-auto max-w-[1120px] px-5 py-12 lg:px-8">
         <div v-reveal class="problem relative overflow-hidden rounded-sheet bg-primary p-6 text-on-primary sm:p-10">
           <h2 class="max-w-2xl text-h1">{{ t('landing.problem_title') }}</h2>
           <div class="stat-orb pointer-events-none absolute -top-24 -right-16 size-72 rounded-full" aria-hidden="true" />
-          <div class="relative mt-8 grid gap-6 sm:grid-cols-3">
+          <div class="relative mt-8 grid gap-6 sm:grid-cols-2">
             <div>
               <p class="tabular text-[3rem] leading-none font-bold tracking-tight text-white">{{ t('landing.stat1_n') }}</p>
               <p class="mt-2 text-body opacity-80">{{ t('landing.stat1') }}</p>
@@ -108,12 +110,53 @@ const team = [
               <p class="tabular text-[3rem] leading-none font-bold tracking-tight text-white">{{ t('landing.stat2_n') }}</p>
               <p class="mt-2 text-body opacity-80">{{ t('landing.stat2') }}</p>
             </div>
-            <div class="rounded-tile border border-dashed border-current/40 p-4">
-              <p class="text-[3rem] leading-none font-bold tracking-tight opacity-60">—</p>
-              <p class="mt-2 text-small opacity-80">{{ t('landing.stat_kz') }}</p>
-            </div>
           </div>
-          <p class="mt-6 text-caption opacity-70">{{ t('landing.stat_source') }}</p>
+
+          <div class="relative mt-8 grid gap-4 lg:grid-cols-2">
+            <!-- мир: рост числа людей с деменцией -->
+            <figure class="rounded-tile bg-white/10 p-5">
+              <figcaption class="text-small font-semibold">{{ t('landing.chart_world') }}</figcaption>
+              <div class="mt-4 flex h-48 items-end gap-4" role="img" :aria-label="worldBars.map(b => `${b.year}: ${b.v} ${t('landing.mln')}`).join(', ')">
+                <div v-for="(b, i) in worldBars" :key="b.year" class="group flex h-full flex-1 flex-col items-center justify-end">
+                  <p class="tabular mb-1.5 text-body font-bold text-white">{{ b.v }}<span class="text-small font-semibold opacity-80"> {{ t('landing.mln') }}</span></p>
+                  <div
+                    class="grow-bar w-full max-w-20 rounded-t-[4px] transition-[filter] group-hover:brightness-110"
+                    :class="b.hi ? 'bg-[#C8DE6B]' : 'bg-white/75'"
+                    :style="{ height: `${(b.v / 139) * 100}%`, '--d': `${200 + i * 120}ms` }"
+                  />
+                </div>
+              </div>
+              <div class="flex gap-4 border-t border-white/30 pt-2">
+                <p v-for="b in worldBars" :key="b.year" class="flex-1 text-center text-small">
+                  <span class="tabular font-semibold">{{ b.year }}</span>
+                  <span v-if="b.year > 2021" class="block text-caption opacity-70">{{ t('landing.forecast') }}</span>
+                </p>
+              </div>
+            </figure>
+
+            <!-- Казахстан: оценка против учёта -->
+            <figure class="flex flex-col rounded-tile bg-white/10 p-5">
+              <figcaption class="text-small font-semibold">{{ t('landing.chart_kz') }}</figcaption>
+              <div class="mt-5 space-y-5">
+                <div>
+                  <div class="flex items-baseline justify-between gap-3">
+                    <p class="text-small opacity-85">{{ t('landing.kz_est') }}</p>
+                    <p class="tabular text-h3 font-bold text-white">{{ t('landing.kz_est_n') }}</p>
+                  </div>
+                  <div class="mt-2 h-4 rounded-[4px] bg-white/15"><div class="grow-bar-x h-full w-full rounded-[4px] bg-white/75" style="--d: 300ms" /></div>
+                </div>
+                <div>
+                  <div class="flex items-baseline justify-between gap-3">
+                    <p class="text-small opacity-85">{{ t('landing.kz_reg') }}</p>
+                    <p class="tabular text-h3 font-bold text-white">{{ t('landing.kz_reg_n') }}</p>
+                  </div>
+                  <div class="mt-2 h-4 rounded-[4px] bg-white/15"><div class="grow-bar-x h-full rounded-[4px] bg-[#C8DE6B]" style="width: 10.3%; --d: 450ms" /></div>
+                </div>
+              </div>
+              <p class="mt-auto pt-5 text-body font-semibold text-white">{{ t('landing.kz_note') }}</p>
+            </figure>
+          </div>
+          <p class="relative mt-6 text-caption opacity-70">{{ t('landing.stat_source') }}</p>
         </div>
       </section>
 
@@ -196,23 +239,17 @@ const team = [
           </div>
         </div>
 
-        <h2 class="mt-14 text-h2">{{ t('landing.team') }}</h2>
-        <!-- TODO: фото и имена участников команды -->
-        <ul class="mt-5 grid gap-3 sm:grid-cols-3">
-          <li v-for="(m, i) in team" :key="m.role" v-reveal="i * 100" class="lift flex items-center gap-4 rounded-card bg-surface p-4 shadow-soft">
-            <span class="grid size-16 shrink-0 place-items-center rounded-full bg-surface-2"><img :src="`/icons/${m.icon}.webp`" alt="" width="36" height="36" class="size-9" loading="lazy" /></span>
-            <div class="min-w-0">
-              <p class="text-body font-semibold">{{ t('landing.member') }}</p>
-              <p class="text-small text-muted">{{ t(m.role) }}</p>
-            </div>
-          </li>
-        </ul>
-        <p class="mt-12 text-caption text-muted">Umutpa · 2026 · 3D-иконки: Microsoft Fluent Emoji (MIT)</p>
+        <p class="mt-12 text-caption text-muted">{{ t('landing.footer_hackathon') }}</p>
       </section>
     </main>
   </div>
 </template>
 
 <style scoped>
+/* столбцы вырастают, когда карточка появляется на экране (v-reveal ставит .in) */
+.grow-bar { transform: scaleY(0); transform-origin: bottom; transition: transform 900ms var(--ease-soft) var(--d, 0ms); }
+.grow-bar-x { transform: scaleX(0); transform-origin: left; transition: transform 900ms var(--ease-soft) var(--d, 0ms); }
+.problem.in .grow-bar, .problem.in .grow-bar-x { transform: none; }
+@media (prefers-reduced-motion: reduce) { .grow-bar, .grow-bar-x { transform: none; transition: none; } }
 .stat-orb { background: radial-gradient(closest-side, rgb(255 255 255 / .28), transparent 70%); animation: float 9s ease-in-out infinite; }
 </style>
