@@ -583,6 +583,8 @@ export const mockApi: Api = {
     s.me = s.relatives[0].id
   }),
 
+  logoutTelegram: async () => undefined,
+
   tasks: () => run((s) => s.tasks.filter((t) => t.active || true), false),
   task: (id) => run((s, now) => {
     const t = s.tasks.find((x) => x.id === id)

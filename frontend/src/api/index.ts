@@ -34,6 +34,8 @@ export interface Api {
   deleteFamily(): Promise<void>
   /** Выйти из семьи; последний родственник — 409 last_relative. */
   leaveFamily(): Promise<void>
+  /** Выйти из аккаунта в Telegram: Telegram отвязывается, участник остаётся в семье. */
+  logoutTelegram(): Promise<void>
 
   tasks(): Promise<Task[]>
   task(id: number): Promise<Task & { history: { date: string; status: TaskEvent['status'] | null }[] }>
@@ -147,6 +149,7 @@ const httpApi: Api = {
   exportFamily: () => http('GET', '/api/family/export'),
   deleteFamily: () => http('DELETE', '/api/family'),
   leaveFamily: () => http('DELETE', '/api/family/me'),
+  logoutTelegram: () => http('DELETE', '/api/family/me/telegram'),
   tasks: () => http('GET', '/api/tasks'),
   task: (id) => http('GET', `/api/tasks/${id}`),
   createTask: (body) => http('POST', '/api/tasks', body),

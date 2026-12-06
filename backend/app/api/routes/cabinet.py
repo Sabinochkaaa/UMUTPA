@@ -49,6 +49,16 @@ async def delete_family(ctx: CabinetCtx) -> Response:
     return NO_CONTENT
 
 
+@router.delete("/family/me/telegram", status_code=status.HTTP_204_NO_CONTENT)
+async def logout_telegram(request: Request, ctx: CabinetCtx) -> Response:
+    """Выйти из аккаунта в Telegram (Mini App): Telegram отвязывается, участник остаётся в семье."""
+    tg_id = await family_service.logout_telegram(ctx.repo, ctx.relative)
+    bot = getattr(request.app.state, "bot", None)
+    if tg_id is not None and bot is not None:
+        await bot.farewell(tg_id, ctx.relative.language)
+    return NO_CONTENT
+
+
 @router.delete("/family/me", status_code=status.HTTP_204_NO_CONTENT)
 async def leave_family(ctx: CabinetCtx) -> Response:
     await family_service.leave(ctx)

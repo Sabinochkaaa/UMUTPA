@@ -556,7 +556,9 @@
     "no_tg": "Telegram bağlı değil",
     "order_hint": "İlk kişi yanıt vermezse mesaj sıradakine gider.",
     "invite_hint": "Bağlantı botu açar ve akraba hemen aileye katılır.",
-    "logout_confirm": "Bu cihazda hesaptan çıkılsın mı?"
+    "logout_confirm": "Bu cihazda hesaptan çıkılsın mı?",
+    "logout_confirm_tg": "Telegram'daki hesaptan çıkılsın mı? Ailede kalırsınız, ancak Telegram bildirimleri durur. Aile koduyla istediğiniz zaman geri dönebilirsiniz.",
+    "logout_tg": "Hesaptan çıkış yap"
   },
   "ph": {
     "elder_name": "Ayşe teyze",

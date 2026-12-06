@@ -556,7 +556,9 @@
     "no_tg": "Telegram not connected",
     "order_hint": "If the first person does not answer, the message goes to the next one.",
     "invite_hint": "The link opens the bot and the relative joins the family right away.",
-    "logout_confirm": "Sign out of the account on this device?"
+    "logout_confirm": "Sign out of the account on this device?",
+    "logout_confirm_tg": "Sign out of your account in Telegram? You will stay in the family, but Telegram notifications will stop. You can come back with the family code.",
+    "logout_tg": "Sign out of account"
   },
   "ph": {
     "elder_name": "Grandma Saule",

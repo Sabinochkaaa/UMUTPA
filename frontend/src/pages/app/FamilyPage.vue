@@ -9,7 +9,7 @@ import { api, ApiError } from '../../api'
 import type { Family, Lang, Voice, VoiceId } from '../../api/types'
 import { useSession } from '../../stores/session'
 import { SITE_LANGS, serverLang, setUiLang, type SiteLang } from '../../i18n'
-import { confirmDialog, haptic, inviteLink, useMainButton } from '../../composables/useTelegram'
+import { confirmDialog, haptic, inTelegram, inviteLink, useMainButton } from '../../composables/useTelegram'
 import Button from '../../components/ui/Button.vue'
 import Chip from '../../components/ui/Chip.vue'
 import Toggle from '../../components/ui/Toggle.vue'
@@ -181,7 +181,7 @@ const zones = computed(() => {
 })
 
 // данные семьи (GDPR): выгрузка JSON, выход из семьи, удаление семьи
-const busy = ref<'export' | 'leave' | 'delete' | null>(null)
+const busy = ref<'export' | 'leave' | 'delete' | 'logout' | null>(null)
 const dataError = ref<string | null>(null)
 const exported = ref(false)
 const netOr = (e: unknown, fallback: string) => (e instanceof ApiError && e.status === 0 ? t('error.network') : fallback)
@@ -245,10 +245,27 @@ async function removeFamily() {
   }
 }
 
+// В Telegram Mini App входит сам по initData, поэтому «Выйти» там отвязывает Telegram от участника:
+// иначе следующий запуск снова откроет кабинет. Участник остаётся в семье, вернуться можно по коду.
 async function logout() {
-  if (!(await confirmDialog(t('more.logout_confirm')))) return
+  if (busy.value) return
+  if (!(await confirmDialog(t(inTelegram ? 'more.logout_confirm_tg' : 'more.logout_confirm')))) return
+  if (inTelegram) {
+    busy.value = 'logout'
+    dataError.value = null
+    try {
+      await api.logoutTelegram()
+    } catch (e) {
+      haptic.error()
+      dataError.value = netOr(e, t('error.save'))
+      return
+    } finally {
+      busy.value = null
+    }
+    haptic.success()
+  }
   session.logout()
-  router.replace('/login')
+  router.replace(inTelegram ? '/app/link' : '/login')
 }
 
 const usesTg = useMainButton({
@@ -484,7 +501,9 @@ const selectCls = 'h-12 rounded-full border-[1.5px] border-transparent bg-surfac
         <ErrorText :text="dataError" />
       </section>
 
-      <Button variant="danger" block @click="logout"><LogOut class="size-5" /> {{ t('family.logout') }}</Button>
+      <Button variant="danger" block :loading="busy === 'logout'" @click="logout">
+        <LogOut v-if="busy !== 'logout'" class="size-5" /> {{ inTelegram ? t('more.logout_tg') : t('family.logout') }}
+      </Button>
     </div>
   </div>
 </template>
