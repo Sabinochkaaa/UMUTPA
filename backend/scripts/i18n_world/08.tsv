@@ -1,1 +1,48 @@
-auth.side.note_text	Mum took her blood pressure pill. Marked it by voice.	Annem tansiyon ilacını içti. Sesle işaretledi.
+scene.eyebrow	Live scene · one day	Canlı sahne · bir gün
+scene.title	The agents agree among themselves — your loved one hears one calm voice	Ajanlar kendi aralarında anlaşır — yakınınız tek bir sakin ses duyar
+scene.sub	Watch a day unfold: the schedule, a spoken reminder, an answer to a question and a message to the family.	Bir günün nasıl geçtiğini izleyin: program, sesli hatırlatma, soruya cevap ve aileye mesaj.
+scene.concept	Umutpa speaker · concept	Umutpa hoparlörü · konsept
+scene.play	Play	Başlat
+scene.pause	Pause	Duraklat
+scene.steps	Scenario steps	Senaryo adımları
+scene.who.schedule	Schedule agent	Program ajanı
+scene.who.speaker	The speaker says	Hoparlör söylüyor
+scene.who.elder	Saule apa	Saule apa
+scene.who.listener	Listener agent	Dinleyici ajan
+scene.who.duty	Duty agent	Nöbetçi ajan
+scene.who.companion	Companion	Sohbet arkadaşı
+scene.who.doctor	Doctor's agent	Doktor ajanı
+scene.l1	Blood pressure pill in 10 minutes. Give a heads-up.	10 dakika sonra tansiyon ilacı. Önceden haber ver.
+scene.l2	Saule apa, your blood pressure pill is in ten minutes.	Saule apa, on dakika sonra tansiyon ilacınız var.
+scene.l3	Nine o'clock. Time to remind.	Saat dokuz. Hatırlatma zamanı.
+scene.l4	Saule apa, it's time for your pill. It's in the blue box on the table.	Saule apa, ilaç zamanı. Masadaki mavi kutuda.
+scene.l5	Іштім, рақмет.	Іштім, рақмет.
+scene.l6	Recognised: “I took it”. Marking as done.	Anlaşıldı: “içtim”. Yapıldı olarak işaretliyorum.
+scene.l7	Thank you! Noted. Have a rest.	Teşekkürler! Kaydettim. Dinlenin.
+scene.l8	Telling her daughter: mum took the pill at 09:02.	Kızına bildiriyorum: annesi ilacı 09:02'de içti.
+scene.l9	Бүгін қандай күн?	Бүгін қандай күн?
+scene.l10	Answering from family facts only: Saturday, Aigul comes at three.	Yalnızca aile bilgilerinden yanıtlıyorum: cumartesi, saat üçte Aigül geliyor.
+scene.l11	Today is Saturday, the fifth of December. Your daughter Aigul is coming at three.	Bugün cumartesi, beş Aralık. Saat üçte kızınız Aigül gelecek.
+scene.l12	The phone has left the home zone. Telling the family where she is now.	Telefon ev bölgesinden çıktı. Aileye şu an nerede olduğunu bildiriyorum.
+scene.l13	Saule apa, you are far from home. Aigul knows and will call soon.	Saule apa, evden uzaklaştınız. Aigül biliyor, birazdan arayacak.
+scene.l14	This week: 13 doses out of 14, one missed on Thursday. The doctor's summary is ready.	Bu hafta: 14 dozdan 13'ü, perşembe bir atlama. Doktor özeti hazır.
+scene.s1	Heads-up	Önceden
+scene.s2	Reminder	Hatırlatma
+scene.s3	Voice reply	Sesli cevap
+scene.s4	Family	Aile
+scene.s5	Question	Soru
+scene.s6	Walk	Yürüyüş
+scene.s7	Summary	Özet
+scene.task	Blood pressure pill	Tansiyon ilacı
+scene.pillbox	Weekly pill box	Haftalık ilaç kutusu
+scene.pill_done	Taken at 09:02	09:02'de içildi
+scene.tg_done	Saule apa took her blood pressure pill at 09:02.	Saule apa tansiyon ilacını 09:02'de içti.
+scene.tg_thanks	Thanks	Teşekkürler
+scene.tg_open	Open dashboard	Paneli aç
+scene.tg_hint	The family knows right away — no calls, no checking.	Aile hemen öğrenir — aramadan, kontrol etmeden.
+scene.month	December	Aralık
+scene.visit	15:00 — daughter Aigul visits	15:00 — kızı Aigül gelecek
+scene.map_alert	Left the home zone · the family already knows	Ev bölgesinden çıktı · aile biliyor
+scene.report	Medication taken this week, %	Haftalık ilaç alımı, %
+scene.report_text	13 of 14 · doctor's summary is ready	14'te 13 · doktor özeti hazır
+landing.hero_live	On your loved one's screen now	Şu an yakınınızın ekranında
