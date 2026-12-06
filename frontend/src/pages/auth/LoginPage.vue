@@ -226,7 +226,7 @@ const field = 'h-14 w-full rounded-full border-[1.5px] bg-surface-2 px-5 text-in
         <form class="mx-rise mt-8 space-y-6 rounded-card bg-surface shadow-soft p-5 [--d:90ms]" novalidate @submit.prevent="join">
           <div>
             <label for="join-name" class="block text-body font-semibold">{{ t('new.your_name') }}</label>
-            <input id="join-name" v-model="myName" type="text" maxlength="60" autocomplete="given-name" placeholder="Ерлан"
+            <input id="join-name" v-model="myName" type="text" maxlength="60" autocomplete="given-name" :placeholder="t('ph.join_name')"
               class="mt-3" :class="[field, triedNew && !myName.trim() ? 'border-coral-ink' : 'border-transparent']" />
             <p v-if="triedNew && !myName.trim()" class="mt-2 text-small font-medium text-coral-ink">{{ t('more.required') }}</p>
           </div>
